@@ -396,4 +396,212 @@ describe('emam.my end-of-turn verification suite', () => {
     const templates = readDataJson<TemplatesFile>('templates.json');
     expect(templates.templates.length).toBe(3);
   });
+
+  it('12. verifies v3.0 contextual feedback engine, Iraq/Iran gold math, legal deadlines, Qibla bearing, and tools #8/#15/#55', async () => {
+    const {
+      buildFeedbackJsonPatch,
+      formatFeedbackReportText,
+      resolveRouteDataInfo,
+    } = await import('../feedback');
+    const {
+      buildOccasionIcs,
+      calculateDateDeadline,
+      calculateDateRangeDetails,
+      calculateQiblaBearing,
+      convertIraqIranGold,
+    } = await import('../iraqV3Extras');
+    const { ACTIVE_ITEMS } = await import('../../data/catalog');
+
+    // Contextual feedback route-to-data mapping & structured patch output
+    const regInfo = resolveRouteDataInfo('#/tool/2');
+    expect(regInfo.dataFile).toBe('data/registry-rules.json');
+    const dirInfo = resolveRouteDataInfo('#/directory/29');
+    expect(dirInfo.dataFile).toBe('data/schools-iraq.json');
+
+    const reportText = formatFeedbackReportText({
+      createdAt: '2026-12-25T10:00:00Z',
+      kind: 'content_correction',
+      route: '#/directory/29',
+      sectionTitle: dirInfo.sectionTitle,
+      itemTitle: 'مدرسه ایرانی نجف',
+      dataFile: dirInfo.dataFile,
+      suggestedText: 'شماره تماس جدید ثبت شود',
+      city: 'نجف',
+    });
+    expect(reportText).toContain('data/schools-iraq.json');
+    expect(reportText).toContain('مدرسه ایرانی نجف');
+
+    const patch = buildFeedbackJsonPatch({
+      id: 'fb-1',
+      createdAt: '2026-12-25T10:00:00Z',
+      kind: 'new_section',
+      route: '#/feedback',
+      sectionTitle: 'پیشنهاد بخش جدید',
+      suggestedText: 'افزودن راهنمای اجاره خودرو',
+      deliveryChannel: 'local_saved',
+    });
+    expect(patch.schema).toBe('iraqyar-feedback-v1');
+    expect(patch.kind).toBe('new_section');
+
+    // Gold conversion: 1 Iraqi mithqal (5g) of 21K gold = 4.375g pure 24K = 5.8333g of 18K Iran gold
+    const gold = convertIraqIranGold({
+      amount: 1,
+      unit: 'iraqi_mithqal',
+      karat: 21,
+      unitPrice: 680000,
+      priceCurrency: 'IQD',
+      iqdToman: 186.3,
+      usdToman: 289710,
+      iran18kGramToman: 22000000,
+    });
+    expect(gold.gramsRaw).toBeCloseTo(5, 5);
+    expect(gold.pure24kGrams).toBeCloseTo(4.375, 5);
+    expect(gold.equivalent18kGrams).toBeCloseTo(5.83333, 3);
+    expect(gold.totalPriceToman).toBeCloseTo(680000 * 186.3, 1);
+
+    // Date deadline & range details
+    const deadline = calculateDateDeadline('2026-12-25', 10, '2026-12-25');
+    expect(deadline).not.toBeNull();
+    expect(deadline!.isoDate).toBe('2027-01-04');
+    expect(deadline!.daysFromToday).toBe(10);
+
+    const range = calculateDateRangeDetails('2026-12-25', '2027-01-01');
+    expect(range).not.toBeNull();
+    expect(range!.absDays).toBe(7);
+    expect(range!.iraqWorkingDays).toBe(5);
+    expect(range!.iranWorkingDays).toBe(5);
+
+    // Qibla bearing: Najaf (~32.00N, 44.33E) -> ~203°, Tehran (~35.69N, 51.39E) -> ~218°
+    const qNajaf = calculateQiblaBearing(32.0, 44.33);
+    expect(qNajaf.degrees).toBeGreaterThan(195);
+    expect(qNajaf.degrees).toBeLessThan(215);
+    const qTehran = calculateQiblaBearing(35.69, 51.39);
+    expect(qTehran.degrees).toBeGreaterThan(212);
+    expect(qTehran.degrees).toBeLessThan(225);
+
+    // .ics occasion export
+    const occIcs = buildOccasionIcs('اربعین حسینی', '2027-07-24', 'مناسبت زیارتی');
+    expect(occIcs).toContain('BEGIN:VCALENDAR');
+    expect(occIcs).toContain('DTSTART;VALUE=DATE:20270724');
+
+    // Newly activated v3.0 tools #8, #15, #55 exist in ACTIVE_ITEMS
+    const activeIds = new Set(ACTIVE_ITEMS.map((i) => i.id));
+    expect(activeIds.has(8)).toBe(true);
+    expect(activeIds.has(15)).toBe(true);
+    expect(activeIds.has(55)).toBe(true);
+  });
+
+  it('13. verifies v4.0 cabotage, land vs air + excess books, market unit prices, Fitrah/Khums, flight deal tiers, and catalog coverage', async () => {
+    const {
+      calculateFitrah,
+      calculateMultiCurrencyKhums,
+      classifyFlightDealTier,
+      compareLandVsAirTravel,
+      compareMarketUnitPrices,
+      estimateCarCabotage,
+    } = await import('../iraqV4Extras');
+    const { ACTIVE_ITEMS } = await import('../../data/catalog');
+
+    // Dual-direction car cabotage anchored to rates.json
+    const irToIq = estimateCarCabotage({
+      direction: 'ir_to_iq',
+      vehicleValueUsd: 12000,
+      stayDays: 45,
+      iqdToman: 186.3,
+      usdToman: 289710,
+      includeInternationalLicense: true,
+      includeTransitPlate: true,
+    });
+    expect(irToIq.totalNonRefundableToman).toBeGreaterThan(0);
+    expect(irToIq.totalNonRefundableIqd).toBeCloseTo(irToIq.totalNonRefundableToman / 186.3, 2);
+    expect(irToIq.stayExceedsLimit).toBe(false);
+
+    const iqToIrLong = estimateCarCabotage({
+      direction: 'iq_to_ir',
+      vehicleValueUsd: 18000,
+      stayDays: 120,
+      iqdToman: 186.3,
+      usdToman: 289710,
+      includeInternationalLicense: false,
+      includeTransitPlate: false,
+    });
+    expect(iqToIrLong.stayExceedsLimit).toBe(true);
+    expect(iqToIrLong.totalNonRefundableUsd).toBeGreaterThan(200);
+
+    // Land vs air travel + talabeh excess book baggage
+    const travel = compareLandVsAirTravel({
+      passengers: 2,
+      airTicketOneWayToman: 9_000_000,
+      airTransferIqd: 25_000,
+      freeBaggageKgPerPerson: 20,
+      totalLuggageKg: 55, // 15 kg excess
+      excessFeePerKgToman: 300_000,
+      landIranLegToman: 1_500_000,
+      landBorderFeeToman: 600_000,
+      landIraqLegIqd: 20_000,
+      landMealsToman: 500_000,
+      iqdToman: 186.3,
+    });
+    expect(travel.airExcessKg).toBe(15);
+    expect(travel.airExcessCostToman).toBe(4_500_000);
+    expect(travel.cheaperMode).toBe('land');
+    expect(travel.diffToman).toBeGreaterThan(0);
+
+    // Market unit price comparator (750g vs 2kg)
+    const basket = compareMarketUnitPrices(
+      [
+        { id: 'a', name: 'بسته ۷۵۰ گرمی', price: 4_500, currency: 'IQD', quantity: 750, unit: 'gram' }, // 6000 IQD/kg
+        { id: 'b', name: 'بسته ۲ کیلویی', price: 10_000, currency: 'IQD', quantity: 2, unit: 'kg' }, // 5000 IQD/kg
+      ],
+      186.3,
+      289710
+    );
+    expect(basket.length).toBe(2);
+    expect(basket.find((i) => i.id === 'b')?.isCheapest).toBe(true);
+    expect(basket.find((i) => i.id === 'a')?.pctMoreExpensive).toBeCloseTo(20, 1);
+
+    // Fitrah (4 people * 3kg = 12kg) and multi-currency Khums (20% net surplus)
+    const fitrah = calculateFitrah({
+      peopleCount: 4,
+      staplePricePerKg: 2_500,
+      currency: 'IQD',
+      iqdToman: 186.3,
+    });
+    expect(fitrah.totalKg).toBe(12);
+    expect(fitrah.totalIqd).toBe(30_000);
+    expect(fitrah.totalToman).toBeCloseTo(30_000 * 186.3, 1);
+
+    const khums = calculateMultiCurrencyKhums({
+      cashIqd: 1_000_000, // 186,300,000 T
+      cashToman: 13_700_000, // total 200,000,000 T
+      cashUsd: 0,
+      unusedGoodsToman: 50_000_000, // gross 250,000,000 T
+      deductibleDebtsToman: 50_000_000, // net 200,000,000 T
+      iqdToman: 186.3,
+      usdToman: 289710,
+    });
+    expect(khums.netSurplusToman).toBeCloseTo(200_000_000, 0);
+    expect(khums.khumsDueToman).toBeCloseTo(40_000_000, 0);
+
+    // Flight deal tier classifier
+    expect(classifyFlightDealTier(8_000_000, 10_000_000)).toEqual({
+      discountPercent: 20,
+      tier: 'green',
+    });
+    expect(classifyFlightDealTier(9_300_000, 10_000_000)).toEqual({
+      discountPercent: 7,
+      tier: 'yellow',
+    });
+    expect(classifyFlightDealTier(9_900_000, 10_000_000)).toEqual({
+      discountPercent: 1,
+      tier: 'normal',
+    });
+
+    // All new v4.0 tools & community boards exist in ACTIVE_ITEMS
+    const activeIds = new Set(ACTIVE_ITEMS.map((i) => i.id));
+    for (const id of [9, 41, 59, 62, 63, 64, 65, 66, 67, 68, 69]) {
+      expect(activeIds.has(id)).toBe(true);
+    }
+  });
 });
+

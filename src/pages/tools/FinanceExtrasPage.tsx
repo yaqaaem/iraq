@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Banknote, Copy, Minus, Plus, RotateCcw, Trash2, Users } from 'lucide-react';
 import { PageHeader } from '../../components/PageHeader';
 import { useToast } from '../../components/Toast';
@@ -94,15 +94,55 @@ export const FinanceExtrasPage: React.FC<FinanceExtrasPageProps> = ({
     }
   };
 
-  // Tool 5: Multi-currency group expense splitter
-  const [participants, setParticipants] = useState<string[]>(['نفر اول', 'نفر دوم', 'نفر سوم']);
-  const [newPerson, setNewPerson] = useState('');
-  const [expenses, setExpenses] = useState<GroupExpenseItem[]>([
+  // Tool 5: Multi-currency group expense splitter (persisted locally)
+  const DENG_STORAGE_KEY = 'iraqyar_deng_v1';
+  const DEFAULT_PARTICIPANTS = ['نفر اول', 'نفر دوم', 'نفر سوم'];
+  const DEFAULT_EXPENSES: GroupExpenseItem[] = [
     { id: 'ex-1', title: 'کرایه تاکسی مشترک', payer: 'نفر اول', amount: 25000, currency: 'IQD' },
     { id: 'ex-2', title: 'خرید خواربار خانه', payer: 'نفر دوم', amount: 40000, currency: 'IQD' },
-  ]);
+  ];
+
+  const [participants, setParticipants] = useState<string[]>(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(DENG_STORAGE_KEY) || 'null');
+      if (saved && Array.isArray(saved.participants) && saved.participants.length >= 2) {
+        return saved.participants;
+      }
+    } catch {
+      // ignore
+    }
+    return DEFAULT_PARTICIPANTS;
+  });
+  const [newPerson, setNewPerson] = useState('');
+  const [expenses, setExpenses] = useState<GroupExpenseItem[]>(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(DENG_STORAGE_KEY) || 'null');
+      if (saved && Array.isArray(saved.expenses)) {
+        return saved.expenses;
+      }
+    } catch {
+      // ignore
+    }
+    return DEFAULT_EXPENSES;
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(DENG_STORAGE_KEY, JSON.stringify({ participants, expenses }));
+    } catch {
+      // ignore quota errors
+    }
+  }, [participants, expenses]);
+
+  const resetDengLedger = () => {
+    setParticipants(DEFAULT_PARTICIPANTS);
+    setExpenses([]);
+    setExpPayer(DEFAULT_PARTICIPANTS[0]);
+    showToast('دفترچه دنگ‌حساب پاک و آماده سفر جدید شد.');
+  };
+
   const [expTitle, setExpTitle] = useState('');
-  const [expPayer, setExpPayer] = useState('نفر اول');
+  const [expPayer, setExpPayer] = useState(participants[0] || 'نفر اول');
   const [expAmount, setExpAmount] = useState('');
   const [expCurrency, setExpCurrency] = useState<'IQD' | 'TOMAN' | 'USD'>('IQD');
 
@@ -177,6 +217,7 @@ export const FinanceExtrasPage: React.FC<FinanceExtrasPageProps> = ({
     { id: 7, label: '۷. شمارنده اسکناس دینار', route: '#/tool/7' },
     { id: 5, label: '۵. دنگ‌حساب چندارزی', route: '#/tool/5' },
     { id: 6, label: '۶. قبض مولّده', route: '#/tool/6' },
+    { id: 8, label: '۸. طلای ایران ↔ عراق', route: '#/tool/8' },
   ];
 
   return (
@@ -329,10 +370,16 @@ export const FinanceExtrasPage: React.FC<FinanceExtrasPageProps> = ({
         <div className="space-y-5">
           {/* Participants */}
           <section className="jk-card p-4 sm:p-5 space-y-3">
-            <h2 className="text-base font-black flex items-center gap-2">
-              <Users className="size-4 text-[var(--accent)]" aria-hidden="true" />
-              <span>اعضای گروه ({formatFaNumber(participants.length)} نفر)</span>
-            </h2>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-base font-black flex items-center gap-2">
+                <Users className="size-4 text-[var(--accent)]" aria-hidden="true" />
+                <span>اعضای گروه ({formatFaNumber(participants.length)} نفر) — ذخیره خودکار در مرورگر</span>
+              </h2>
+              <button type="button" onClick={resetDengLedger} className="jk-btn !min-h-[34px] !text-xs">
+                <RotateCcw className="size-3.5" aria-hidden="true" />
+                <span>پاک‌کردن لیست دنگ</span>
+              </button>
+            </div>
 
             <div className="flex flex-wrap gap-2">
               {participants.map((p) => (

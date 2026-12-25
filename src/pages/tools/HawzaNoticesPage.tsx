@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
+import { PenSquare } from 'lucide-react';
 import { PageHeader } from '../../components/PageHeader';
 import { RecordMetaLine } from '../../components/RecordMetaLine';
+import { resolveRouteDataInfo, type FeedbackContextTarget } from '../../lib/feedback';
 import { formatIsoDateFa, getEffectiveStatus } from '../../lib/text';
 import type { LoadedDataset } from '../../types/data';
 
@@ -11,6 +13,7 @@ interface HawzaNoticesPageProps {
   onToggleBookmark: () => void;
   onNavigate: (route: string) => void;
   onBack: () => void;
+  onOpenFeedback?: (target: FeedbackContextTarget) => void;
 }
 
 export const HawzaNoticesPage: React.FC<HawzaNoticesPageProps> = ({
@@ -20,9 +23,12 @@ export const HawzaNoticesPage: React.FC<HawzaNoticesPageProps> = ({
   onToggleBookmark,
   onNavigate,
   onBack,
+  onOpenFeedback,
 }) => {
   const [entityFilter, setEntityFilter] = useState<'all' | 'teacher' | 'school' | 'office'>('all');
   const [showExpired, setShowExpired] = useState(false);
+  const routeKey = `#/tool/${toolId}`;
+  const routeInfo = resolveRouteDataInfo(routeKey);
 
   const tabs: { id: 17 | 18 | 19; label: string }[] = [
     { id: 17, label: '۱۷. وضعیت دروس نجف' },
@@ -179,7 +185,28 @@ export const HawzaNoticesPage: React.FC<HawzaNoticesPageProps> = ({
                     {formatIsoDateFa(item.publishedAt)}
                   </div>
                   <p className="text-sm text-[#292524] dark:text-[#E7E5E4]">{item.shortSummaryFa}</p>
-                  <RecordMetaLine record={item} />
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                    <RecordMetaLine record={item} />
+                    {onOpenFeedback && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          onOpenFeedback({
+                            route: routeKey,
+                            sectionTitle: routeInfo.sectionTitle,
+                            itemTitle: item.title,
+                            itemId: item.id,
+                            dataFile: routeInfo.dataFile,
+                            defaultKind: 'content_correction',
+                          })
+                        }
+                        className="min-h-[34px] px-2.5 rounded-lg border border-[var(--edge)] bg-[var(--paper-2)] text-[var(--ink-2)] hover:text-[var(--ink)] text-xs font-medium inline-flex items-center gap-1 cursor-pointer"
+                      >
+                        <PenSquare className="w-3.5 h-3.5" />
+                        <span>گزارش تغییر وضعیت</span>
+                      </button>
+                    )}
+                  </div>
                 </article>
               );
             })
@@ -207,8 +234,27 @@ export const HawzaNoticesPage: React.FC<HawzaNoticesPageProps> = ({
                 )}
                 <p className="text-xs text-[#44403C] dark:text-[#D6D3D1]">{sh.note}</p>
               </div>
-              <div className="pt-2 border-t border-[var(--line-soft)]">
+              <div className="pt-2 border-t border-[var(--line-soft)] flex flex-wrap items-center justify-between gap-2">
                 <RecordMetaLine record={sh} />
+                {onOpenFeedback && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onOpenFeedback({
+                        route: routeKey,
+                        sectionTitle: routeInfo.sectionTitle,
+                        itemTitle: sh.officeName,
+                        itemId: sh.id,
+                        dataFile: routeInfo.dataFile,
+                        defaultKind: 'content_correction',
+                      })
+                    }
+                    className="min-h-[32px] px-2.5 rounded-lg border border-[var(--edge)] bg-[var(--paper-2)] text-[var(--ink-2)] hover:text-[var(--ink)] text-xs font-medium inline-flex items-center gap-1 cursor-pointer"
+                  >
+                    <PenSquare className="w-3.5 h-3.5" />
+                    <span>گزارش به‌روزرسانی</span>
+                  </button>
+                )}
               </div>
             </article>
           ))}
@@ -234,7 +280,28 @@ export const HawzaNoticesPage: React.FC<HawzaNoticesPageProps> = ({
                 </div>
                 <h2 className="text-base font-bold">{n.title}</h2>
                 <p className="text-sm text-[#292524] dark:text-[#E7E5E4]">{n.shortSummaryFa}</p>
-                <RecordMetaLine record={n} />
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                  <RecordMetaLine record={n} />
+                  {onOpenFeedback && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        onOpenFeedback({
+                          route: routeKey,
+                          sectionTitle: routeInfo.sectionTitle,
+                          itemTitle: n.title,
+                          itemId: n.id,
+                          dataFile: routeInfo.dataFile,
+                          defaultKind: 'content_correction',
+                        })
+                      }
+                      className="min-h-[34px] px-2.5 rounded-lg border border-[var(--edge)] bg-[var(--paper-2)] text-[var(--ink-2)] hover:text-[var(--ink)] text-xs font-medium inline-flex items-center gap-1 cursor-pointer"
+                    >
+                      <PenSquare className="w-3.5 h-3.5" />
+                      <span>اصلاح اطلاعیه</span>
+                    </button>
+                  )}
+                </div>
               </article>
             ))
           )}

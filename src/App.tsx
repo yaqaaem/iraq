@@ -1,27 +1,50 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { AuthModal } from './components/AuthModal';
+import { ErrorBoundary } from './components/ErrorBoundary';
+import { FeedbackModal } from './components/FeedbackModal';
 import { Layout } from './components/Layout';
 import { SearchModal } from './components/SearchModal';
-import { ToastProvider } from './components/Toast';
+import { ToastProvider, useToast } from './components/Toast';
+import { AuthProvider } from './contexts/AuthContext';
+import { ACTIVE_ITEMS } from './data/catalog';
+import { fetchPopularToolStats, recordToolClick } from './lib/analytics';
 import { loadAllData } from './lib/dataLoader';
+import type { FeedbackContextTarget } from './lib/feedback';
 import { clearUserState, loadUserState, saveUserState } from './lib/storage';
 import { BookmarksPage } from './pages/BookmarksPage';
+import { ClassifiedsPage } from './pages/community/ClassifiedsPage';
+import { KindnessWallPage } from './pages/community/KindnessWallPage';
+import { TalabehBoardPage } from './pages/community/TalabehBoardPage';
+import { TranslatorsPage } from './pages/community/TranslatorsPage';
+import { ZiyaratCarpoolPage } from './pages/community/ZiyaratCarpoolPage';
 import { DirectoryPage } from './pages/DirectoryPage';
+import { FeedbackPage } from './pages/FeedbackPage';
 import { GuidePage } from './pages/GuidePage';
 import { HomePage } from './pages/HomePage';
 import { LinksPage } from './pages/LinksPage';
 import { NewcomerPage } from './pages/NewcomerPage';
+import { PopularToolsPage } from './pages/PopularToolsPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { BudgetPage } from './pages/tools/BudgetPage';
+import { CabotagePage } from './pages/tools/CabotagePage';
 import { CalendarToolsPage } from './pages/tools/CalendarToolsPage';
 import { CurrencyToolsPage } from './pages/tools/CurrencyToolsPage';
 import { DailyIraqToolsPage } from './pages/tools/DailyIraqToolsPage';
+import { DateDeadlinePage } from './pages/tools/DateDeadlinePage';
+import { DocWatermarkPage } from './pages/tools/DocWatermarkPage';
 import { DocumentReminderPage } from './pages/tools/DocumentReminderPage';
 import { FinanceExtrasPage } from './pages/tools/FinanceExtrasPage';
+import { FlightDealsPage } from './pages/tools/FlightDealsPage';
+import { GoldComparePage } from './pages/tools/GoldComparePage';
 import { HawzaNoticesPage } from './pages/tools/HawzaNoticesPage';
 import { HousingChecklistsPage } from './pages/tools/HousingChecklistsPage';
+import { IranIpGuidePage } from './pages/tools/IranIpGuidePage';
 import { PdfToolsPage } from './pages/tools/PdfToolsPage';
+import { ShariaFinancePage } from './pages/tools/ShariaFinancePage';
 import { ShariaToolsPage } from './pages/tools/ShariaToolsPage';
-import type { AppUserState, CityId, LoadedDataset, TaskStatus } from './types/data';
+import { TravelCostComparePage } from './pages/tools/TravelCostComparePage';
+import { UnitPriceComparePage } from './pages/tools/UnitPriceComparePage';
+import type { AppUserState, CityId, DocumentReminder, LoadedDataset, TaskStatus } from './types/data';
 
 function getHashRoute(): string {
   const raw = window.location.hash;
@@ -30,15 +53,21 @@ function getHashRoute(): string {
 }
 
 function extractItemIdFromRoute(route: string): string | null {
+  const matched = ACTIVE_ITEMS.find((item) => item.route === route);
+  if (matched) return String(matched.id);
   const m = route.match(/^#\/(?:tool|guide|directory|links)\/(\d+)$/);
   return m ? m[1] : null;
 }
 
-export const App: React.FC = () => {
+const AppShell: React.FC = () => {
+  const { showToast } = useToast();
   const [userState, setUserState] = useState<AppUserState>(() => loadUserState());
   const [route, setRoute] = useState<string>(() => getHashRoute());
   const [activeCategory, setActiveCategory] = useState<string>('all');
   const [searchOpen, setSearchOpen] = useState(false);
+  const [feedbackTarget, setFeedbackTarget] = useState<FeedbackContextTarget | null>(null);
+  const [reloadingData, setReloadingData] = useState(false);
+  const [clickStats, setClickStats] = useState<Record<string, number>>({});
   const [dataset, setDataset] = useState<LoadedDataset>({
     rates: null,
     customs: null,
@@ -73,7 +102,7 @@ export const App: React.FC = () => {
   // Load editable public/data JSON files + optional external rates feed
   useEffect(() => {
     let active = true;
-    loadAllData(userState.useFixtures, userState.ratesFeedUrl).then((loaded) => {
+    loadAllData(userState.useFixtures, userState.ratesFeedUrl, false).then((loaded) => {
       if (active) setDataset(loaded);
     });
     return () => {
@@ -81,20 +110,58 @@ export const App: React.FC = () => {
     };
   }, [userState.useFixtures, userState.ratesFeedUrl]);
 
-  // Hash navigation listener (supports browser Back / Forward cleanly)
-  useEffect(() => {
-    const onHashChange = () => {
-      const next = getHashRoute();
-      setRoute(next);
-      window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+  // Live cache-busting reload of all public/data/*.json files
+  const handleReloadData = useCallback(async () => {
+    if (reloadingData) return;
+    setReloadingData(true);
+    try {
+      const fresh = await loadAllData(userState.useFixtures, userState.ratesFeedUrl, true);
+      setDataset(fresh);
+      const okCount = fresh.fileHealth?.filter((f) => f.ok).length ?? 0;
+      const totalCount = fresh.fileHealth?.length ?? 0;
+      showToast(
+        totalCount > 0
+          ? `فایل‌های داده بازخوانی شد (${okCount} از ${totalCount} فایل سالم)`
+          : 'داده‌ها با موفقیت بازخوانی شد'
+      );
+    } catch {
+      showToast('خطا در بازخوانی فایل‌های شاخه data');
+    } finally {
+      setReloadingData(false);
+    }
+  }, [reloadingData, userState.useFixtures, userState.ratesFeedUrl, showToast]);
 
-      const id = extractItemIdFromRoute(next);
+  // Load global click stats on mount
+  const refreshClickStats = useCallback(() => {
+    void fetchPopularToolStats().then((stats) => setClickStats(stats));
+  }, []);
+
+  useEffect(() => {
+    refreshClickStats();
+  }, [refreshClickStats]);
+
+  // Hash navigation listener + real-time tool click tracking
+  useEffect(() => {
+    const trackRouteVisit = (targetRoute: string) => {
+      const id = extractItemIdFromRoute(targetRoute);
       if (id) {
         setUserState((prev) => ({
           ...prev,
           recentIds: [id, ...prev.recentIds.filter((x) => x !== id)].slice(0, 8),
         }));
+        setClickStats((prev) => ({ ...prev, [id]: (prev[id] ?? 0) + 1 }));
+        void recordToolClick(id);
       }
+    };
+
+    // Track initial direct link if landing on a tool route
+    trackRouteVisit(getHashRoute());
+
+    const onHashChange = () => {
+      const next = getHashRoute();
+      setRoute(next);
+      window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+      trackRouteVisit(next);
     };
     window.addEventListener('hashchange', onHashChange);
     return () => window.removeEventListener('hashchange', onHashChange);
@@ -156,6 +223,20 @@ export const App: React.FC = () => {
     }));
   }, []);
 
+  const handleAddReminder = useCallback((reminder: Omit<DocumentReminder, 'id'>) => {
+    setUserState((prev) => ({
+      ...prev,
+      documentReminders: [
+        { ...reminder, id: `rem-${Date.now()}-${Math.random().toString(36).slice(2, 6)}` },
+        ...prev.documentReminders,
+      ],
+    }));
+  }, []);
+
+  const openFeedback = useCallback((target: FeedbackContextTarget) => {
+    setFeedbackTarget(target);
+  }, []);
+
   const renderPage = () => {
     if (route === '#/' || route === '') {
       return (
@@ -168,8 +249,85 @@ export const App: React.FC = () => {
           manualRates={userState.manualRates}
           bookmarks={userState.bookmarks}
           recentIds={userState.recentIds}
+          clickStats={clickStats}
           onToggleBookmark={toggleBookmark}
           onNavigate={navigate}
+        />
+      );
+    }
+
+    if (route === '#/popular') {
+      return (
+        <PopularToolsPage
+          clickStats={clickStats}
+          onRefreshStats={refreshClickStats}
+          onNavigate={navigate}
+          onBack={goBack}
+        />
+      );
+    }
+
+    if (route === '#/community/ziyarat') {
+      return (
+        <ZiyaratCarpoolPage
+          defaultCity={userState.city}
+          isBookmarked={userState.bookmarks.includes('65')}
+          onToggleBookmark={() => toggleBookmark('65')}
+          onBack={goBack}
+        />
+      );
+    }
+
+    if (route === '#/community/translators') {
+      return (
+        <TranslatorsPage
+          defaultCity={userState.city}
+          isBookmarked={userState.bookmarks.includes('66')}
+          onToggleBookmark={() => toggleBookmark('66')}
+          onBack={goBack}
+        />
+      );
+    }
+
+    if (route === '#/community/needs') {
+      return (
+        <ClassifiedsPage
+          defaultCity={userState.city}
+          isBookmarked={userState.bookmarks.includes('67')}
+          onToggleBookmark={() => toggleBookmark('67')}
+          onBack={goBack}
+        />
+      );
+    }
+
+    if (route === '#/community/kindness') {
+      return (
+        <KindnessWallPage
+          defaultCity={userState.city}
+          isBookmarked={userState.bookmarks.includes('68')}
+          onToggleBookmark={() => toggleBookmark('68')}
+          onBack={goBack}
+        />
+      );
+    }
+
+    if (route === '#/community/talabeh') {
+      return (
+        <TalabehBoardPage
+          defaultCity={userState.city}
+          isBookmarked={userState.bookmarks.includes('69')}
+          onToggleBookmark={() => toggleBookmark('69')}
+          onBack={goBack}
+        />
+      );
+    }
+
+    if (route === '#/feedback') {
+      return (
+        <FeedbackPage
+          defaultCity={userState.city}
+          feedbackConfig={dataset.site?.feedback}
+          onBack={goBack}
         />
       );
     }
@@ -209,6 +367,9 @@ export const App: React.FC = () => {
       return (
         <SettingsPage
           state={userState}
+          dataset={dataset}
+          reloadingData={reloadingData}
+          onReloadData={handleReloadData}
           onUpdateState={setUserState}
           onReplaceState={(next) => setUserState(next)}
           onClearAll={() => setUserState(clearUserState())}
@@ -225,6 +386,7 @@ export const App: React.FC = () => {
           onToggleBookmark={() => {}}
           onNavigate={navigate}
           onBack={goBack}
+          onOpenFeedback={openFeedback}
         />
       );
     }
@@ -272,6 +434,30 @@ export const App: React.FC = () => {
         );
       }
 
+      if (id === 8) {
+        return (
+          <GoldComparePage
+            dataset={dataset}
+            manualRates={userState.manualRates}
+            isBookmarked={isSaved}
+            onToggleBookmark={onToggle}
+            onBack={goBack}
+          />
+        );
+      }
+
+      if (id === 9) {
+        return (
+          <UnitPriceComparePage
+            dataset={dataset}
+            manualRates={userState.manualRates}
+            isBookmarked={isSaved}
+            onToggleBookmark={onToggle}
+            onBack={goBack}
+          />
+        );
+      }
+
       if (id === 10 || id === 11 || id === 12 || id === 13 || id === 14) {
         return (
           <CalendarToolsPage
@@ -280,6 +466,18 @@ export const App: React.FC = () => {
             isBookmarked={isSaved}
             onToggleBookmark={onToggle}
             onNavigate={navigate}
+            onBack={goBack}
+          />
+        );
+      }
+
+      if (id === 15) {
+        return (
+          <DateDeadlinePage
+            onAddReminder={handleAddReminder}
+            onNavigate={navigate}
+            isBookmarked={isSaved}
+            onToggleBookmark={onToggle}
             onBack={goBack}
           />
         );
@@ -294,6 +492,7 @@ export const App: React.FC = () => {
             onToggleBookmark={onToggle}
             onNavigate={navigate}
             onBack={goBack}
+            onOpenFeedback={openFeedback}
           />
         );
       }
@@ -387,10 +586,78 @@ export const App: React.FC = () => {
         );
       }
 
+      if (id === 55) {
+        return (
+          <DocWatermarkPage
+            isBookmarked={isSaved}
+            onToggleBookmark={onToggle}
+            onBack={goBack}
+          />
+        );
+      }
+
+      if (id === 41) {
+        return (
+          <TravelCostComparePage
+            dataset={dataset}
+            manualRates={userState.manualRates}
+            isBookmarked={isSaved}
+            onToggleBookmark={onToggle}
+            onBack={goBack}
+          />
+        );
+      }
+
       if (id === 58) {
         return (
           <ShariaToolsPage
             dataset={dataset}
+            isBookmarked={isSaved}
+            onToggleBookmark={onToggle}
+            onBack={goBack}
+          />
+        );
+      }
+
+      if (id === 59) {
+        return (
+          <ShariaFinancePage
+            dataset={dataset}
+            manualRates={userState.manualRates}
+            isBookmarked={isSaved}
+            onToggleBookmark={onToggle}
+            onBack={goBack}
+          />
+        );
+      }
+
+      if (id === 62) {
+        return (
+          <FlightDealsPage
+            dataset={dataset}
+            manualRates={userState.manualRates}
+            isBookmarked={isSaved}
+            onToggleBookmark={onToggle}
+            onBack={goBack}
+          />
+        );
+      }
+
+      if (id === 63) {
+        return (
+          <CabotagePage
+            dataset={dataset}
+            manualRates={userState.manualRates}
+            isBookmarked={isSaved}
+            onToggleBookmark={onToggle}
+            onBack={goBack}
+          />
+        );
+      }
+
+      if (id === 64) {
+        return (
+          <IranIpGuidePage
             isBookmarked={isSaved}
             onToggleBookmark={onToggle}
             onBack={goBack}
@@ -433,6 +700,7 @@ export const App: React.FC = () => {
           onToggleBookmark={() => toggleBookmark(String(id))}
           onNavigate={navigate}
           onBack={goBack}
+          onOpenFeedback={openFeedback}
         />
       );
     }
@@ -450,6 +718,7 @@ export const App: React.FC = () => {
           onToggleBookmark={() => toggleBookmark(String(id))}
           onNavigate={navigate}
           onBack={goBack}
+          onOpenFeedback={openFeedback}
         />
       );
     }
@@ -466,6 +735,7 @@ export const App: React.FC = () => {
           onToggleBookmark={() => toggleBookmark(String(id))}
           onNavigate={navigate}
           onBack={goBack}
+          onOpenFeedback={openFeedback}
         />
       );
     }
@@ -481,6 +751,7 @@ export const App: React.FC = () => {
         manualRates={userState.manualRates}
         bookmarks={userState.bookmarks}
         recentIds={userState.recentIds}
+        clickStats={clickStats}
         onToggleBookmark={toggleBookmark}
         onNavigate={navigate}
       />
@@ -488,37 +759,60 @@ export const App: React.FC = () => {
   };
 
   return (
-    <ToastProvider>
-      <Layout
-        currentRoute={route}
-        activeCategory={activeCategory}
-        onSelectCategory={setActiveCategory}
-        city={userState.city}
-        onCityChange={handleCityChange}
-        theme={userState.theme}
-        onToggleTheme={() =>
-          setUserState((prev) => ({
-            ...prev,
-            theme: prev.theme === 'dark' ? 'light' : 'dark',
-          }))
-        }
-        bookmarks={userState.bookmarks}
-        onToggleBookmark={toggleBookmark}
-        onNavigate={navigate}
-        onOpenSearch={() => setSearchOpen(true)}
-        fixtureActive={dataset.fixtureActive}
-      >
-        {renderPage()}
+    <Layout
+      currentRoute={route}
+      activeCategory={activeCategory}
+      onSelectCategory={setActiveCategory}
+      city={userState.city}
+      onCityChange={handleCityChange}
+      theme={userState.theme}
+      onToggleTheme={() =>
+        setUserState((prev) => ({
+          ...prev,
+          theme: prev.theme === 'dark' ? 'light' : 'dark',
+        }))
+      }
+      bookmarks={userState.bookmarks}
+      onToggleBookmark={toggleBookmark}
+      onNavigate={navigate}
+      onOpenSearch={() => setSearchOpen(true)}
+      onOpenFeedback={openFeedback}
+      onReloadData={handleReloadData}
+      reloadingData={reloadingData}
+      fixtureActive={dataset.fixtureActive}
+    >
+      {renderPage()}
 
-        <SearchModal
-          open={searchOpen}
-          onClose={() => setSearchOpen(false)}
-          onSelectRoute={navigate}
-          dataset={dataset}
-          city={userState.city}
-        />
-      </Layout>
-    </ToastProvider>
+      <SearchModal
+        open={searchOpen}
+        onClose={() => setSearchOpen(false)}
+        onSelectRoute={navigate}
+        dataset={dataset}
+        city={userState.city}
+      />
+
+      <FeedbackModal
+        open={feedbackTarget !== null}
+        target={feedbackTarget}
+        defaultCity={userState.city}
+        feedbackConfig={dataset.site?.feedback}
+        onClose={() => setFeedbackTarget(null)}
+      />
+
+      <AuthModal defaultCity={userState.city} />
+    </Layout>
+  );
+};
+
+export const App: React.FC = () => {
+  return (
+    <ErrorBoundary>
+      <AuthProvider>
+        <ToastProvider>
+          <AppShell />
+        </ToastProvider>
+      </AuthProvider>
+    </ErrorBoundary>
   );
 };
 

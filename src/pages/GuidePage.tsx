@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
-import { ArrowLeft, Check, Copy, ExternalLink } from 'lucide-react';
+import { ArrowLeft, Check, Copy, ExternalLink, PenSquare, Printer, Search } from 'lucide-react';
 import { PageHeader } from '../components/PageHeader';
 import { RecordMetaLine } from '../components/RecordMetaLine';
-import { isSafeHttpUrl } from '../lib/text';
+import { resolveRouteDataInfo, type FeedbackContextTarget } from '../lib/feedback';
+import { isSafeHttpUrl, normalizeSearchText } from '../lib/text';
 import type { GuideRecord } from '../types/data';
 
 interface GuidePageProps {
@@ -12,6 +13,7 @@ interface GuidePageProps {
   onToggleBookmark: () => void;
   onNavigate: (route: string) => void;
   onBack: () => void;
+  onOpenFeedback?: (target: FeedbackContextTarget) => void;
 }
 
 export const GuidePage: React.FC<GuidePageProps> = ({
@@ -21,8 +23,10 @@ export const GuidePage: React.FC<GuidePageProps> = ({
   onToggleBookmark,
   onNavigate,
   onBack,
+  onOpenFeedback,
 }) => {
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
+  const [guideSearch, setGuideSearch] = useState('');
 
   const handleCopy = async (text: string, key: string) => {
     try {
@@ -50,32 +54,51 @@ export const GuidePage: React.FC<GuidePageProps> = ({
         >
           <div>
             <div className="text-base font-bold">مسیر چهارمرحله‌ای «تازه وارد عراق شده‌ام»</div>
-            <div className="text-xs text-white/85 mt-0.5">
+            <div className="text-xs text-[#111]/80 mt-0.5 font-medium">
               چک‌لیست یکپارچه پیش از حرکت، روزهای اول، خانه و اقامت، مدرسه و درمان
             </div>
           </div>
           <ArrowLeft className="w-5 h-5 shrink-0" />
         </button>
 
+        <div className="relative max-w-md">
+          <Search className="w-4 h-4 text-[var(--ink-3)] absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <input
+            type="text"
+            value={guideSearch}
+            onChange={(e) => setGuideSearch(e.target.value)}
+            placeholder="جست‌وجو در راهنماها (اقامت، بانک، سکن، گواهینامه...)"
+            className="w-full min-h-[44px] pr-9 pl-3 rounded-xl jk-field text-sm"
+          />
+        </div>
+
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {allGuides.map((g) => (
-            <button
-              key={g.id}
-              type="button"
-              onClick={() =>
-                onNavigate(g.itemNumber === 26 ? '#/tool/26' : `#/guide/${g.itemNumber}`)
-              }
-              className="text-right jk-card p-4 sm:p-5 hover:border-[var(--edge-strong)] jk-press transition-colors space-y-1.5 cursor-pointer"
-            >
-              <div className="text-xs text-[var(--ink)] font-black font-medium">
-                {g.arabicServiceName}
-              </div>
-              <div className="text-base font-bold">{g.title}</div>
-              <div className="text-xs text-[var(--ink-2)]">
-                {g.city} · {g.scope}
-              </div>
-            </button>
-          ))}
+          {allGuides
+            .filter((g) => {
+              const q = normalizeSearchText(guideSearch);
+              if (!q) return true;
+              return normalizeSearchText(
+                `${g.title} ${g.arabicServiceName} ${g.city} ${g.scope} ${g.authority}`
+              ).includes(q);
+            })
+            .map((g) => (
+              <button
+                key={g.id}
+                type="button"
+                onClick={() =>
+                  onNavigate(g.itemNumber === 26 ? '#/tool/26' : `#/guide/${g.itemNumber}`)
+                }
+                className="text-right jk-card p-4 sm:p-5 hover:border-[var(--edge-strong)] jk-press transition-colors space-y-1.5 cursor-pointer"
+              >
+                <div className="text-xs text-[var(--ink)] font-black font-medium">
+                  {g.arabicServiceName}
+                </div>
+                <div className="text-base font-bold">{g.title}</div>
+                <div className="text-xs text-[var(--ink-2)]">
+                  {g.city} · {g.scope}
+                </div>
+              </button>
+            ))}
         </div>
       </div>
     );
@@ -122,8 +145,8 @@ export const GuidePage: React.FC<GuidePageProps> = ({
           </div>
         </div>
 
-        {isSafeHttpUrl(guide.primaryLink) && (
-          <div>
+        <div className="flex flex-wrap items-center gap-2">
+          {isSafeHttpUrl(guide.primaryLink) && (
             <a
               href={guide.primaryLink}
               target="_blank"
@@ -133,8 +156,37 @@ export const GuidePage: React.FC<GuidePageProps> = ({
               <span>ورود به پیوند اصلی خدمت</span>
               <ExternalLink className="w-4 h-4" />
             </a>
-          </div>
-        )}
+          )}
+          <button
+            type="button"
+            onClick={() => window.print()}
+            className="min-h-[44px] px-3.5 rounded-xl border border-[var(--edge)] bg-[var(--surface)] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+          >
+            <Printer className="w-4 h-4" />
+            <span>چاپ این راهنما</span>
+          </button>
+          {onOpenFeedback && (
+            <button
+              type="button"
+              onClick={() => {
+                const routeKey = `#/guide/${guide.itemNumber}`;
+                const info = resolveRouteDataInfo(routeKey, guide.title);
+                onOpenFeedback({
+                  route: routeKey,
+                  sectionTitle: info.sectionTitle,
+                  itemTitle: guide.title,
+                  itemId: guide.id,
+                  dataFile: info.dataFile,
+                  defaultKind: 'content_correction',
+                });
+              }}
+              className="min-h-[44px] px-3.5 rounded-xl border border-[var(--edge)] bg-[var(--paper-2)] text-[var(--ink-2)] hover:text-[var(--ink)] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              <PenSquare className="w-4 h-4" />
+              <span>پیشنهاد اصلاح این راهنما</span>
+            </button>
+          )}
+        </div>
       </section>
 
       {/* Documents */}

@@ -1,0 +1,419 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core hardened primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'miuiq3@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isNonEmptyStr(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isOptionalStr(val, maxLen) {
+      return val is string && val.size() <= maxLen;
+    }
+
+    function isValidCity(val) {
+      return val in ['نجف', 'کربلا', 'بغداد', 'کاظمین', 'سامرا'];
+    }
+
+    // Validation Blueprints
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['uid', 'displayName', 'city', 'role', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'displayName', 'city', 'role', 'createdAt', 'updatedAt']) &&
+        isValidId(data.uid) &&
+        data.uid == request.auth.uid &&
+        isNonEmptyStr(data.displayName, 2, 80) &&
+        isValidCity(data.city) &&
+        data.role == 'member' &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidUserPrivate(data) {
+      return data.keys().hasAll(['uid', 'email', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'email', 'updatedAt']) &&
+        isValidId(data.uid) &&
+        data.uid == request.auth.uid &&
+        isNonEmptyStr(data.email, 5, 160) &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidZiyaratRide(data) {
+      return data.keys().hasAll([
+          'authorUid', 'authorName', 'originCity', 'destination', 'departureText',
+          'seatsTotal', 'seatsAvailable', 'audience', 'carInfo', 'notes',
+          'contact', 'isFree', 'status', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'authorUid', 'authorName', 'originCity', 'destination', 'departureText',
+          'seatsTotal', 'seatsAvailable', 'audience', 'carInfo', 'notes',
+          'contact', 'isFree', 'status', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.authorUid) &&
+        isNonEmptyStr(data.authorName, 2, 80) &&
+        isNonEmptyStr(data.originCity, 2, 60) &&
+        isNonEmptyStr(data.destination, 2, 80) &&
+        isNonEmptyStr(data.departureText, 3, 120) &&
+        data.seatsTotal is int && data.seatsTotal >= 1 && data.seatsTotal <= 50 &&
+        data.seatsAvailable is int && data.seatsAvailable >= 0 && data.seatsAvailable <= data.seatsTotal &&
+        data.audience in ['all', 'brothers', 'families'] &&
+        isNonEmptyStr(data.carInfo, 2, 80) &&
+        isOptionalStr(data.notes, 500) &&
+        isNonEmptyStr(data.contact, 4, 100) &&
+        data.isFree == true &&
+        data.status in ['open', 'full', 'closed'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidTranslatorPost(data) {
+      return data.keys().hasAll([
+          'authorUid', 'authorName', 'mode', 'city', 'specialty', 'feeType',
+          'languages', 'title', 'description', 'contact', 'status', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'authorUid', 'authorName', 'mode', 'city', 'specialty', 'feeType',
+          'languages', 'title', 'description', 'contact', 'status', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.authorUid) &&
+        isNonEmptyStr(data.authorName, 2, 80) &&
+        data.mode in ['request', 'offer'] &&
+        isNonEmptyStr(data.city, 2, 60) &&
+        data.specialty in ['medical', 'admin', 'housing', 'legal', 'general'] &&
+        data.feeType in ['free', 'paid', 'negotiable'] &&
+        isNonEmptyStr(data.languages, 2, 100) &&
+        isNonEmptyStr(data.title, 4, 140) &&
+        isNonEmptyStr(data.description, 8, 800) &&
+        isNonEmptyStr(data.contact, 4, 100) &&
+        data.status in ['open', 'closed'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidClassifiedAd(data) {
+      return data.keys().hasAll([
+          'authorUid', 'authorName', 'category', 'city', 'title', 'description',
+          'priceText', 'contact', 'status', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'authorUid', 'authorName', 'category', 'city', 'title', 'description',
+          'priceText', 'contact', 'status', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.authorUid) &&
+        isNonEmptyStr(data.authorName, 2, 80) &&
+        data.category in ['housing', 'roommate', 'books', 'goods', 'jobs', 'services'] &&
+        isNonEmptyStr(data.city, 2, 60) &&
+        isNonEmptyStr(data.title, 4, 140) &&
+        isNonEmptyStr(data.description, 8, 900) &&
+        isOptionalStr(data.priceText, 80) &&
+        isNonEmptyStr(data.contact, 4, 100) &&
+        data.status in ['open', 'closed'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidKindnessItem(data) {
+      return data.keys().hasAll([
+          'authorUid', 'authorName', 'mode', 'category', 'city', 'title',
+          'description', 'contact', 'status', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'authorUid', 'authorName', 'mode', 'category', 'city', 'title',
+          'description', 'contact', 'status', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.authorUid) &&
+        isNonEmptyStr(data.authorName, 2, 80) &&
+        data.mode in ['donate', 'need'] &&
+        data.category in ['home', 'books', 'clothes', 'baby', 'medical', 'other'] &&
+        isNonEmptyStr(data.city, 2, 60) &&
+        isNonEmptyStr(data.title, 4, 140) &&
+        isNonEmptyStr(data.description, 8, 800) &&
+        isNonEmptyStr(data.contact, 4, 100) &&
+        data.status in ['open', 'fulfilled'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidTalabehPost(data) {
+      return data.keys().hasAll([
+          'authorUid', 'authorName', 'category', 'city', 'title', 'body',
+          'sourceUrl', 'status', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'authorUid', 'authorName', 'category', 'city', 'title', 'body',
+          'sourceUrl', 'status', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.authorUid) &&
+        isNonEmptyStr(data.authorName, 2, 80) &&
+        data.category in ['lesson', 'event', 'research', 'housing', 'charity', 'general'] &&
+        isNonEmptyStr(data.city, 2, 60) &&
+        isNonEmptyStr(data.title, 4, 160) &&
+        isNonEmptyStr(data.body, 10, 1500) &&
+        isOptionalStr(data.sourceUrl, 300) &&
+        data.status in ['active', 'archived'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidToolStat(data, toolId) {
+      return data.keys().hasAll(['toolId', 'clicks', 'lastClickedAt']) &&
+        data.keys().hasOnly(['toolId', 'clicks', 'lastClickedAt']) &&
+        isValidId(data.toolId) &&
+        data.toolId == toolId &&
+        data.toolId.size() <= 40 &&
+        data.clicks is int &&
+        data.clicks >= 1 &&
+        data.clicks <= 100000000 &&
+        data.lastClickedAt is timestamp;
+    }
+
+    // 1. Admins registry
+    match /admins/{uid} {
+      allow get: if isValidId(uid) && (isOwner(uid) || isAdmin());
+      allow list, write: if false;
+    }
+
+    // 2. Users (owner-scoped non-PII profile + isolated private PII subcollection)
+    match /users/{uid} {
+      allow get: if isValidId(uid) && (isOwner(uid) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isVerifiedUser() &&
+        isValidId(uid) &&
+        isOwner(uid) &&
+        isValidUserProfile(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser() &&
+        isValidId(uid) &&
+        isValidUserProfile(incoming()) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          isAdmin() ||
+          (isOwner(uid) && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'city', 'updatedAt']))
+        );
+      allow delete: if isValidId(uid) && isAdmin();
+
+      match /private/{docId} {
+        allow get: if isValidId(uid) && isValidId(docId) && (isOwner(uid) || isAdmin());
+        allow list: if false;
+        allow create: if isVerifiedUser() &&
+          isValidId(uid) &&
+          isValidId(docId) &&
+          docId == 'info' &&
+          isOwner(uid) &&
+          isValidUserPrivate(incoming()) &&
+          incoming().updatedAt == request.time;
+        allow update: if isVerifiedUser() &&
+          isValidId(uid) &&
+          isValidId(docId) &&
+          docId == 'info' &&
+          isValidUserPrivate(incoming()) &&
+          incoming().uid == existing().uid &&
+          incoming().updatedAt == request.time &&
+          (isAdmin() || (isOwner(uid) && incoming().diff(existing()).affectedKeys().hasOnly(['email', 'updatedAt'])));
+        allow delete: if isValidId(uid) && isValidId(docId) && (isOwner(uid) || isAdmin());
+      }
+    }
+
+    // 3. Free Friday-night Karbala Ziyarat Carpooling
+    match /ziyaratRides/{rideId} {
+      allow get: if isValidId(rideId);
+      allow list: if existing().status in ['open', 'full', 'closed'];
+      allow create: if isVerifiedUser() &&
+        isValidId(rideId) &&
+        isValidZiyaratRide(incoming()) &&
+        incoming().authorUid == request.auth.uid &&
+        incoming().status == 'open' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser() &&
+        isValidId(rideId) &&
+        isValidZiyaratRide(incoming()) &&
+        incoming().authorUid == existing().authorUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          isAdmin() ||
+          (
+            existing().authorUid == request.auth.uid &&
+            existing().status != 'closed' &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['seatsAvailable', 'status', 'departureText', 'notes', 'contact', 'updatedAt'])
+          )
+        );
+      allow delete: if isVerifiedUser() && isValidId(rideId) && (existing().authorUid == request.auth.uid || isAdmin());
+    }
+
+    // 4. Translator Requests & Offers
+    match /translatorPosts/{postId} {
+      allow get: if isValidId(postId);
+      allow list: if existing().status in ['open', 'closed'];
+      allow create: if isVerifiedUser() &&
+        isValidId(postId) &&
+        isValidTranslatorPost(incoming()) &&
+        incoming().authorUid == request.auth.uid &&
+        incoming().status == 'open' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser() &&
+        isValidId(postId) &&
+        isValidTranslatorPost(incoming()) &&
+        incoming().authorUid == existing().authorUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          isAdmin() ||
+          (
+            existing().authorUid == request.auth.uid &&
+            existing().status != 'closed' &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'description', 'contact', 'feeType', 'updatedAt'])
+          )
+        );
+      allow delete: if isVerifiedUser() && isValidId(postId) && (existing().authorUid == request.auth.uid || isAdmin());
+    }
+
+    // 5. Iranians in Iraq Classifieds / Needs Board
+    match /classifieds/{adId} {
+      allow get: if isValidId(adId);
+      allow list: if existing().status in ['open', 'closed'];
+      allow create: if isVerifiedUser() &&
+        isValidId(adId) &&
+        isValidClassifiedAd(incoming()) &&
+        incoming().authorUid == request.auth.uid &&
+        incoming().status == 'open' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser() &&
+        isValidId(adId) &&
+        isValidClassifiedAd(incoming()) &&
+        incoming().authorUid == existing().authorUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          isAdmin() ||
+          (
+            existing().authorUid == request.auth.uid &&
+            existing().status != 'closed' &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'title', 'description', 'priceText', 'contact', 'updatedAt'])
+          )
+        );
+      allow delete: if isVerifiedUser() && isValidId(adId) && (existing().authorUid == request.auth.uid || isAdmin());
+    }
+
+    // 6. Kindness Wall (دیوار مهربانی)
+    match /kindnessWall/{itemId} {
+      allow get: if isValidId(itemId);
+      allow list: if existing().status in ['open', 'fulfilled'];
+      allow create: if isVerifiedUser() &&
+        isValidId(itemId) &&
+        isValidKindnessItem(incoming()) &&
+        incoming().authorUid == request.auth.uid &&
+        incoming().status == 'open' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser() &&
+        isValidId(itemId) &&
+        isValidKindnessItem(incoming()) &&
+        incoming().authorUid == existing().authorUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          isAdmin() ||
+          (
+            existing().authorUid == request.auth.uid &&
+            existing().status != 'fulfilled' &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'description', 'contact', 'updatedAt'])
+          )
+        );
+      allow delete: if isVerifiedUser() && isValidId(itemId) && (existing().authorUid == request.auth.uid || isAdmin());
+    }
+
+    // 7. Talabeh Announcements Portal
+    match /talabehPosts/{postId} {
+      allow get: if isValidId(postId);
+      allow list: if existing().status in ['active', 'archived'];
+      allow create: if isVerifiedUser() &&
+        isValidId(postId) &&
+        isValidTalabehPost(incoming()) &&
+        incoming().authorUid == request.auth.uid &&
+        incoming().status == 'active' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser() &&
+        isValidId(postId) &&
+        isValidTalabehPost(incoming()) &&
+        incoming().authorUid == existing().authorUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          isAdmin() ||
+          (
+            existing().authorUid == request.auth.uid &&
+            existing().status != 'archived' &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'title', 'body', 'sourceUrl', 'updatedAt'])
+          )
+        );
+      allow delete: if isVerifiedUser() && isValidId(postId) && (existing().authorUid == request.auth.uid || isAdmin());
+    }
+
+    // 8. Global Tool Click Analytics
+    match /toolStats/{toolId} {
+      allow get: if isValidId(toolId);
+      allow list: if existing().clicks is int && existing().clicks >= 0;
+      allow create: if isVerifiedUser() &&
+        isValidId(toolId) &&
+        isValidToolStat(incoming(), toolId) &&
+        incoming().clicks == 1 &&
+        incoming().lastClickedAt == request.time;
+      allow update: if isVerifiedUser() &&
+        isValidId(toolId) &&
+        isValidToolStat(incoming(), toolId) &&
+        incoming().toolId == existing().toolId &&
+        incoming().lastClickedAt == request.time &&
+        (
+          isAdmin() ||
+          (
+            incoming().clicks == existing().clicks + 1 &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['clicks', 'lastClickedAt'])
+          )
+        );
+      allow delete: if isValidId(toolId) && isAdmin();
+    }
+  }
+}

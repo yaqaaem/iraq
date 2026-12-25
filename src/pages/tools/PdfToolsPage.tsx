@@ -5,6 +5,7 @@ import {
   Download,
   FileImage,
   FileText,
+  Layers,
   RotateCw,
   Trash2,
 } from 'lucide-react';
@@ -82,7 +83,7 @@ export const PdfToolsPage: React.FC<PdfToolsPageProps> = ({
   onToggleBookmark,
   onBack,
 }) => {
-  const [mode, setMode] = useState<'img2pdf' | 'pdf2img'>('img2pdf');
+  const [mode, setMode] = useState<'img2pdf' | 'pdf2img' | 'merge'>('img2pdf');
 
   // Mode 1: Images -> PDF
   const [images, setImages] = useState<ImageQueueItem[]>([]);
@@ -99,6 +100,11 @@ export const PdfToolsPage: React.FC<PdfToolsPageProps> = ({
   const [pdfError, setPdfError] = useState('');
   const [pdfBusy, setPdfBusy] = useState(false);
   const [extractedPages, setExtractedPages] = useState<RenderedPreviewPage[]>([]);
+
+  // Mode 3: Merge multiple PDFs
+  const [mergeFiles, setMergeFiles] = useState<{ id: string; file: File }[]>([]);
+  const [mergeError, setMergeError] = useState('');
+  const [merging, setMerging] = useState(false);
 
   // Cleanup preview object URLs on unmount
   useEffect(() => {
@@ -288,6 +294,70 @@ export const PdfToolsPage: React.FC<PdfToolsPageProps> = ({
     }
   };
 
+  const handleAddMergePdfs = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setMergeError('');
+    const files = Array.from(e.target.files ?? []);
+    e.target.value = '';
+    if (!files.length) return;
+    const next: { id: string; file: File }[] = [];
+    for (const file of files) {
+      if (file.size > MAX_FILE_BYTES) {
+        setMergeError('حجم یکی از فایل‌های PDF بیش از ۲۵ مگابایت بود و رد شد.');
+        continue;
+      }
+      if (file.type !== 'application/pdf' && !file.name.toLowerCase().endsWith('.pdf')) {
+        setMergeError('فقط فایل‌های PDF معتبر قابل ادغام هستند.');
+        continue;
+      }
+      next.push({
+        id: `pdf-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+        file,
+      });
+    }
+    setMergeFiles((prev) => [...prev, ...next]);
+  };
+
+  const moveMergePdf = (idx: number, dir: -1 | 1) => {
+    const target = idx + dir;
+    if (target < 0 || target >= mergeFiles.length) return;
+    setMergeFiles((prev) => {
+      const copy = [...prev];
+      const [moved] = copy.splice(idx, 1);
+      copy.splice(target, 0, moved);
+      return copy;
+    });
+  };
+
+  const handleMergePdfs = async () => {
+    if (mergeFiles.length < 2) {
+      setMergeError('برای ادغام حداقل ۲ فایل PDF انتخاب کنید.');
+      return;
+    }
+    setMergeError('');
+    setMerging(true);
+    try {
+      const merged = await PDFDocument.create();
+      for (const item of mergeFiles) {
+        const bytes = await item.file.arrayBuffer();
+        const src = await PDFDocument.load(bytes);
+        const copied = await merged.copyPages(src, src.getPageIndices());
+        copied.forEach((p) => merged.addPage(p));
+      }
+      const outBytes = await merged.save();
+      const blob = new Blob([new Uint8Array(outBytes)], { type: 'application/pdf' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'merged-iraqyar.pdf';
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch {
+      setMergeError('ادغام فایل‌ها ناموفق بود؛ از رمزدار نبودن و سالم بودن فایل‌های PDF مطمئن شوید.');
+    } finally {
+      setMerging(false);
+    }
+  };
+
   return (
     <div className="space-y-5">
       <PageHeader
@@ -323,6 +393,19 @@ export const PdfToolsPage: React.FC<PdfToolsPageProps> = ({
         >
           <FileText className="w-4 h-4" />
           <span>PDF به تصویر (پیش‌نمایش و انتخاب بازه)</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setMode('merge')}
+          className={`min-h-[44px] px-4 rounded-xl text-sm font-semibold inline-flex items-center gap-2 cursor-pointer ${
+            mode === 'merge'
+              ? 'bg-[var(--ink)] text-[var(--paper)] border border-[var(--ink)] shadow-[var(--sh-sm)] jk-press'
+              : 'bg-[var(--surface)] border border-[var(--edge)] text-[var(--ink)] jk-press'
+          }`}
+        >
+          <Layers className="w-4 h-4" />
+          <span>ادغام چند فایل PDF (آفلاین)</span>
         </button>
       </div>
 
@@ -579,6 +662,98 @@ export const PdfToolsPage: React.FC<PdfToolsPageProps> = ({
                 </div>
               )}
             </>
+          )}
+        </div>
+      )}
+
+      {/* MODE 3: Merge Multiple PDFs */}
+      {mode === 'merge' && (
+        <div className="jk-card p-4 sm:p-5 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <label className="min-h-[44px] px-4 rounded-xl border border-dashed border-[var(--ink)] text-[var(--ink)] font-black text-sm inline-flex items-center gap-2 cursor-pointer hover:bg-[#F0F7F6] dark:hover:bg-[#142624]">
+              <span>انتخاب چند فایل PDF برای ادغام</span>
+              <input
+                type="file"
+                accept="application/pdf"
+                multiple
+                onChange={handleAddMergePdfs}
+                className="sr-only"
+              />
+            </label>
+
+            {mergeFiles.length >= 2 && (
+              <button
+                type="button"
+                disabled={merging}
+                onClick={handleMergePdfs}
+                className="min-h-[44px] px-5 rounded-xl bg-[var(--ink)] text-[var(--paper)] border border-[var(--ink)] shadow-[var(--sh-sm)] jk-press text-sm font-semibold inline-flex items-center gap-2 disabled:opacity-50 cursor-pointer"
+              >
+                <Download className="w-4 h-4" />
+                <span>
+                  {merging
+                    ? 'در حال ادغام PDFها...'
+                    : `ادغام و دانلود PDF واحد (${formatFaNumber(mergeFiles.length)} فایل)`}
+                </span>
+              </button>
+            )}
+          </div>
+
+          {mergeError && (
+            <div role="alert" className="text-sm text-rose-700 dark:text-rose-400 font-medium">
+              {mergeError}
+            </div>
+          )}
+
+          {mergeFiles.length === 0 ? (
+            <p className="text-sm text-[var(--ink-2)] py-4">
+              چند فایل PDF (مثلاً مدارک پرونده اقامت، فصل‌های جزوه درسی یا اسکن‌های جداگانه) را انتخاب کنید، ترتیب آن‌ها را مرتب کنید و در یک فایل PDF یکپارچه تحویل بگیرید.
+            </p>
+          ) : (
+            <div className="space-y-2">
+              {mergeFiles.map((item, idx) => (
+                <div
+                  key={item.id}
+                  className="rounded-[var(--r)] border border-[var(--edge)] bg-[var(--paper-2)] px-3.5 py-2.5 flex items-center justify-between gap-3"
+                >
+                  <div className="min-w-0">
+                    <div className="text-sm font-bold truncate">
+                      {formatFaNumber(idx + 1)}. {item.file.name}
+                    </div>
+                    <div className="text-[11px] text-[var(--ink-2)] tabular-nums">
+                      {formatFaNumber(Math.round(item.file.size / 1024))} کیلوبایت
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-1 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => moveMergePdf(idx, -1)}
+                      disabled={idx === 0}
+                      aria-label="انتقال به بالا"
+                      className="min-h-[38px] min-w-[38px] rounded-lg border border-[var(--edge)] bg-[var(--surface)] inline-flex items-center justify-center disabled:opacity-40 cursor-pointer"
+                    >
+                      <ArrowUp className="w-4 h-4" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => moveMergePdf(idx, 1)}
+                      disabled={idx === mergeFiles.length - 1}
+                      aria-label="انتقال به پایین"
+                      className="min-h-[38px] min-w-[38px] rounded-lg border border-[var(--edge)] bg-[var(--surface)] inline-flex items-center justify-center disabled:opacity-40 cursor-pointer"
+                    >
+                      <ArrowDown className="w-4 h-4" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setMergeFiles((prev) => prev.filter((x) => x.id !== item.id))}
+                      aria-label="حذف فایل"
+                      className="min-h-[38px] min-w-[38px] rounded-lg border border-rose-200 dark:border-rose-900 text-rose-700 dark:text-rose-400 inline-flex items-center justify-center cursor-pointer"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
           )}
         </div>
       )}

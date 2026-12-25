@@ -1,14 +1,22 @@
 import React, { useMemo, useState } from 'react';
 import {
   ArrowLeft,
-  Banknote,
+  BarChart3,
   Bookmark,
   Calendar,
+  Car,
   Clock,
   Coins,
   Compass,
+  Heart,
+  HeartHandshake,
+  Languages,
   LayoutGrid,
+  Megaphone,
   MessageSquare,
+  Plane,
+  Scale,
+  ScrollText,
   Search,
   ShieldCheck,
   Smartphone,
@@ -16,10 +24,11 @@ import {
   X,
 } from 'lucide-react';
 import { ACTIVE_ITEMS, CATEGORIES } from '../data/catalog';
+import { FlightDealsStrip } from '../components/FlightDealsStrip';
 import { IraqCitiesMap } from '../components/IraqCitiesMap';
 import { TodaySummary } from '../components/TodaySummary';
 import { getCategoryTheme, getItemIcon } from '../lib/catTheme';
-import { normalizeSearchText } from '../lib/text';
+import { formatFaNumber, normalizeSearchText } from '../lib/text';
 import type { CityId, LoadedDataset, ManualRates } from '../types/data';
 
 interface HomePageProps {
@@ -31,20 +40,64 @@ interface HomePageProps {
   manualRates: ManualRates;
   bookmarks: string[];
   recentIds: string[];
+  clickStats: Record<string, number>;
   onToggleBookmark: (itemId: string) => void;
   onNavigate: (route: string) => void;
 }
 
 const QUICK_ACTIONS = [
   { id: '1', title: 'مبدل ۴ ارزی بازار', route: '#/tool/1', catKey: 'yellow', icon: Coins },
+  { id: '8', title: 'طلای ۲۱ عراق ↔ ۱۸ تهران', route: '#/tool/8', catKey: 'yellow', icon: Scale },
+  { id: '62', title: 'بلیط لحظه آخری نجف', route: '#/tool/62', catKey: 'acid', icon: Plane },
+  { id: '63', title: 'کاپوتاژ خودرو ایران↔عراق', route: '#/tool/63', catKey: 'acid', icon: Car },
   { id: '2', title: 'محاسبه رجیستری گوشی', route: '#/tool/2', catKey: 'yellow', icon: Smartphone },
   { id: '49', title: 'کدهای زین و آسیاسل', route: '#/tool/49', catKey: 'mint', icon: Smartphone },
-  { id: '52', title: 'مکالمه عراقی و تاکسی', route: '#/tool/52', catKey: 'cyan', icon: MessageSquare },
-  { id: '7', title: 'شمارنده اسکناس دینار', route: '#/tool/7', catKey: 'yellow', icon: Banknote },
-  { id: '11', title: 'تقویم تعطیلات دوکشوری', route: '#/tool/11', catKey: 'blue', icon: Calendar },
 ];
 
-const MOST_USED_IDS = [1, 2, 49, 52, 7, 11, 18, 54];
+const COMMUNITY_CARDS = [
+  {
+    id: '65',
+    title: 'زیارت رایگان شب جمعه کربلا',
+    desc: 'هم‌سفری صلواتی خودرویی برای زائران امام حسین (ع)',
+    route: '#/community/ziyarat',
+    catKey: 'mint',
+    icon: HeartHandshake,
+  },
+  {
+    id: '66',
+    title: 'سامانه درخواست و معرفی مترجم',
+    desc: 'بیمارستان، اداره اقامت، مسکن و امور حقوقی',
+    route: '#/community/translators',
+    catKey: 'cyan',
+    icon: Languages,
+  },
+  {
+    id: '67',
+    title: 'نیازمندی‌های ایرانیان عراق',
+    desc: 'مسکن، هم‌خانه، لوازم منزل، کتاب و خدمات',
+    route: '#/community/needs',
+    catKey: 'yellow',
+    icon: Megaphone,
+  },
+  {
+    id: '68',
+    title: 'دیوار مهربانی',
+    desc: 'اهدای رایگان لوازم و کتاب یا ثبت نیاز محترمانه',
+    route: '#/community/kindness',
+    catKey: 'rose',
+    icon: Heart,
+  },
+  {
+    id: '69',
+    title: 'اعلامیه‌های طلاب (حساب کاربری)',
+    desc: 'ثبت اعلامیه درس، مباحثه، همایش و اسکان با ایمیل',
+    route: '#/community/talabeh',
+    catKey: 'lavender',
+    icon: ScrollText,
+  },
+];
+
+const MOST_USED_IDS = [1, 2, 8, 62, 63, 49, 52, 65];
 
 const FAQ_ITEMS = [
   {
@@ -53,7 +106,7 @@ const FAQ_ITEMS = [
   },
   {
     q: 'هزینه رجیستری موبایل با قیمت دینار عراقی چگونه محاسبه می‌شود؟',
-    a: 'قیمت گوشی از دینار (یا دلار/یورو) به ارزش یورویی تبدیل می‌شود و سپس حقوق ورودی پلکانی مسافری (۱۰٪ تا ۶۰۰ یورو، ۲۱٪ تا ۹۰۰ یورو و ۳۰٪ بالای ۹۰۰ یورو)، ۱۰٪ ارزش افزوده، ۱٪ هلال‌احمر و ۰٫۰۵٪ پسماند بر اساس نرخ مبنای گمرک محاسبه می‌گردد.',
+    a: 'قیمت گوشی از دینار (یا دلار/یورو) بر مبنای نرخ روز rates.json به ارزش یورویی تبدیل می‌شود و سپس حقوق ورودی پلکانی مسافری ۱۴۰۵ (۶٪ زیر ۶۰۰ یورو، ۱۷٪ دقیقاً ۶۰۰ یورو، ۲۵٪ بین ۶۰۰ تا ۹۰۰ یورو و ۴۰٪ بالای ۹۰۰ یورو)، ۱۰٪ ارزش افزوده، ۱٪ هلال‌احمر و ۰٫۰۵٪ پسماند محاسبه می‌گردد.',
   },
   {
     q: 'نرخ ارز دینار و دلار از کجا خوانده می‌شود؟',
@@ -134,10 +187,13 @@ export const HomePage: React.FC<HomePageProps> = ({
   manualRates,
   bookmarks,
   recentIds,
+  clickStats,
   onToggleBookmark,
   onNavigate,
 }) => {
   const [inlineQuery, setInlineQuery] = useState('');
+  const fileIqd = dataset.rates?.records.find((r) => r.currency === 'IQD')?.tomanPerUnit ?? null;
+  const effectiveIqdToman = manualRates.iqdToman ?? fileIqd;
 
   const activeCategories = useMemo(
     () =>
@@ -172,9 +228,21 @@ export const HomePage: React.FC<HomePageProps> = ({
     .filter((i): i is (typeof ACTIVE_ITEMS)[number] => Boolean(i))
     .slice(0, 4);
 
-  const mostUsedItems = MOST_USED_IDS.map((id) => ACTIVE_ITEMS.find((i) => i.id === id)).filter(
-    (i): i is (typeof ACTIVE_ITEMS)[number] => Boolean(i)
-  );
+  // Dynamically rank by real user clicks first, falling back to curated default order
+  const mostUsedItems = useMemo(() => {
+    const defaultRank = new Map(MOST_USED_IDS.map((id, idx) => [id, idx]));
+    return [...ACTIVE_ITEMS]
+      .sort((a, b) => {
+        const ca = clickStats[String(a.id)] ?? 0;
+        const cb = clickStats[String(b.id)] ?? 0;
+        if (cb !== ca) return cb - ca;
+        const ra = defaultRank.has(a.id) ? defaultRank.get(a.id)! : 999;
+        const rb = defaultRank.has(b.id) ? defaultRank.get(b.id)! : 999;
+        if (ra !== rb) return ra - rb;
+        return a.id - b.id;
+      })
+      .slice(0, 8);
+  }, [clickStats]);
 
   const isSearching = inlineQuery.trim().length > 0;
 
@@ -413,6 +481,56 @@ export const HomePage: React.FC<HomePageProps> = ({
       )}
 
       {/* =====================================================================
+          SECTION 1.2: AI Last-Minute Flight Deals Showcase (Homepage Highlight)
+         ===================================================================== */}
+      {!isSearching && activeCategory === 'all' && (
+        <FlightDealsStrip
+          iqdToman={effectiveIqdToman}
+          compact
+          onNavigate={onNavigate}
+        />
+      )}
+
+      {/* =====================================================================
+          SECTION 1.3: Interactive Community Platforms Hub
+         ===================================================================== */}
+      {!isSearching && activeCategory === 'all' && (
+        <section aria-labelledby="comm-h" className="space-y-4">
+          <div className="flex items-end gap-4">
+            <h2 id="comm-h" className="text-[22px] sm:text-[24px] leading-none font-black tracking-tight">
+              سامانه‌های تعاملی جامعه ایرانیان عراق
+            </h2>
+            <span className="jk-rule-expand flex-1" aria-hidden="true" />
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+            {COMMUNITY_CARDS.map((card) => {
+              const Icon = card.icon;
+              return (
+                <button
+                  key={card.id}
+                  type="button"
+                  data-cat={card.catKey}
+                  onClick={() => onNavigate(card.route)}
+                  className="jk-card jk-press group p-3.5 text-right flex flex-col justify-between gap-2.5 cursor-pointer"
+                >
+                  <div className="flex items-start gap-2.5">
+                    <span className="flex size-9 shrink-0 items-center justify-center rounded-[6px] border-2 border-[var(--edge-strong)] bg-[var(--cat)] text-[#111] transition-transform group-hover:rotate-[-6deg]">
+                      <Icon className="size-4" />
+                    </span>
+                    <span className="text-[13.5px] font-black leading-snug text-[var(--ink)]">
+                      {card.title}
+                    </span>
+                  </div>
+                  <span className="text-[11.5px] text-[var(--ink-2)] leading-relaxed">{card.desc}</span>
+                </button>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
+      {/* =====================================================================
           SECTION 1.5: Interactive Iraq Cities & Live Prayer Map (Inspired by hawzat.html)
          ===================================================================== */}
       {!isSearching && activeCategory === 'all' && (
@@ -533,7 +651,7 @@ export const HomePage: React.FC<HomePageProps> = ({
       )}
 
       {/* =====================================================================
-          SECTION 3: Jellykit Numbered "Most Used" Showcase (01..08)
+          SECTION 3: Live Click-Ranked "Most Requested" Showcase (01..08)
          ===================================================================== */}
       {!isSearching && activeCategory === 'all' && (
         <section
@@ -541,16 +659,24 @@ export const HomePage: React.FC<HomePageProps> = ({
           className="grid gap-6 lg:grid-cols-[270px_minmax(0,1fr)] lg:gap-8"
         >
           <div>
-            <p className="jk-label">کلیدی‌ترین‌ها</p>
+            <p className="jk-label">بر اساس کلیک کاربران</p>
             <h2
               id="most-h"
-              className="mt-2 text-[34px] leading-[0.98] font-black tracking-tight md:text-[44px]"
+              className="mt-2 text-[32px] leading-[1.02] font-black tracking-tight md:text-[42px]"
             >
-              پرکاربردترین ابزارها
+              بیشترین درخواست‌ها
             </h2>
             <p className="mt-3 max-w-xs text-[14px] font-medium text-[var(--ink-2)] leading-relaxed">
-              ابزارهایی که ایرانیان مقیم عراق و طلاب نجف بیشترین استفاده روزانه را از آن‌ها دارند.
+              رتبه‌بندی زنده ابزارها و سامانه‌های عراقیار بر اساس تعداد کلیک و استفاده واقعی کاربران.
             </p>
+            <button
+              type="button"
+              onClick={() => onNavigate('#/popular')}
+              className="mt-4 jk-btn !min-h-[38px] !text-xs"
+            >
+              <BarChart3 className="w-3.5 h-3.5" />
+              <span>جدول کامل آمار کلیک‌ها</span>
+            </button>
           </div>
 
           <ol className="jk-card grid grid-cols-1 gap-x-6 p-2 sm:grid-cols-2">
@@ -558,6 +684,7 @@ export const HomePage: React.FC<HomePageProps> = ({
               const theme = getCategoryTheme(item.categoryId);
               const Icon = getItemIcon(item.id, item.categoryId);
               const cat = CATEGORIES.find((c) => c.id === item.categoryId);
+              const clicks = clickStats[String(item.id)] ?? 0;
               return (
                 <li
                   key={item.id}
@@ -587,6 +714,11 @@ export const HomePage: React.FC<HomePageProps> = ({
                         {cat?.shortTitle}
                       </span>
                     </span>
+                    {clicks > 0 && (
+                      <span className="rounded border border-[var(--edge)] bg-[var(--paper-2)] px-1.5 py-0.5 font-mono text-[10.5px] font-black text-[var(--ink-2)] tabular-nums shrink-0">
+                        {formatFaNumber(clicks)}
+                      </span>
+                    )}
                     <ArrowLeft
                       className="size-4 shrink-0 text-[var(--ink-3)] transition-transform group-hover:-translate-x-1"
                       aria-hidden="true"

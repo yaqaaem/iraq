@@ -260,6 +260,14 @@ export interface ContentPackSource {
   status?: string;
 }
 
+export interface SiteFeedbackConfig {
+  endpoint?: string;
+  email?: string;
+  telegram?: string;
+  whatsapp?: string;
+  note?: string;
+}
+
 export interface SiteConfigFile {
   brandName: string;
   brandNameEn?: string;
@@ -269,6 +277,7 @@ export interface SiteConfigFile {
   updatedAt?: string;
   updatedAtJalali?: string;
   ratesFeedUrl?: string;
+  feedback?: SiteFeedbackConfig;
   note?: string;
 }
 
@@ -400,6 +409,8 @@ export interface LoadedDataset {
   glossaryPhrases?: GlossaryPhrasesFile | null;
   fiqhUnits?: FiqhUnitsFile | null;
   templates?: TemplatesFile | null;
+  loadedAt?: string;
+  fileHealth?: { file: string; ok: boolean; updatedAt?: string; error?: string }[];
   fixtureActive: boolean;
   errors: Record<string, string>;
 }

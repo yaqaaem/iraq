@@ -1,5 +1,5 @@
-import React from 'react';
-import { ArrowRight, Bookmark } from 'lucide-react';
+import React, { useState } from 'react';
+import { ArrowRight, Bookmark, Check, Share2 } from 'lucide-react';
 
 interface PageHeaderProps {
   title: string;
@@ -19,6 +19,18 @@ export const PageHeader: React.FC<PageHeaderProps> = ({
   onBack,
   actions,
 }) => {
+  const [linkCopied, setLinkCopied] = useState(false);
+
+  const handleCopyShareLink = async () => {
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+      setLinkCopied(true);
+      setTimeout(() => setLinkCopied(false), 1800);
+    } catch {
+      // ignore clipboard restriction
+    }
+  };
+
   return (
     <div className="mb-6 pb-4 border-b border-[var(--edge)]">
       <div className="flex flex-wrap items-center justify-between gap-2 mb-3 no-print">
@@ -31,8 +43,21 @@ export const PageHeader: React.FC<PageHeaderProps> = ({
           <span>بازگشت</span>
         </button>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {actions}
+          <button
+            type="button"
+            onClick={handleCopyShareLink}
+            title="کپی نشانی مستقیم این صفحه"
+            className="jk-btn !min-h-[38px] !px-3"
+          >
+            {linkCopied ? (
+              <Check className="size-4 text-[var(--success)]" aria-hidden="true" />
+            ) : (
+              <Share2 className="size-4" aria-hidden="true" />
+            )}
+            <span>{linkCopied ? 'لینک کپی شد' : 'اشتراک‌گذاری'}</span>
+          </button>
           {onToggleBookmark && (
             <button
               type="button"

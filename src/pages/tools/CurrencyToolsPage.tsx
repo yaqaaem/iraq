@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, Copy, ExternalLink, Plane, RotateCcw } from 'lucide-react';
+import { ArrowLeft, Copy, ExternalLink, Plane, Printer, RotateCcw } from 'lucide-react';
 import { PageHeader } from '../../components/PageHeader';
 import { RecordMetaLine } from '../../components/RecordMetaLine';
 import { useToast } from '../../components/Toast';
@@ -103,6 +103,7 @@ export const CurrencyToolsPage: React.FC<CurrencyToolsPageProps> = ({
   const [customIqdPerEurInput, setCustomIqdPerEurInput] = useState<string>('');
   const [customUsdPerEurInput, setCustomUsdPerEurInput] = useState<string>('');
   const [fixedFeeInput, setFixedFeeInput] = useState<string>('0');
+  const [includeArticle28, setIncludeArticle28] = useState<boolean>(false);
   const [manualDutyInput, setManualDutyInput] = useState<string>('');
   const [manualVatInput, setManualVatInput] = useState<string>('');
   const [manualLeviesInput, setManualLeviesInput] = useState<string>('');
@@ -405,6 +406,13 @@ export const CurrencyToolsPage: React.FC<CurrencyToolsPageProps> = ({
           className="jk-chip"
         >
           ۵. دنگ‌حساب سفر/خانه
+        </button>
+        <button
+          type="button"
+          onClick={() => onNavigate('#/tool/8')}
+          className="jk-chip"
+        >
+          ۸. طلای ایران ↔ عراق
         </button>
       </div>
 
@@ -935,6 +943,23 @@ export const CurrencyToolsPage: React.FC<CurrencyToolsPageProps> = ({
                         />
                       </div>
                     </div>
+
+                    <label className="flex items-start gap-2 pt-1 text-xs font-bold text-[var(--ink)] cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={includeArticle28}
+                        onChange={(e) => setIncludeArticle28(e.target.checked)}
+                        className="mt-0.5 w-4 h-4 accent-[var(--ink)]"
+                      />
+                      <span>
+                        لحاظ کردن عوارض ویژه ماده ۲۸ (
+                        {formatFaNumber(
+                          dataset.registryRules?.additionalLevies?.article28SpecialLevyPct ?? 1.2,
+                          1
+                        )}
+                        ٪ — در صورت اعمال در پرونده)
+                      </span>
+                    </label>
                   </div>
                 </div>
 
@@ -946,120 +971,157 @@ export const CurrencyToolsPage: React.FC<CurrencyToolsPageProps> = ({
                     </div>
                   ) : (
                     <div className="rounded-[var(--r-lg)] bg-[var(--paper-2)] border border-[var(--edge)] overflow-hidden text-sm tabular-nums">
-                      {/* Highlighted Total Header */}
-                      <div className="jk-stripes bg-[var(--cat-soft)] p-5 border-b border-[var(--edge)] flex flex-wrap items-baseline justify-between gap-2">
-                        <div>
-                          <div className="text-xs font-bold text-[var(--ink-2)]">
-                            برآورد کل هزینه گمرک و رجیستری در ایران
-                          </div>
-                          <div className="mt-1 text-2xl sm:text-3xl font-black text-[var(--ink)]">
-                            {formatFaNumber(ruleBreakdown.totalToman, 0)}{' '}
-                            <span className="text-sm font-bold">تومان</span>
-                          </div>
-                          <div className="mt-0.5 text-[11.5px] font-semibold text-[var(--ink-2)]">
-                            معادل {formatFaNumber(ruleBreakdown.totalToman * 10, 0)} ریال
-                          </div>
-                        </div>
-                        <div className="text-xs font-bold text-[var(--ink)] bg-[var(--surface)] border border-[var(--edge)] rounded-md px-2.5 py-1.5">
-                          ارزش گمرکی: {formatFaNumber(ruleBreakdown.eurValue, 2)} یورو
-                        </div>
-                      </div>
-
-                      <div className="p-5 space-y-3">
-                        <div className="text-xs text-[var(--ink-2)]">
-                          پله اعمال‌شده: <strong className="text-[var(--ink)]">{ruleBreakdown.matchedBracketLabel}</strong>
-                        </div>
-
-                        <div className="space-y-2 text-xs sm:text-[13px]">
-                          <div className="flex justify-between gap-2">
-                            <span>۱. ارزش پایه کالا (به تومان / ریالی)</span>
-                            <strong>{formatFaNumber(ruleBreakdown.customsBaseToman, 0)} تومان</strong>
-                          </div>
-                          <div className="flex justify-between gap-2">
-                            <span>۲. حقوق ورودی ({formatFaNumber(ruleBreakdown.dutyPercent)}٪ ارزش پایه)</span>
-                            <strong>{formatFaNumber(ruleBreakdown.dutyToman, 0)} تومان</strong>
-                          </div>
-                          <div className="flex justify-between gap-2">
-                            <span>
-                              ۳. مالیات ارزش افزوده ({formatFaNumber(verifiedRule.vatPercent ?? 10)}٪ از ارزش پایه + حقوق ورودی)
-                            </span>
-                            <strong>{formatFaNumber(ruleBreakdown.vatToman, 0)} تومان</strong>
-                          </div>
-                          <div className="flex justify-between gap-2">
-                            <span>
-                              ۴. عوارض هلال احمر ({formatFaNumber(verifiedRule.redCrescentPercentOfDuty ?? 1)}٪ از حقوق ورودی)
-                            </span>
-                            <strong>{formatFaNumber(ruleBreakdown.redCrescentToman, 0)} تومان</strong>
-                          </div>
-                          <div className="flex justify-between gap-2">
-                            <span>۵. عوارض پسماند (نیم در هزار ارزش پایه)</span>
-                            <strong>{formatFaNumber(ruleBreakdown.wasteToman, 0)} تومان</strong>
-                          </div>
-                          {ruleBreakdown.fixedFeeToman > 0 && (
-                            <div className="flex justify-between gap-2">
-                              <span>۶. کارمزد ثابت دفتر ثبت</span>
-                              <strong>{formatFaNumber(ruleBreakdown.fixedFeeToman, 0)} تومان</strong>
+                      {(() => {
+                        const art28Pct =
+                          dataset.registryRules?.additionalLevies?.article28SpecialLevyPct ?? 1.2;
+                        const art28Toman = includeArticle28
+                          ? ruleBreakdown.customsBaseToman * (art28Pct / 100)
+                          : 0;
+                        const grandTotalToman = ruleBreakdown.totalToman + art28Toman;
+                        return (
+                          <>
+                            {/* Highlighted Total Header */}
+                            <div className="jk-stripes bg-[var(--cat-soft)] p-5 border-b border-[var(--edge)] flex flex-wrap items-baseline justify-between gap-2">
+                              <div>
+                                <div className="text-xs font-bold text-[var(--ink-2)]">
+                                  برآورد کل هزینه گمرک و رجیستری در ایران
+                                </div>
+                                <div className="mt-1 text-2xl sm:text-3xl font-black text-[var(--ink)]">
+                                  {formatFaNumber(grandTotalToman, 0)}{' '}
+                                  <span className="text-sm font-bold">تومان</span>
+                                </div>
+                                <div className="mt-0.5 text-[11.5px] font-semibold text-[var(--ink-2)]">
+                                  معادل {formatFaNumber(grandTotalToman * 10, 0)} ریال
+                                </div>
+                              </div>
+                              <div className="text-xs font-bold text-[var(--ink)] bg-[var(--surface)] border border-[var(--edge)] rounded-md px-2.5 py-1.5">
+                                ارزش گمرکی: {formatFaNumber(ruleBreakdown.eurValue, 2)} یورو
+                              </div>
                             </div>
-                          )}
-                        </div>
 
-                        {/* Combined Phone Purchase + Registry Total from rates.json */}
-                        {phonePurchaseToman !== null && (
-                          <div className="pt-3 border-t border-[var(--edge)] space-y-1.5 text-xs sm:text-[13px]">
-                            <div className="flex justify-between gap-2 text-[var(--ink-2)]">
-                              <span>قیمت خود گوشی در عراق (بر اساس rates.json)</span>
-                              <strong>{formatFaNumber(phonePurchaseToman, 0)} تومان</strong>
-                            </div>
-                            <div className="flex justify-between gap-2 text-sm font-black text-[var(--ink)]">
-                              <span>جمع تمام‌شده گوشی + رجیستری</span>
-                              <span>
-                                {formatFaNumber(phonePurchaseToman + ruleBreakdown.totalToman, 0)} تومان
-                              </span>
-                            </div>
-                          </div>
-                        )}
+                            <div className="p-5 space-y-3">
+                              <div className="text-xs text-[var(--ink-2)]">
+                                پله اعمال‌شده:{' '}
+                                <strong className="text-[var(--ink)]">
+                                  {ruleBreakdown.matchedBracketLabel}
+                                </strong>
+                              </div>
 
-                        <div className="pt-3 border-t border-[var(--edge)] flex flex-wrap items-center justify-between gap-2">
-                          <span className="text-[11px] text-[var(--ink-3)]">
-                            مبنای نهایی گمرک ارزش جدول TSC همان مدل است و نرخ مبنای یوروی گمرک را بالا می‌توانید تغییر دهید.
-                          </span>
-                          <div className="flex flex-wrap items-center gap-2">
-                            <button
-                              type="button"
-                              onClick={async () => {
-                                const summaryTxt = [
-                                  `محاسبه رجیستری گوشی در عراقیار:`,
-                                  `• قیمت گوشی: ${phonePriceInput} ${phonePriceCurrency} (ارزش گمرکی: ${formatFaNumber(ruleBreakdown.eurValue, 2)} یورو)`,
-                                  `• برآورد کل گمرک و رجیستری: ${formatFaNumber(ruleBreakdown.totalToman, 0)} تومان`,
-                                  phonePurchaseToman !== null
-                                    ? `• جمع تمام‌شده گوشی + رجیستری: ${formatFaNumber(phonePurchaseToman + ruleBreakdown.totalToman, 0)} تومان`
-                                    : '',
-                                ]
-                                  .filter(Boolean)
-                                  .join('\n');
-                                try {
-                                  await navigator.clipboard.writeText(summaryTxt);
-                                  showToast('گزارش محاسبه رجیستری کپی شد');
-                                } catch {
-                                  showToast('کپی در حافظه میسر نشد');
-                                }
-                              }}
-                              className="jk-btn !min-h-[38px] !px-3 !text-xs"
-                            >
-                              <Copy className="size-3.5" />
-                              <span>کپی محاسبه</span>
-                            </button>
-                            <button
-                              type="button"
-                              onClick={sendRegistryToComparison}
-                              className="jk-btn jk-btn-primary !min-h-[38px] !px-3.5 !text-xs"
-                            >
-                              <span>مقایسه با قیمت ایران</span>
-                              <ArrowLeft className="size-3.5" />
-                            </button>
-                          </div>
-                        </div>
-                      </div>
+                              <div className="space-y-2 text-xs sm:text-[13px]">
+                                <div className="flex justify-between gap-2">
+                                  <span>۱. ارزش پایه کالا (به تومان / ریالی)</span>
+                                  <strong>{formatFaNumber(ruleBreakdown.customsBaseToman, 0)} تومان</strong>
+                                </div>
+                                <div className="flex justify-between gap-2">
+                                  <span>
+                                    ۲. حقوق ورودی ({formatFaNumber(ruleBreakdown.dutyPercent)}٪ ارزش پایه)
+                                  </span>
+                                  <strong>{formatFaNumber(ruleBreakdown.dutyToman, 0)} تومان</strong>
+                                </div>
+                                <div className="flex justify-between gap-2">
+                                  <span>
+                                    ۳. مالیات ارزش افزوده (
+                                    {formatFaNumber(verifiedRule.vatPercent ?? 10)}٪ از ارزش پایه + حقوق ورودی)
+                                  </span>
+                                  <strong>{formatFaNumber(ruleBreakdown.vatToman, 0)} تومان</strong>
+                                </div>
+                                <div className="flex justify-between gap-2">
+                                  <span>
+                                    ۴. عوارض هلال احمر (
+                                    {formatFaNumber(verifiedRule.redCrescentPercentOfDuty ?? 1)}٪ از حقوق ورودی)
+                                  </span>
+                                  <strong>
+                                    {formatFaNumber(ruleBreakdown.redCrescentToman, 0)} تومان
+                                  </strong>
+                                </div>
+                                <div className="flex justify-between gap-2">
+                                  <span>۵. عوارض پسماند (نیم در هزار ارزش پایه)</span>
+                                  <strong>{formatFaNumber(ruleBreakdown.wasteToman, 0)} تومان</strong>
+                                </div>
+                                {includeArticle28 && (
+                                  <div className="flex justify-between gap-2 text-amber-800 dark:text-amber-300">
+                                    <span>۶. عوارض ویژه ماده ۲۸ ({formatFaNumber(art28Pct, 1)}٪)</span>
+                                    <strong>{formatFaNumber(art28Toman, 0)} تومان</strong>
+                                  </div>
+                                )}
+                                {ruleBreakdown.fixedFeeToman > 0 && (
+                                  <div className="flex justify-between gap-2">
+                                    <span>کارمزد ثابت دفتر ثبت</span>
+                                    <strong>
+                                      {formatFaNumber(ruleBreakdown.fixedFeeToman, 0)} تومان
+                                    </strong>
+                                  </div>
+                                )}
+                              </div>
+
+                              {/* Combined Phone Purchase + Registry Total from rates.json */}
+                              {phonePurchaseToman !== null && (
+                                <div className="pt-3 border-t border-[var(--edge)] space-y-1.5 text-xs sm:text-[13px]">
+                                  <div className="flex justify-between gap-2 text-[var(--ink-2)]">
+                                    <span>قیمت خود گوشی در عراق (بر اساس rates.json)</span>
+                                    <strong>{formatFaNumber(phonePurchaseToman, 0)} تومان</strong>
+                                  </div>
+                                  <div className="flex justify-between gap-2 text-sm font-black text-[var(--ink)]">
+                                    <span>جمع تمام‌شده گوشی + رجیستری</span>
+                                    <span>
+                                      {formatFaNumber(phonePurchaseToman + grandTotalToman, 0)} تومان
+                                    </span>
+                                  </div>
+                                </div>
+                              )}
+
+                              <div className="pt-3 border-t border-[var(--edge)] flex flex-wrap items-center justify-between gap-2">
+                                <span className="text-[11px] text-[var(--ink-3)]">
+                                  مبنای نهایی گمرک ارزش جدول TSC همان مدل است و نرخ مبنای یوروی گمرک را بالا می‌توانید تغییر دهید.
+                                </span>
+                                <div className="flex flex-wrap items-center gap-2">
+                                  <button
+                                    type="button"
+                                    onClick={() => window.print()}
+                                    className="jk-btn !min-h-[38px] !px-3 !text-xs"
+                                  >
+                                    <Printer className="size-3.5" />
+                                    <span>چاپ</span>
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={async () => {
+                                      const summaryTxt = [
+                                        `محاسبه رجیستری گوشی در عراقیار:`,
+                                        `• قیمت گوشی: ${phonePriceInput} ${phonePriceCurrency} (ارزش گمرکی: ${formatFaNumber(ruleBreakdown.eurValue, 2)} یورو)`,
+                                        `• برآورد کل گمرک و رجیستری: ${formatFaNumber(grandTotalToman, 0)} تومان${includeArticle28 ? ` (با احتساب ماده ۲۸)` : ''}`,
+                                        phonePurchaseToman !== null
+                                          ? `• جمع تمام‌شده گوشی + رجیستری: ${formatFaNumber(phonePurchaseToman + grandTotalToman, 0)} تومان`
+                                          : '',
+                                      ]
+                                        .filter(Boolean)
+                                        .join('\n');
+                                      try {
+                                        await navigator.clipboard.writeText(summaryTxt);
+                                        showToast('گزارش محاسبه رجیستری کپی شد');
+                                      } catch {
+                                        showToast('کپی در حافظه میسر نشد');
+                                      }
+                                    }}
+                                    className="jk-btn !min-h-[38px] !px-3 !text-xs"
+                                  >
+                                    <Copy className="size-3.5" />
+                                    <span>کپی محاسبه</span>
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={sendRegistryToComparison}
+                                    className="jk-btn jk-btn-primary !min-h-[38px] !px-3.5 !text-xs"
+                                  >
+                                    <span>مقایسه با قیمت ایران</span>
+                                    <ArrowLeft className="size-3.5" />
+                                  </button>
+                                </div>
+                              </div>
+                            </div>
+                          </>
+                        );
+                      })()}
                     </div>
                   )}
                 </div>

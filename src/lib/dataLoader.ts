@@ -26,9 +26,20 @@ import {
 } from './contentPackAdapter';
 import { fetchExternalRatesFeed, parseExternalRatesFeed } from './ratesFeed';
 
-async function fetchJsonSafe<T>(path: string): Promise<{ data: T | null; error?: string }> {
+export interface DataFileHealth {
+  file: string;
+  ok: boolean;
+  updatedAt?: string;
+  error?: string;
+}
+
+async function fetchJsonSafe<T>(
+  path: string,
+  bustCache = false
+): Promise<{ data: T | null; error?: string }> {
+  const url = bustCache ? `${path}${path.includes('?') ? '&' : '?'}t=${Date.now()}` : path;
   try {
-    const res = await fetch(path, { cache: 'no-store' });
+    const res = await fetch(url, { cache: 'no-store' });
     if (!res.ok) {
       return { data: null, error: `خطا در خواندن فایل (${res.status})` };
     }
@@ -37,6 +48,16 @@ async function fetchJsonSafe<T>(path: string): Promise<{ data: T | null; error?:
   } catch {
     return { data: null, error: 'دسترسی به فایل داده میسر نشد' };
   }
+}
+
+const DATA_SNAPSHOT_KEY = 'iraqyar_data_snapshot_v1';
+
+function readUpdatedAt(obj: unknown): string | undefined {
+  if (obj && typeof obj === 'object' && 'updatedAt' in obj) {
+    const val = (obj as { updatedAt?: unknown }).updatedAt;
+    return typeof val === 'string' ? val : undefined;
+  }
+  return undefined;
 }
 
 interface FixtureBundle {
@@ -52,7 +73,8 @@ interface FixtureBundle {
 
 export async function loadAllData(
   useFixtures: boolean,
-  customRatesFeedUrl = ''
+  customRatesFeedUrl = '',
+  bustCache = false
 ): Promise<LoadedDataset> {
   const base = './data';
 
@@ -79,30 +101,61 @@ export async function loadAllData(
     templatesR,
     fixtureR,
   ] = await Promise.all([
-    fetchJsonSafe<RatesFile>(`${base}/rates.json`),
-    fetchJsonSafe<SiteConfigFile>(`${base}/site.json`),
-    fetchJsonSafe<RegistryRulesFile>(`${base}/registry-rules.json`),
-    fetchJsonSafe<Record<string, unknown>>(`${base}/holidays.json`),
-    fetchJsonSafe<Record<string, unknown>>(`${base}/lunar-overrides.json`),
-    fetchJsonSafe<Record<string, unknown>>(`${base}/countdowns.json`),
-    fetchJsonSafe<Record<string, unknown>>(`${base}/prayer-cities.json`),
-    fetchJsonSafe<Record<string, unknown>>(`${base}/notices.json`),
-    fetchJsonSafe<Record<string, unknown>>(`${base}/schools-iraq.json`),
-    fetchJsonSafe<Record<string, unknown>>(`${base}/seminaries-and-libraries.json`),
-    fetchJsonSafe<Record<string, unknown>>(`${base}/missions-iraq.json`),
-    fetchJsonSafe<Record<string, unknown>>(`${base}/healthcare.json`),
-    fetchJsonSafe<Record<string, unknown>>(`${base}/guides-admin.json`),
-    fetchJsonSafe<Record<string, unknown>>(`${base}/official-links.json`),
-    fetchJsonSafe<BordersRoutesFile>(`${base}/borders-routes.json`),
-    fetchJsonSafe<EmergencyContactsFile>(`${base}/emergency-contacts.json`),
-    fetchJsonSafe<TelecomUssdFile>(`${base}/telecom-ussd.json`),
-    fetchJsonSafe<GlossaryPhrasesFile>(`${base}/glossary-phrases.json`),
-    fetchJsonSafe<FiqhUnitsFile>(`${base}/fiqh-units.json`),
-    fetchJsonSafe<TemplatesFile>(`${base}/templates.json`),
+    fetchJsonSafe<RatesFile>(`${base}/rates.json`, bustCache),
+    fetchJsonSafe<SiteConfigFile>(`${base}/site.json`, bustCache),
+    fetchJsonSafe<RegistryRulesFile>(`${base}/registry-rules.json`, bustCache),
+    fetchJsonSafe<Record<string, unknown>>(`${base}/holidays.json`, bustCache),
+    fetchJsonSafe<Record<string, unknown>>(`${base}/lunar-overrides.json`, bustCache),
+    fetchJsonSafe<Record<string, unknown>>(`${base}/countdowns.json`, bustCache),
+    fetchJsonSafe<Record<string, unknown>>(`${base}/prayer-cities.json`, bustCache),
+    fetchJsonSafe<Record<string, unknown>>(`${base}/notices.json`, bustCache),
+    fetchJsonSafe<Record<string, unknown>>(`${base}/schools-iraq.json`, bustCache),
+    fetchJsonSafe<Record<string, unknown>>(`${base}/seminaries-and-libraries.json`, bustCache),
+    fetchJsonSafe<Record<string, unknown>>(`${base}/missions-iraq.json`, bustCache),
+    fetchJsonSafe<Record<string, unknown>>(`${base}/healthcare.json`, bustCache),
+    fetchJsonSafe<Record<string, unknown>>(`${base}/guides-admin.json`, bustCache),
+    fetchJsonSafe<Record<string, unknown>>(`${base}/official-links.json`, bustCache),
+    fetchJsonSafe<BordersRoutesFile>(`${base}/borders-routes.json`, bustCache),
+    fetchJsonSafe<EmergencyContactsFile>(`${base}/emergency-contacts.json`, bustCache),
+    fetchJsonSafe<TelecomUssdFile>(`${base}/telecom-ussd.json`, bustCache),
+    fetchJsonSafe<GlossaryPhrasesFile>(`${base}/glossary-phrases.json`, bustCache),
+    fetchJsonSafe<FiqhUnitsFile>(`${base}/fiqh-units.json`, bustCache),
+    fetchJsonSafe<TemplatesFile>(`${base}/templates.json`, bustCache),
     useFixtures
-      ? fetchJsonSafe<FixtureBundle>(`${base}/fixtures/demo.json`)
+      ? fetchJsonSafe<FixtureBundle>(`${base}/fixtures/demo.json`, bustCache)
       : Promise.resolve({ data: null }),
   ]);
+
+  const fileHealth: DataFileHealth[] = [
+    ['rates.json', ratesR],
+    ['site.json', siteR],
+    ['registry-rules.json', registryRulesR],
+    ['holidays.json', holidaysRawR],
+    ['lunar-overrides.json', lunarOverridesR],
+    ['countdowns.json', countdownsR],
+    ['prayer-cities.json', prayerCitiesR],
+    ['notices.json', noticesRawR],
+    ['schools-iraq.json', schoolsR],
+    ['seminaries-and-libraries.json', seminariesR],
+    ['missions-iraq.json', missionsR],
+    ['healthcare.json', healthcareR],
+    ['guides-admin.json', guidesAdminR],
+    ['official-links.json', officialLinksR],
+    ['borders-routes.json', bordersRoutesR],
+    ['emergency-contacts.json', emergencyContactsR],
+    ['telecom-ussd.json', telecomUssdR],
+    ['glossary-phrases.json', glossaryPhrasesR],
+    ['fiqh-units.json', fiqhUnitsR],
+    ['templates.json', templatesR],
+  ].map(([file, res]) => {
+    const r = res as { data: unknown; error?: string };
+    return {
+      file: String(file),
+      ok: r.data !== null && !r.error,
+      updatedAt: readUpdatedAt(r.data),
+      error: r.error,
+    };
+  });
 
   const errors: Record<string, string> = {};
   if (ratesR.error) errors.rates = ratesR.error;
@@ -234,7 +287,7 @@ export async function loadAllData(
     }
   }
 
-  return {
+  const result: LoadedDataset = {
     rates,
     customs,
     holidays,
@@ -252,7 +305,36 @@ export async function loadAllData(
     glossaryPhrases: glossaryPhrasesR.data,
     fiqhUnits: fiqhUnitsR.data,
     templates: templatesR.data,
+    loadedAt: new Date().toISOString(),
+    fileHealth,
     fixtureActive: Boolean(fx),
     errors,
   };
+
+  // Persist lightweight offline snapshot when live data loaded cleanly; fallback if completely offline
+  const loadedCount = fileHealth.filter((f) => f.ok).length;
+  if (loadedCount >= 10 && !useFixtures) {
+    try {
+      localStorage.setItem(DATA_SNAPSHOT_KEY, JSON.stringify(result));
+    } catch {
+      // ignore storage quota
+    }
+    return result;
+  }
+
+  if (loadedCount === 0 && !useFixtures) {
+    try {
+      const cached = localStorage.getItem(DATA_SNAPSHOT_KEY);
+      if (cached) {
+        return {
+          ...(JSON.parse(cached) as LoadedDataset),
+          errors: { ...errors, offline: 'اتصال اینترنت برقرار نبود؛ آخرین نسخه ذخیره‌شده داده‌ها نمایش داده شد.' },
+        };
+      }
+    } catch {
+      // ignore
+    }
+  }
+
+  return result;
 }

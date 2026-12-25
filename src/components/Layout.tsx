@@ -1,26 +1,36 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
+  BarChart3,
   Bookmark,
   BookOpen,
   ChevronDown,
   ChevronLeft,
   Compass,
   Home,
+  KeyRound,
   Layers,
+  Lightbulb,
+  LogOut,
   MapPin,
   Menu,
+  MessageSquarePlus,
   Moon,
   PanelRightClose,
   PanelRightOpen,
+  PenSquare,
   Search,
   Settings,
   ShieldCheck,
   Sun,
+  UserCircle2,
   X,
 } from 'lucide-react';
+import { useAuth } from '../contexts/AuthContext';
 import { ACTIVE_ITEMS, CATEGORIES, CITIES } from '../data/catalog';
 import buildMeta from '../build-meta.json';
 import { getCategoryTheme, getItemIcon, resolveRouteMeta } from '../lib/catTheme';
+import { resolveRouteDataInfo, type FeedbackContextTarget } from '../lib/feedback';
+import { SectionFeedbackBar } from './SectionFeedbackBar';
 import type { CityId } from '../types/data';
 
 interface LayoutProps {
@@ -35,6 +45,9 @@ interface LayoutProps {
   onToggleBookmark: (itemId: string) => void;
   onNavigate: (route: string) => void;
   onOpenSearch: () => void;
+  onOpenFeedback: (target: FeedbackContextTarget) => void;
+  onReloadData?: () => void;
+  reloadingData?: boolean;
   fixtureActive: boolean;
   children: React.ReactNode;
 }
@@ -51,15 +64,20 @@ export const Layout: React.FC<LayoutProps> = ({
   onToggleBookmark,
   onNavigate,
   onOpenSearch,
+  onOpenFeedback,
+  onReloadData,
+  reloadingData,
   fixtureActive,
   children,
 }) => {
+  const { user, isVerified, openAuthModal, signOut } = useAuth();
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [expandedCats, setExpandedCats] = useState<Record<string, boolean>>({});
   const [cityMenuOpen, setCityMenuOpen] = useState(false);
   const [localInfoOpen, setLocalInfoOpen] = useState(false);
   const [relatedOpen, setRelatedOpen] = useState(false);
+  const [accountMenuOpen, setAccountMenuOpen] = useState(false);
   const mainScrollRef = useRef<HTMLDivElement>(null);
 
   const routeMeta = resolveRouteMeta(currentRoute);
@@ -67,6 +85,9 @@ export const Layout: React.FC<LayoutProps> = ({
   const isBookmarks = currentRoute === '#/bookmarks';
   const isGuides = currentRoute === '#/guides' || currentRoute.startsWith('#/guide/');
   const isNewcomer = currentRoute === '#/newcomer';
+  const isFeedbackPage = currentRoute === '#/feedback';
+  const isPopularPage = currentRoute === '#/popular';
+  const currentDataInfo = resolveRouteDataInfo(currentRoute, routeMeta.title);
 
   const sidebarCategories = CATEGORIES.map((c) => ({
     ...c,
@@ -87,6 +108,7 @@ export const Layout: React.FC<LayoutProps> = ({
     setCityMenuOpen(false);
     setLocalInfoOpen(false);
     setRelatedOpen(false);
+    setAccountMenuOpen(false);
     if (mainScrollRef.current) {
       mainScrollRef.current.scrollTop = 0;
     }
@@ -261,6 +283,42 @@ export const Layout: React.FC<LayoutProps> = ({
             >
               <BookOpen className="size-4 shrink-0" aria-hidden="true" />
               {!compact && <span className="min-w-0 flex-1 truncate text-right">راهنماها</span>}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => onNavigate('#/popular')}
+              title="بیشترین درخواست‌ها و آمار کلیک"
+              className={`flex h-9 items-center gap-2.5 rounded-md border-2 text-[13.5px] font-bold transition-[background,border-color,transform] duration-[var(--dur-fast)] cursor-pointer ${
+                compact ? 'justify-center px-0' : 'px-2'
+              } ${
+                isPopularPage
+                  ? 'border-[var(--edge-strong)] bg-[var(--surface)] text-[var(--ink)] shadow-[var(--sh-sm)]'
+                  : 'border-transparent text-[var(--ink-2)] hover:border-[var(--edge)] hover:bg-[var(--surface)] hover:text-[var(--ink)]'
+              }`}
+            >
+              <BarChart3 className="size-4 shrink-0" aria-hidden="true" />
+              {!compact && (
+                <span className="min-w-0 flex-1 truncate text-right">بیشترین درخواست‌ها</span>
+              )}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => onNavigate('#/feedback')}
+              title="اصلاح محتوا و پیشنهاد بخش جدید"
+              className={`flex h-9 items-center gap-2.5 rounded-md border-2 text-[13.5px] font-bold transition-[background,border-color,transform] duration-[var(--dur-fast)] cursor-pointer ${
+                compact ? 'justify-center px-0' : 'px-2'
+              } ${
+                isFeedbackPage
+                  ? 'border-[var(--edge-strong)] bg-[var(--surface)] text-[var(--ink)] shadow-[var(--sh-sm)]'
+                  : 'border-transparent text-[var(--ink-2)] hover:border-[var(--edge)] hover:bg-[var(--surface)] hover:text-[var(--ink)]'
+              }`}
+            >
+              <MessageSquarePlus className="size-4 shrink-0" aria-hidden="true" />
+              {!compact && (
+                <span className="min-w-0 flex-1 truncate text-right">اصلاح و پیشنهاد</span>
+              )}
             </button>
           </div>
 
@@ -620,6 +678,73 @@ export const Layout: React.FC<LayoutProps> = ({
               )}
             </div>
 
+            {/* Account / Sign-In Button */}
+            <div className="relative">
+              {user ? (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAccountMenuOpen((v) => !v);
+                      setCityMenuOpen(false);
+                      setLocalInfoOpen(false);
+                      setRelatedOpen(false);
+                    }}
+                    className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md border-2 border-[var(--edge)] bg-[var(--surface)] px-2 text-[12px] font-extrabold shadow-[var(--sh-sm)] hover:bg-[var(--hover)] whitespace-nowrap cursor-pointer"
+                  >
+                    <UserCircle2 className="size-3.5 text-emerald-700 dark:text-emerald-400" />
+                    <span className="hidden sm:inline max-w-[96px] truncate">
+                      {user.displayName || user.email?.split('@')[0] || 'حساب من'}
+                    </span>
+                  </button>
+                  {accountMenuOpen && (
+                    <div className="jk-card anim-pop absolute end-0 top-full mt-2 w-56 p-2 z-50 space-y-1.5 text-xs">
+                      <div className="px-2 py-1 border-b border-[var(--line-soft)]">
+                        <div className="font-black text-[var(--ink)] truncate">
+                          {user.displayName || 'کاربر عراقیار'}
+                        </div>
+                        <div className="text-[11px] text-[var(--ink-3)] truncate" dir="ltr">
+                          {user.email}
+                        </div>
+                        {!isVerified && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setAccountMenuOpen(false);
+                              openAuthModal();
+                            }}
+                            className="mt-1 text-[11px] font-extrabold text-amber-700 dark:text-amber-400 underline cursor-pointer"
+                          >
+                            ایمیل تأیید نشده — تأیید کنید
+                          </button>
+                        )}
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setAccountMenuOpen(false);
+                          void signOut();
+                        }}
+                        className="w-full flex items-center gap-2 rounded-md px-2 py-1.5 text-right font-bold text-rose-700 dark:text-rose-400 hover:bg-rose-500/10 cursor-pointer"
+                      >
+                        <LogOut className="size-3.5" />
+                        <span>خروج از حساب</span>
+                      </button>
+                    </div>
+                  )}
+                </>
+              ) : (
+                <button
+                  type="button"
+                  onClick={openAuthModal}
+                  className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md border border-[var(--edge-strong)] bg-[var(--yellow)] px-2.5 text-[12px] font-extrabold text-[#111] shadow-[var(--sh-sm)] hover:-translate-y-px cursor-pointer whitespace-nowrap"
+                >
+                  <KeyRound className="size-3.5" aria-hidden="true" />
+                  <span className="hidden sm:inline">حساب کاربری</span>
+                </button>
+              )}
+            </div>
+
             {/* Mobile Quick Search Button */}
             <button
               type="button"
@@ -687,11 +812,76 @@ export const Layout: React.FC<LayoutProps> = ({
             }`}
           >
             {children}
+
+            {!isHome && !isFeedbackPage && (
+              <SectionFeedbackBar
+                route={currentRoute}
+                sectionTitle={routeMeta.title}
+                onOpenFeedback={onOpenFeedback}
+                onReloadData={onReloadData}
+                reloadingData={reloadingData}
+              />
+            )}
           </main>
 
-          {/* Footer (version, build date, continuous improvement notice) */}
-          <footer className="no-print border-t border-[var(--edge)] bg-[var(--paper-2)]/70 py-6 pb-24 md:pb-7 text-xs text-[var(--ink-3)]">
-            <div className="mx-auto max-w-[1320px] px-4 md:px-8 space-y-3">
+          {/* Global Footer: Participation Hub + Site Links + Version */}
+          <footer className="no-print border-t border-[var(--edge)] bg-[var(--paper-2)]/80 py-7 pb-24 md:pb-8 text-xs text-[var(--ink-3)]">
+            <div className="mx-auto max-w-[1320px] px-4 md:px-8 space-y-5">
+              {/* Global Suggestion & Content Correction Strip */}
+              <div className="jk-card p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                <div className="space-y-1">
+                  <div className="text-sm sm:text-base font-black text-[var(--ink)]">
+                    مشارکت در تکمیل و اصلاح محتوای عراقیار
+                  </div>
+                  <p className="text-xs text-[var(--ink-2)] leading-relaxed max-w-2xl">
+                    محتوای عراقیار به‌صورت مستمر در شاخه داده به‌روزرسانی می‌شود. اگر در بخش‌های فعلی خطا یا تغییری می‌بینید یا ایده بخش و ابزار تازه‌ای برای زندگی در عراق دارید، همین‌جا ثبت کنید.
+                  </p>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onOpenFeedback({
+                        route: currentRoute,
+                        sectionTitle: currentDataInfo.sectionTitle,
+                        dataFile: currentDataInfo.dataFile,
+                        defaultKind: 'content_correction',
+                      })
+                    }
+                    className="jk-btn jk-btn-primary !min-h-[40px] !px-3.5 !text-xs whitespace-nowrap"
+                  >
+                    <PenSquare className="size-3.5" aria-hidden="true" />
+                    <span>اصلاح محتوای بخش فعلی</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onOpenFeedback({
+                        route: '#/',
+                        sectionTitle: 'پیشنهاد بخش یا ابزار جدید',
+                        dataFile: 'data/site.json',
+                        defaultKind: 'new_section',
+                      })
+                    }
+                    className="jk-btn jk-btn-gold !min-h-[40px] !px-3.5 !text-xs whitespace-nowrap"
+                  >
+                    <Lightbulb className="size-3.5" aria-hidden="true" />
+                    <span>پیشنهاد بخش یا ابزار جدید</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => onNavigate('#/feedback')}
+                    className="jk-btn !min-h-[40px] !px-3.5 !text-xs whitespace-nowrap"
+                  >
+                    <MessageSquarePlus className="size-3.5" aria-hidden="true" />
+                    <span>مرکز اصلاحات و پیشنهادات</span>
+                  </button>
+                </div>
+              </div>
+
               <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
                 <div className="space-y-1">
                   <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-[var(--ink)]">
@@ -721,10 +911,17 @@ export const Layout: React.FC<LayoutProps> = ({
                   </button>
                   <button
                     type="button"
+                    onClick={() => onNavigate('#/feedback')}
+                    className="hover:text-[var(--ink)] underline-offset-4 hover:underline cursor-pointer"
+                  >
+                    اصلاح محتوا و پیشنهادات
+                  </button>
+                  <button
+                    type="button"
                     onClick={() => onNavigate('#/settings')}
                     className="hover:text-[var(--ink)] underline-offset-4 hover:underline cursor-pointer"
                   >
-                    پشتیبان و بازیابی
+                    پشتیبان و داده‌ها
                   </button>
                 </div>
               </div>

@@ -1,8 +1,9 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Compass, Copy, RotateCcw } from 'lucide-react';
+import { Compass, Copy, Download, RotateCcw } from 'lucide-react';
 import { PageHeader } from '../../components/PageHeader';
 import { RecordMetaLine } from '../../components/RecordMetaLine';
 import { useToast } from '../../components/Toast';
+import { buildOccasionIcs, calculateQiblaBearing, downloadIcsFile } from '../../lib/iraqV3Extras';
 import {
   GREGORIAN_MONTHS_FA,
   HIJRI_MONTHS,
@@ -53,6 +54,7 @@ export const CalendarToolsPage: React.FC<CalendarToolsPageProps> = ({
   // Tool 11: Monthly shared calendar month selector
   const [calYear, setCalYear] = useState(baghdad.year);
   const [calMonth, setCalMonth] = useState(baghdad.month);
+  const [onlyHolidays, setOnlyHolidays] = useState(false);
 
   // Tool 12: Tri-date converter
   const [convSource, setConvSource] = useState<'jalaali' | 'gregorian' | 'hijri'>('jalaali');
@@ -237,6 +239,13 @@ export const CalendarToolsPage: React.FC<CalendarToolsPageProps> = ({
             {tab.label}
           </button>
         ))}
+        <button
+          type="button"
+          onClick={() => onNavigate('#/tool/15')}
+          className="min-h-[44px] px-3.5 rounded-xl text-xs sm:text-sm font-medium whitespace-nowrap shrink-0 cursor-pointer transition-colors bg-[var(--surface)] border border-[var(--edge)] text-[var(--ink)] jk-press hover:border-[var(--edge-strong)]"
+        >
+          ۱۵. مهلت ویزا و فاصله تاریخ
+        </button>
       </div>
 
       {/* TOOL 10: Dual clocks & distinct Lunar labels */}
@@ -365,8 +374,19 @@ export const CalendarToolsPage: React.FC<CalendarToolsPageProps> = ({
                   </button>
                 )}
               </div>
-              <div className="text-xs text-[var(--ink-2)]">
-                تعطیلی آخر هفته ایران: جمعه · عراق: جمعه و شنبه
+              <div className="flex flex-wrap items-center gap-3">
+                <label className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--ink)] cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={onlyHolidays}
+                    onChange={(e) => setOnlyHolidays(e.target.checked)}
+                    className="w-4 h-4 accent-[var(--ink)]"
+                  />
+                  <span>فقط روزهای تعطیل و آخر هفته</span>
+                </label>
+                <div className="text-xs text-[var(--ink-2)]">
+                  آخر هفته ایران: جمعه · عراق: جمعه و شنبه
+                </div>
               </div>
             </div>
 
@@ -380,7 +400,16 @@ export const CalendarToolsPage: React.FC<CalendarToolsPageProps> = ({
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[var(--line-soft)]">
-                  {monthDays.map((row) => {
+                  {monthDays
+                    .filter(
+                      (row) =>
+                        !onlyHolidays ||
+                        row.irWeekend ||
+                        row.iqWeekend ||
+                        row.irRecs.length > 0 ||
+                        row.iqRecs.length > 0
+                    )
+                    .map((row) => {
                     const isToday = row.iso === baghdad.isoDate;
                     return (
                       <tr
@@ -592,15 +621,33 @@ export const CalendarToolsPage: React.FC<CalendarToolsPageProps> = ({
                   <p className="mt-1 text-xs text-[var(--ink-2)]">{occ.certaintyNote}</p>
                 </div>
 
-                <div className="pt-3 border-t border-[var(--line-soft)] flex items-baseline justify-between">
-                  <span className="text-xs text-[var(--ink-2)]">فاصله زمانی</span>
-                  <span className="text-lg font-bold tabular-nums text-[var(--ink)] font-black">
-                    {diff > 0
-                      ? `${formatFaNumber(diff)} روز مانده`
-                      : diff === 0
-                      ? 'امروز'
-                      : `${formatFaNumber(Math.abs(diff))} روز گذشته`}
-                  </span>
+                <div className="pt-3 border-t border-[var(--line-soft)] space-y-2.5">
+                  <div className="flex items-baseline justify-between">
+                    <span className="text-xs text-[var(--ink-2)]">فاصله زمانی</span>
+                    <span className="text-lg font-bold tabular-nums text-[var(--ink)] font-black">
+                      {diff > 0
+                        ? `${formatFaNumber(diff)} روز مانده`
+                        : diff === 0
+                        ? 'امروز'
+                        : `${formatFaNumber(Math.abs(diff))} روز گذشته`}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const ics = buildOccasionIcs(
+                        occ.title,
+                        occ.targetDate,
+                        `${occ.certaintyNote} — سامانه عراقیار (emam.my)`
+                      );
+                      downloadIcsFile(`iraqyar-${occ.targetDate}.ics`, ics);
+                      showToast('فایل تقویم (.ics) این مناسبت دانلود شد');
+                    }}
+                    className="jk-btn !min-h-[34px] !px-3 !text-xs w-full justify-center"
+                  >
+                    <Download className="size-3.5" />
+                    <span>افزودن به تقویم گوشی (.ics)</span>
+                  </button>
                 </div>
               </div>
             );
@@ -698,6 +745,38 @@ export const CalendarToolsPage: React.FC<CalendarToolsPageProps> = ({
                 )}
 
                 <RecordMetaLine record={prayerComparison.method} />
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                  {(() => {
+                    const qA = calculateQiblaBearing(
+                      prayerComparison.cityA.lat,
+                      prayerComparison.cityA.lng
+                    );
+                    const qB = calculateQiblaBearing(
+                      prayerComparison.cityB.lat,
+                      prayerComparison.cityB.lng
+                    );
+                    return (
+                      <>
+                        <div className="rounded-xl border border-[var(--edge)] bg-[var(--paper-2)] px-3.5 py-2.5 flex items-center justify-between gap-2">
+                          <span className="font-bold text-[var(--ink-2)]">
+                            جهت قبله در {prayerComparison.cityA.nameFa}:
+                          </span>
+                          <span className="font-black text-[var(--ink)] tabular-nums">
+                            {formatFaNumber(qA.degrees, 1)}° ({qA.compassFa})
+                          </span>
+                        </div>
+                        <div className="rounded-xl border border-[var(--edge)] bg-[var(--paper-2)] px-3.5 py-2.5 flex items-center justify-between gap-2">
+                          <span className="font-bold text-[var(--ink-2)]">
+                            جهت قبله در {prayerComparison.cityB.nameFa}:
+                          </span>
+                          <span className="font-black text-[var(--ink)] tabular-nums">
+                            {formatFaNumber(qB.degrees, 1)}° ({qB.compassFa})
+                          </span>
+                        </div>
+                      </>
+                    );
+                  })()}
+                </div>
                 <p className="text-xs text-[var(--ink-2)]">
                   {prayerComparison.method.note}
                 </p>

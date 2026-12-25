@@ -1,13 +1,16 @@
 import React, { useState } from 'react';
-import { Download, Moon, Sun, Trash2, Upload } from 'lucide-react';
+import { CheckCircle2, Database, Download, Moon, RefreshCw, Sun, Trash2, Upload, XCircle } from 'lucide-react';
 import { PageHeader } from '../components/PageHeader';
 import { CITIES } from '../data/catalog';
 import { validateBackupPayload, type BackupValidationResult } from '../lib/storage';
 import { formatFaNumber } from '../lib/text';
-import type { AppUserState, CityId } from '../types/data';
+import type { AppUserState, CityId, LoadedDataset } from '../types/data';
 
 interface SettingsPageProps {
   state: AppUserState;
+  dataset: LoadedDataset;
+  reloadingData: boolean;
+  onReloadData: () => void;
   onUpdateState: (updater: (prev: AppUserState) => AppUserState) => void;
   onReplaceState: (next: AppUserState) => void;
   onClearAll: () => void;
@@ -16,6 +19,9 @@ interface SettingsPageProps {
 
 export const SettingsPage: React.FC<SettingsPageProps> = ({
   state,
+  dataset,
+  reloadingData,
+  onReloadData,
   onUpdateState,
   onReplaceState,
   onClearAll,
@@ -152,6 +158,58 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
             />
           </label>
         </div>
+      </section>
+
+      {/* Live Data Folder Health & Cache-Busting Reload */}
+      <section className="jk-card p-5 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 className="text-[16px] font-black text-[var(--ink)] flex items-center gap-2">
+              <Database className="size-4 text-[var(--accent)]" aria-hidden="true" />
+              <span>وضعیت فایل‌های شاخه داده (data/*.json)</span>
+            </h3>
+            <p className="text-[12.5px] text-[var(--ink-2)] mt-0.5">
+              پس از به‌روزرسانی هر فایل در پوشه <span className="ltr-inline font-mono">public_html/data</span> روی هاست، با دکمه زیر می‌توانید نسخه تازه را بدون کش مرورگر بارگذاری کنید.
+            </p>
+          </div>
+          <button
+            type="button"
+            disabled={reloadingData}
+            onClick={onReloadData}
+            className="jk-btn jk-btn-primary !min-h-[40px] !text-xs shrink-0"
+          >
+            <RefreshCw
+              className={`size-4 ${reloadingData ? 'animate-spin' : ''}`}
+              aria-hidden="true"
+            />
+            <span>{reloadingData ? 'در حال بازخوانی...' : 'بازخوانی زنده فایل‌های data'}</span>
+          </button>
+        </div>
+
+        {dataset.fileHealth && dataset.fileHealth.length > 0 && (
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs tabular-nums">
+            {dataset.fileHealth.map((fh) => (
+              <div
+                key={fh.file}
+                className="flex items-center justify-between gap-2 rounded-lg border border-[var(--edge)] bg-[var(--paper-2)] px-3 py-2"
+              >
+                <div className="flex items-center gap-2 min-w-0">
+                  {fh.ok ? (
+                    <CheckCircle2 className="size-3.5 text-[var(--success)] shrink-0" aria-hidden="true" />
+                  ) : (
+                    <XCircle className="size-3.5 text-[var(--danger)] shrink-0" aria-hidden="true" />
+                  )}
+                  <span className="ltr-inline font-mono font-bold text-[var(--ink)] truncate">
+                    {fh.file}
+                  </span>
+                </div>
+                <span className="text-[11px] text-[var(--ink-3)] shrink-0">
+                  {fh.ok ? fh.updatedAt || 'آماده' : fh.error || 'خطا'}
+                </span>
+              </div>
+            ))}
+          </div>
+        )}
       </section>
 
       {/* Backup & Restore */}

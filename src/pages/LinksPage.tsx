@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
-import { ExternalLink, ShieldCheck } from 'lucide-react';
+import { ExternalLink, PenSquare, Search, ShieldCheck } from 'lucide-react';
 import { PageHeader } from '../components/PageHeader';
 import { RecordMetaLine } from '../components/RecordMetaLine';
 import { CITIES } from '../data/catalog';
-import { isSafeHttpUrl } from '../lib/text';
+import { resolveRouteDataInfo, type FeedbackContextTarget } from '../lib/feedback';
+import { isSafeHttpUrl, normalizeSearchText } from '../lib/text';
 import type { LinksFile } from '../types/data';
 
 interface LinksPageProps {
@@ -13,6 +14,7 @@ interface LinksPageProps {
   onToggleBookmark: () => void;
   onNavigate: (route: string) => void;
   onBack: () => void;
+  onOpenFeedback?: (target: FeedbackContextTarget) => void;
 }
 
 export const LinksPage: React.FC<LinksPageProps> = ({
@@ -22,8 +24,12 @@ export const LinksPage: React.FC<LinksPageProps> = ({
   onToggleBookmark,
   onNavigate,
   onBack,
+  onOpenFeedback,
 }) => {
   const [cityFilter, setCityFilter] = useState<string>('همه');
+  const [searchText, setSearchText] = useState('');
+  const routeKey = `#/links/${itemNumber}`;
+  const routeInfo = resolveRouteDataInfo(routeKey);
 
   const groupMap: Record<44 | 45 | 46, 'community' | 'hawza' | 'official'> = {
     44: 'community',
@@ -47,9 +53,14 @@ export const LinksPage: React.FC<LinksPageProps> = ({
   };
 
   const activeGroup = groupMap[itemNumber];
+  const q = normalizeSearchText(searchText);
   const links = (linksData?.links ?? []).filter((l) => {
     if (l.group !== activeGroup) return false;
     if (cityFilter !== 'همه' && l.city !== cityFilter && !l.city.includes('سراسر')) return false;
+    if (q) {
+      const hay = normalizeSearchText(`${l.title} ${l.description} ${l.topic} ${l.city} ${l.sourceUrl}`);
+      if (!hay.includes(q)) return false;
+    }
     return true;
   });
 
@@ -87,19 +98,31 @@ export const LinksPage: React.FC<LinksPageProps> = ({
           ))}
         </div>
 
-        <select
-          value={cityFilter}
-          onChange={(e) => setCityFilter(e.target.value)}
-          aria-label="فیلتر شهر"
-          className="min-h-[44px] px-3 rounded-xl jk-field text-sm cursor-pointer"
-        >
-          <option value="همه">همه شهرها</option>
-          {CITIES.map((c) => (
-            <option key={c} value={c}>
-              {c}
-            </option>
-          ))}
-        </select>
+        <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+          <div className="relative flex-1 sm:w-56">
+            <Search className="w-4 h-4 text-[var(--ink-3)] absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              type="text"
+              value={searchText}
+              onChange={(e) => setSearchText(e.target.value)}
+              placeholder="جست‌وجو در پیوندها..."
+              className="w-full min-h-[44px] pr-9 pl-3 rounded-xl jk-field text-sm"
+            />
+          </div>
+          <select
+            value={cityFilter}
+            onChange={(e) => setCityFilter(e.target.value)}
+            aria-label="فیلتر شهر"
+            className="min-h-[44px] px-3 rounded-xl jk-field text-sm cursor-pointer"
+          >
+            <option value="همه">همه شهرها</option>
+            {CITIES.map((c) => (
+              <option key={c} value={c}>
+                {c}
+              </option>
+            ))}
+          </select>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -121,7 +144,7 @@ export const LinksPage: React.FC<LinksPageProps> = ({
                 <RecordMetaLine record={link} compact />
               </div>
 
-              <div className="pt-2 border-t border-[var(--line-soft)]">
+              <div className="pt-2 border-t border-[var(--line-soft)] flex flex-wrap items-center justify-between gap-2">
                 {validUrl ? (
                   <a
                     href={link.sourceUrl}
@@ -135,8 +158,28 @@ export const LinksPage: React.FC<LinksPageProps> = ({
                   </a>
                 ) : (
                   <span className="text-xs text-[#78716C] dark:text-[#9CA3AF]">
-                    پیوند پس از تایید تحریریه در فایل public/data/links.json فعال می‌شود.
+                    پیوند پس از تایید تحریریه در فایل data/*.json فعال می‌شود.
                   </span>
+                )}
+
+                {onOpenFeedback && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onOpenFeedback({
+                        route: routeKey,
+                        sectionTitle: routeInfo.sectionTitle,
+                        itemTitle: link.title,
+                        itemId: link.id,
+                        dataFile: routeInfo.dataFile,
+                        defaultKind: 'broken_link',
+                      })
+                    }
+                    className="min-h-[38px] px-2.5 rounded-xl border border-[var(--edge)] bg-[var(--paper-2)] text-[var(--ink-2)] hover:text-[var(--ink)] text-xs font-medium inline-flex items-center gap-1 cursor-pointer"
+                  >
+                    <PenSquare className="w-3.5 h-3.5" />
+                    <span>گزارش لینک / اصلاح</span>
+                  </button>
                 )}
               </div>
             </article>

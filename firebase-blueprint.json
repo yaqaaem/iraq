@@ -1,0 +1,253 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Public non-PII user profile for IraqYar community contributors",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "city": { "type": "string", "enum": ["نجف", "کربلا", "بغداد", "کاظمین", "سامرا"] },
+        "role": { "type": "string", "enum": ["member"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "city", "role", "createdAt", "updatedAt"]
+    },
+    "UserPrivateInfo": {
+      "title": "UserPrivateInfo",
+      "description": "Owner-only private user info (email & optional contact handle)",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "format": "email", "maxLength": 160 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "updatedAt"]
+    },
+    "ZiyaratRide": {
+      "title": "ZiyaratRide",
+      "description": "Free Friday-night Karbala Ziyarat carpooling offer posted by drivers",
+      "type": "object",
+      "properties": {
+        "authorUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorName": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "originCity": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "destination": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "departureText": { "type": "string", "minLength": 3, "maxLength": 120 },
+        "seatsTotal": { "type": "integer" },
+        "seatsAvailable": { "type": "integer" },
+        "audience": { "type": "string", "enum": ["all", "brothers", "families"] },
+        "carInfo": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "notes": { "type": "string", "maxLength": 500 },
+        "contact": { "type": "string", "minLength": 4, "maxLength": 100 },
+        "isFree": { "type": "boolean" },
+        "status": { "type": "string", "enum": ["open", "full", "closed"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "authorUid",
+        "authorName",
+        "originCity",
+        "destination",
+        "departureText",
+        "seatsTotal",
+        "seatsAvailable",
+        "audience",
+        "carInfo",
+        "notes",
+        "contact",
+        "isFree",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "TranslatorPost": {
+      "title": "TranslatorPost",
+      "description": "Request for Persian-Arabic translator or offer of translation services in Iraq",
+      "type": "object",
+      "properties": {
+        "authorUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorName": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "mode": { "type": "string", "enum": ["request", "offer"] },
+        "city": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "specialty": { "type": "string", "enum": ["medical", "admin", "housing", "legal", "general"] },
+        "feeType": { "type": "string", "enum": ["free", "paid", "negotiable"] },
+        "languages": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "title": { "type": "string", "minLength": 4, "maxLength": 140 },
+        "description": { "type": "string", "minLength": 8, "maxLength": 800 },
+        "contact": { "type": "string", "minLength": 4, "maxLength": 100 },
+        "status": { "type": "string", "enum": ["open", "closed"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "authorUid",
+        "authorName",
+        "mode",
+        "city",
+        "specialty",
+        "feeType",
+        "languages",
+        "title",
+        "description",
+        "contact",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ClassifiedAd": {
+      "title": "ClassifiedAd",
+      "description": "Community classifieds and needs for Iranians living in Iraq",
+      "type": "object",
+      "properties": {
+        "authorUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorName": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "category": { "type": "string", "enum": ["housing", "roommate", "books", "goods", "jobs", "services"] },
+        "city": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "title": { "type": "string", "minLength": 4, "maxLength": 140 },
+        "description": { "type": "string", "minLength": 8, "maxLength": 900 },
+        "priceText": { "type": "string", "maxLength": 80 },
+        "contact": { "type": "string", "minLength": 4, "maxLength": 100 },
+        "status": { "type": "string", "enum": ["open", "closed"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "authorUid",
+        "authorName",
+        "category",
+        "city",
+        "title",
+        "description",
+        "priceText",
+        "contact",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "KindnessItem": {
+      "title": "KindnessItem",
+      "description": "Kindness wall entry for donating free items or respectfully requesting help",
+      "type": "object",
+      "properties": {
+        "authorUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorName": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "mode": { "type": "string", "enum": ["donate", "need"] },
+        "category": { "type": "string", "enum": ["home", "books", "clothes", "baby", "medical", "other"] },
+        "city": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "title": { "type": "string", "minLength": 4, "maxLength": 140 },
+        "description": { "type": "string", "minLength": 8, "maxLength": 800 },
+        "contact": { "type": "string", "minLength": 4, "maxLength": 100 },
+        "status": { "type": "string", "enum": ["open", "fulfilled"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "authorUid",
+        "authorName",
+        "mode",
+        "category",
+        "city",
+        "title",
+        "description",
+        "contact",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "TalabehAnnouncement": {
+      "title": "TalabehAnnouncement",
+      "description": "Seminary student announcements created by verified account holders",
+      "type": "object",
+      "properties": {
+        "authorUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorName": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "category": { "type": "string", "enum": ["lesson", "event", "research", "housing", "charity", "general"] },
+        "city": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "title": { "type": "string", "minLength": 4, "maxLength": 160 },
+        "body": { "type": "string", "minLength": 10, "maxLength": 1500 },
+        "sourceUrl": { "type": "string", "maxLength": 300 },
+        "status": { "type": "string", "enum": ["active", "archived"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "authorUid",
+        "authorName",
+        "category",
+        "city",
+        "title",
+        "body",
+        "sourceUrl",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ToolStat": {
+      "title": "ToolStat",
+      "description": "Aggregated tool click count for most-requested ranking",
+      "type": "object",
+      "properties": {
+        "toolId": { "type": "string", "minLength": 1, "maxLength": 40, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "clicks": { "type": "integer" },
+        "lastClickedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["toolId", "clicks", "lastClickedAt"]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Trusted admin allowlist document",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "grantedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "grantedAt"]
+    }
+  },
+  "firestore": {
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Trusted administrator registry (read-only by owner/admin, server-managed)"
+    },
+    "/users/{uid}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Owner/admin scoped user profiles without PII"
+    },
+    "/users/{uid}/private/{docId}": {
+      "schema": { "$ref": "#/entities/UserPrivateInfo" },
+      "description": "Strictly owner-only PII subcollection"
+    },
+    "/ziyaratRides/{rideId}": {
+      "schema": { "$ref": "#/entities/ZiyaratRide" },
+      "description": "Free Friday-night Karbala Ziyarat carpooling board"
+    },
+    "/translatorPosts/{postId}": {
+      "schema": { "$ref": "#/entities/TranslatorPost" },
+      "description": "Translator requests and availability board"
+    },
+    "/classifieds/{adId}": {
+      "schema": { "$ref": "#/entities/ClassifiedAd" },
+      "description": "Iranians in Iraq classifieds and needs board"
+    },
+    "/kindnessWall/{itemId}": {
+      "schema": { "$ref": "#/entities/KindnessItem" },
+      "description": "Kindness wall donations and requests"
+    },
+    "/talabehPosts/{postId}": {
+      "schema": { "$ref": "#/entities/TalabehAnnouncement" },
+      "description": "Verified talabeh announcements board"
+    },
+    "/toolStats/{toolId}": {
+      "schema": { "$ref": "#/entities/ToolStat" },
+      "description": "Global click counters for tools and sections"
+    }
+  }
+}

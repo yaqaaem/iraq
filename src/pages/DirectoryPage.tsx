@@ -1,8 +1,10 @@
 import React, { useMemo, useState } from 'react';
-import { ExternalLink, MapPin, Phone } from 'lucide-react';
+import { Copy, ExternalLink, MapPin, PenSquare, Phone } from 'lucide-react';
 import { PageHeader } from '../components/PageHeader';
 import { RecordMetaLine } from '../components/RecordMetaLine';
+import { useToast } from '../components/Toast';
 import { CITIES } from '../data/catalog';
+import { resolveRouteDataInfo, type FeedbackContextTarget } from '../lib/feedback';
 import { getEffectiveStatus, isSafeHttpUrl, normalizeSearchText } from '../lib/text';
 import type { CityId, DirectoryItem } from '../types/data';
 
@@ -14,6 +16,7 @@ interface DirectoryPageProps {
   onToggleBookmark: () => void;
   onNavigate: (route: string) => void;
   onBack: () => void;
+  onOpenFeedback?: (target: FeedbackContextTarget) => void;
 }
 
 const DIRECTORY_META: Record<number, { title: string; subtitle: string; groups: DirectoryItem['group'][] }> = {
@@ -66,9 +69,13 @@ export const DirectoryPage: React.FC<DirectoryPageProps> = ({
   onToggleBookmark,
   onNavigate,
   onBack,
+  onOpenFeedback,
 }) => {
+  const { showToast } = useToast();
   const meta = DIRECTORY_META[itemNumber] ?? DIRECTORY_META[29];
   const isHealth = itemNumber >= 32 && itemNumber <= 35;
+  const routeKey = `#/directory/${itemNumber}`;
+  const routeInfo = resolveRouteDataInfo(routeKey, meta.title);
 
   const [cityFilter, setCityFilter] = useState<string>('همه');
   const [schoolTypeFilter, setSchoolTypeFilter] = useState<'all' | 'iranian' | 'iraqi'>('all');
@@ -341,6 +348,52 @@ export const DirectoryPage: React.FC<DirectoryPageProps> = ({
                       <span>وب‌سایت رسمی</span>
                       <ExternalLink className="w-3.5 h-3.5" />
                     </a>
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      const info = [
+                        item.title,
+                        item.arabicName ? `نام عربی: ${item.arabicName}` : '',
+                        item.city ? `شهر: ${item.city}` : '',
+                        item.address ? `نشانی: ${item.address}` : '',
+                        canCall ? `تلفن: ${item.phone}` : '',
+                        isSafeHttpUrl(item.sourceUrl) ? `وب‌سایت: ${item.sourceUrl}` : '',
+                      ]
+                        .filter(Boolean)
+                        .join('\n');
+                      try {
+                        await navigator.clipboard.writeText(info);
+                        showToast('مشخصات این مرکز کپی شد');
+                      } catch {
+                        showToast('کپی در حافظه میسر نشد');
+                      }
+                    }}
+                    className="min-h-[40px] px-3 rounded-xl border border-[var(--edge)] bg-[var(--surface)] text-[var(--ink)] inline-flex items-center gap-1.5 font-medium cursor-pointer hover:bg-[var(--surface-2)]"
+                  >
+                    <Copy className="w-3.5 h-3.5" />
+                    <span>کپی مشخصات</span>
+                  </button>
+
+                  {onOpenFeedback && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        onOpenFeedback({
+                          route: routeKey,
+                          sectionTitle: routeInfo.sectionTitle,
+                          itemTitle: item.title,
+                          itemId: item.id,
+                          dataFile: routeInfo.dataFile,
+                          defaultKind: 'content_correction',
+                        })
+                      }
+                      className="min-h-[40px] px-3 rounded-xl border border-[var(--edge)] bg-[var(--paper-2)] text-[var(--ink-2)] hover:text-[var(--ink)] inline-flex items-center gap-1.5 font-medium cursor-pointer ms-auto"
+                    >
+                      <PenSquare className="w-3.5 h-3.5" />
+                      <span>اصلاح این مورد</span>
+                    </button>
                   )}
                 </div>
               </article>

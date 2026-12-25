@@ -1,21 +1,33 @@
 import type React from 'react';
 import {
   Banknote,
+  BarChart3,
   Building2,
+  Bus,
   Calendar,
+  Car,
   Coins,
   Compass,
   FileText,
+  Globe,
+  Heart,
+  HeartHandshake,
   HeartPulse,
   IdCard,
+  Languages,
   LayoutGrid,
   Link2,
+  Megaphone,
   MessageSquare,
+  MessageSquarePlus,
   Plane,
   Scale,
   ScrollText,
+  ShieldCheck,
+  ShoppingBag,
   Smartphone,
   Users,
+  Wallet,
 } from 'lucide-react';
 import { ACTIVE_ITEMS, CATEGORIES } from '../data/catalog';
 
@@ -56,9 +68,23 @@ export function getItemIcon(itemId: number, categoryId?: string): React.Componen
   if (itemId === 2 || itemId === 49) return Smartphone;
   if (itemId === 5) return Users;
   if (itemId === 7) return Banknote;
+  if (itemId === 8) return Scale;
+  if (itemId === 9) return ShoppingBag;
+  if (itemId === 15) return Calendar;
+  if (itemId === 41) return Bus;
   if (itemId === 52) return MessageSquare;
+  if (itemId === 55) return ShieldCheck;
   if (itemId === 56) return FileText;
   if (itemId === 58) return Scale;
+  if (itemId === 59) return Wallet;
+  if (itemId === 62) return Plane;
+  if (itemId === 63) return Car;
+  if (itemId === 64) return Globe;
+  if (itemId === 65) return HeartHandshake;
+  if (itemId === 66) return Languages;
+  if (itemId === 67) return Megaphone;
+  if (itemId === 68) return Heart;
+  if (itemId === 69) return ScrollText;
   return getCategoryTheme(categoryId).icon;
 }
 
@@ -79,6 +105,16 @@ export function resolveRouteMeta(route: string): {
       categoryId: 'all',
       catKey: 'yellow',
       icon: LayoutGrid,
+    };
+  }
+  if (route === '#/popular') {
+    return {
+      isHome: false,
+      title: 'بیشترین درخواست‌ها و آمار کلیک',
+      categoryTitle: 'محبوب‌ترین ابزارها',
+      categoryId: 'all',
+      catKey: 'yellow',
+      icon: BarChart3,
     };
   }
   if (route === '#/newcomer') {
@@ -119,6 +155,16 @@ export function resolveRouteMeta(route: string): {
       categoryId: 'cat-07',
       catKey: 'cyan',
       icon: IdCard,
+    };
+  }
+  if (route === '#/feedback') {
+    return {
+      isHome: false,
+      title: 'مرکز اصلاح محتوا و پیشنهاد بخش جدید',
+      categoryTitle: 'مشارکت کاربران',
+      categoryId: 'all',
+      catKey: 'mint',
+      icon: MessageSquarePlus,
     };
   }
 
