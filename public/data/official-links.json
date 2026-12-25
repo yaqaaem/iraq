@@ -1,0 +1,222 @@
+{
+  "updatedAt": "2026-12-25",
+  "antiPhishingNote": "برای جلوگیری از فیشینگ، همیشه نشانی دامنه رسمی (.gov.ir یا .gov.iq یا .iq یا دامنه اصلی نهاد) را در نوار آدرس مرورگر بررسی کنید.",
+  "categories": [
+    {
+      "id": "iran-consular",
+      "title": "خدمات کنسولی، گذرنامه و عوارض خروج ایران",
+      "links": [
+        {
+          "title": "سامانه میخک (مدیریت یکپارچه خدمات کنسولی)",
+          "url": "https://mikhak.mfa.gov.ir/",
+          "desc": "گذرنامه، سجلات، وکالت‌نامه و تأیید اسناد",
+          "source": {
+            "title": "mikhak.mfa.gov.ir",
+            "url": "https://mikhak.mfa.gov.ir/",
+            "checkedAt": "2026-12-25",
+            "status": "verified"
+          }
+        },
+        {
+          "title": "پرتال رسمی سامانه سداد عوارض خروج از کشور",
+          "url": "https://tollpayment.sadadpsp.ir/",
+          "desc": "پرداخت و استعلام عوارض خروج",
+          "source": {
+            "title": "ذکرشده در راهنمای کارسان‌سفر",
+            "url": "https://karsansafar.com/exit-tax-new/",
+            "checkedAt": "2026-12-25",
+            "status": "verify_direct_access"
+          }
+        },
+        {
+          "title": "سامانه امور مالیاتی (بخش پرداخت عوارض خروج)",
+          "url": "https://my.tax.gov.ir/",
+          "desc": "درگاه مالیاتی کشور",
+          "source": {
+            "title": "ذکرشده در راهنمای کارسان‌سفر",
+            "url": "https://karsansafar.com/exit-tax-new/",
+            "checkedAt": "2026-12-25",
+            "status": "verify_direct_access"
+          }
+        },
+        {
+          "title": "سامانه همتا (رجیستری گوشی)",
+          "url": "https://hamta.ntsw.ir/",
+          "desc": "فعال‌سازی گوشی مسافری پس از پرداخت عوارض گمرک",
+          "source": {
+            "title": "ذکرشده در راهنمای ایران‌ایمپکس",
+            "url": "https://iranimpex.com/%D8%B1%D8%AC%DB%8C%D8%B3%D8%AA%D8%B1%DB%8C-%DA%AF%D9%88%D8%B4%DB%8C-%D9%85%D8%B3%D8%A7%D9%81%D8%B1%DB%8C-%DB%B1%DB%B4%DB%B0%DB%B4-%D8%A2%D9%85%D9%88%D8%B2%D8%B4-%DA%A9%D8%A7%D9%85%D9%84-%D9%85%D8%B1/",
+            "checkedAt": "2026-12-25",
+            "status": "verify_direct_access"
+          }
+        },
+        {
+          "title": "مرکز مبادله ارز و طلای ایران (ارز مسافرتی)",
+          "url": "https://ice.ir/services/mosaferi",
+          "desc": "اطلاعات ارز مسافرتی هوایی",
+          "source": {
+            "title": "ice.ir",
+            "url": "https://ice.ir/services/mosaferi",
+            "checkedAt": "2026-12-25",
+            "status": "verified"
+          }
+        },
+        {
+          "title": "کانون جهانگردی و اتومبیلرانی (گواهینامه بین‌المللی)",
+          "url": "https://www.taci.ir/",
+          "desc": "تنها مرجع رسمی صدور IDP و پلاک ترانزیت در ایران",
+          "source": {
+            "title": "taci.ir",
+            "url": "https://www.taci.ir/post?id=340",
+            "checkedAt": "2026-12-25",
+            "status": "verified"
+          }
+        },
+        {
+          "title": "سرپرستی مدارس جمهوری اسلامی ایران (عراق و خاورمیانه)",
+          "url": "https://iranianschools.org/",
+          "desc": "اطلاعیه‌ها و معرفی مدارس ایرانی در نجف، کربلا و بغداد",
+          "source": {
+            "title": "iranianschools.org",
+            "url": "https://iranianschools.org/news?school=1",
+            "checkedAt": "2026-12-25",
+            "status": "verified"
+          }
+        }
+      ]
+    },
+    {
+      "id": "iraq-gov",
+      "title": "پرتال‌های رسمی دولت عراق",
+      "links": [
+        {
+          "title": "پرتال یکپارچه دولت الکترونیک عراق (بوابة أور)",
+          "url": "https://ur.gov.iq/",
+          "desc": "خدمات فحص الوافدین، گواهینامه، حساب TBI و ثبت دانش‌آموز",
+          "source": {
+            "title": "ur.gov.iq",
+            "url": "https://ur.gov.iq/index/show-eservice/50897/10035/cat",
+            "checkedAt": "2026-12-25",
+            "status": "verified"
+          }
+        },
+        {
+          "title": "سامانه رسمی ویزای الکترونیک و اقامت عراق",
+          "url": "https://evisa.iq/en",
+          "desc": "اداره کل امور اقامت وزارت کشور عراق",
+          "source": {
+            "title": "evisa.iq",
+            "url": "https://evisa.iq/en",
+            "checkedAt": "2026-12-25",
+            "status": "verified"
+          }
+        },
+        {
+          "title": "پرتال آموزش الکترونیک مدارس عراق (E-School)",
+          "url": "https://eschool.iq/en/enrollment/",
+          "desc": "ثبت‌نام مدارس الکترونیک و امتحانات خارجی (در پایه ششم ابتدایی تا ششم اعدادی)",
+          "source": {
+            "title": "eschool.iq",
+            "url": "https://eschool.iq/en/enrollment/",
+            "checkedAt": "2026-12-25",
+            "status": "verified"
+          }
+        },
+        {
+          "title": "دبیرخانه هیئت وزیران عراق (تعطیلات رسمی)",
+          "url": "https://cabinet.iq/ar/static/mFTR4SIxc!iRMmQ",
+          "desc": "متن قانون تعطیلات رسمی و ابلاغ‌های فوری",
+          "source": {
+            "title": "cabinet.iq",
+            "url": "https://cabinet.iq/ar/static/mFTR4SIxc!iRMmQ",
+            "checkedAt": "2026-12-25",
+            "status": "verified"
+          }
+        }
+      ]
+    },
+    {
+      "id": "maraji-hawza",
+      "title": "دفاتر مراجع، نمایندگی‌ها و کتابخانه‌ها",
+      "links": [
+        {
+          "title": "پایگاه دفتر حضرت آیت‌الله سیستانی",
+          "url": "https://www.sistani.org/",
+          "desc": "استفتائات، اخبار و اعلانات هلال",
+          "source": {
+            "title": "sistani.org",
+            "url": "https://www.sistani.org/arabic/data/23719/",
+            "checkedAt": "2026-12-25",
+            "status": "verified"
+          }
+        },
+        {
+          "title": "پایگاه دفتر مقام معظم رهبری",
+          "url": "https://www.leader.ir/",
+          "desc": "احکام، اصطلاحات فقهی و اخبار استهلال",
+          "source": {
+            "title": "leader.ir",
+            "url": "https://www.leader.ir/fa/book/4/%D8%A7%D8%B5%D8%B7%D9%84%D8%A7%D8%AD%D8%A7%D8%AA-%D9%81%D9%82%D9%87%D9%89",
+            "checkedAt": "2026-12-25",
+            "status": "verified"
+          }
+        },
+        {
+          "title": "جامعه المصطفی العالمیه — نمایندگی عراق",
+          "url": "https://miuiraq.net/",
+          "desc": "برنامه‌های حوزوی، آموزشی و فارغ‌التحصیلان",
+          "source": {
+            "title": "miuiraq.net",
+            "url": "https://miuiraq.net/",
+            "checkedAt": "2026-12-25",
+            "status": "verified"
+          }
+        },
+        {
+          "title": "ستاد توسعه و بازسازی عتبات عالیات",
+          "url": "https://atabat.org/fa",
+          "desc": "اخبار و طرح‌های بازسازی عتبات",
+          "source": {
+            "title": "atabat.org",
+            "url": "https://atabat.org/fa",
+            "checkedAt": "2026-12-25",
+            "status": "verified"
+          }
+        },
+        {
+          "title": "مرکز پزشکی حج و زیارت هلال احمر ایران",
+          "url": "https://hmc.ir/",
+          "desc": "اخبار درمانگاه‌های ایرانی در نجف و کربلا",
+          "source": {
+            "title": "hmc.ir",
+            "url": "https://hmc.ir/",
+            "checkedAt": "2026-12-25",
+            "status": "verified"
+          }
+        },
+        {
+          "title": "کتابخانه دیجیتال مدرسه فقاهت",
+          "url": "https://lib.eshia.ir/",
+          "desc": "متن بیش از ۷٬۶۰۰ عنوان کتاب فقهی و اسلامی",
+          "source": {
+            "title": "lib.eshia.ir",
+            "url": "https://lib.eshia.ir/",
+            "checkedAt": "2026-12-25",
+            "status": "verified"
+          }
+        },
+        {
+          "title": "مكتبة أهل البيت (ع) — نسخه ۴",
+          "url": "https://ablibrary.net/",
+          "desc": "جستجوی آنلاین و اپلیکیشن موبایل/دسکتاپ",
+          "source": {
+            "title": "ablibrary.net",
+            "url": "https://ablibrary.net/",
+            "checkedAt": "2026-12-25",
+            "status": "verified"
+          }
+        }
+      ]
+    }
+  ]
+}

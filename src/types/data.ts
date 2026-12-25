@@ -253,6 +253,135 @@ export interface LinksFile {
   emergencyNumbers: EmergencyNumberRecord[];
 }
 
+export interface ContentPackSource {
+  title: string;
+  url: string;
+  checkedAt?: string;
+  status?: string;
+}
+
+export interface SiteConfigFile {
+  brandName: string;
+  brandNameEn?: string;
+  domain?: string;
+  tagline?: string;
+  contentVersion?: string;
+  updatedAt?: string;
+  updatedAtJalali?: string;
+  ratesFeedUrl?: string;
+  note?: string;
+}
+
+export interface RegistryRulesFile {
+  year: number;
+  updatedAt: string;
+  disclaimer: string;
+  exchangeRateBasis?: {
+    passengerAndPostal?: string;
+    commercialNote?: string;
+    referencePage?: ContentPackSource;
+    sanaNoticeSource?: ContentPackSource;
+  };
+  passengerCbuTiers: {
+    tier: string;
+    label: string;
+    customsDutyPct: number;
+    commercialBenefitPct: number;
+    totalImportDutyPct: number;
+    status?: string;
+  }[];
+  additionalLevies?: {
+    vatPct?: number;
+    vatBase?: string;
+    redCrescentPctOfCustomsDuty?: number;
+    wasteTaxNote?: string;
+    article28SpecialLevyPct?: number;
+    article28Scope?: string;
+  };
+  keySteps?: string[];
+  exitTax1405Toman?: {
+    tourist?: { first: number; second: number; thirdPlus: number; note?: string };
+    hajj?: { first: number; second: number; thirdPlus: number };
+    atabat?: { air: number; landOrSea: number; note?: string };
+    borderResidents?: string;
+    note?: string;
+    sources?: ContentPackSource[];
+  };
+  sources?: ContentPackSource[];
+}
+
+export interface BordersRoutesFile {
+  updatedAt: string;
+  note: string;
+  borders: {
+    name: string;
+    province: string;
+    distancesKm: Record<string, number>;
+    note: string;
+    source?: ContentPackSource;
+  }[];
+  internalRoutes: {
+    from: string;
+    to: string;
+    distanceKm: number;
+    approxDriveMin?: number;
+    note: string;
+    source?: ContentPackSource;
+  }[];
+}
+
+export interface EmergencyContactsFile {
+  updatedAt: string;
+  federalIraq: { title: string; number: string; source?: ContentPackSource }[];
+  kurdistanRegion: { title: string; number: string; source?: ContentPackSource }[];
+  iranianAidNote?: string;
+}
+
+export interface TelecomOperatorPack {
+  id: string;
+  name: string;
+  ussdCodes: { action: string; code: string; source?: ContentPackSource }[];
+  smsShortcode?: string;
+  sampleBundlesDec2026?: { name: string; iqd: number; sms?: string }[];
+  sampleUnlimitedBundles?: { name: string; iqd: number }[];
+  priceChangeNote?: string;
+  website?: string;
+  source?: ContentPackSource;
+}
+
+export interface TelecomUssdFile {
+  updatedAt: string;
+  operators: TelecomOperatorPack[];
+}
+
+export interface GlossaryPhrasesFile {
+  updatedAt: string;
+  note: string;
+  terms: { ar: string; fa: string; category: string }[];
+  quickPhrases: { situation: string; fa: string; ar: string }[];
+}
+
+export interface FiqhUnitsFile {
+  updatedAt: string;
+  disclaimer: string;
+  units: {
+    unit: string;
+    metric: string;
+    basis: string;
+    source?: ContentPackSource;
+  }[];
+}
+
+export interface TemplatesFile {
+  updatedAt: string;
+  note: string;
+  templates: {
+    id: string;
+    title: string;
+    body: string;
+  }[];
+}
+
 export interface LoadedDataset {
   rates: RatesFile | null;
   customs: CustomsFile | null;
@@ -263,6 +392,14 @@ export interface LoadedDataset {
   directory: DirectoryFile | null;
   guides: GuidesFile | null;
   links: LinksFile | null;
+  site?: SiteConfigFile | null;
+  registryRules?: RegistryRulesFile | null;
+  bordersRoutes?: BordersRoutesFile | null;
+  emergencyContacts?: EmergencyContactsFile | null;
+  telecomUssd?: TelecomUssdFile | null;
+  glossaryPhrases?: GlossaryPhrasesFile | null;
+  fiqhUnits?: FiqhUnitsFile | null;
+  templates?: TemplatesFile | null;
   fixtureActive: boolean;
   errors: Record<string, string>;
 }

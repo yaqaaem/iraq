@@ -1,0 +1,109 @@
+{
+  "updatedAt": "2026-12-25",
+  "iranianAndPersianFriendlySeminaries": [
+    {
+      "id": "imam-khomeini-najaf",
+      "title": "مدرسه علمیه امام خمینی (ره) — نجف اشرف",
+      "city": "نجف اشرف",
+      "note": "تحت اشراف دفتر نمایندگی مقام معظم رهبری در عراق؛ پذیرش سالانه مطابق اطلاعیه‌های رسمی حوزه.",
+      "website": "",
+      "source": {
+        "title": "خبرگزاری حوزه (پذیرش ۱۴۰۴–۱۴۰۵) / سایت امام خمینی",
+        "url": "https://www.hawzahnews.com/news/1267404/%D8%A2%D8%BA%D8%A7%D8%B2-%D9%BE%D8%B0%DB%8C%D8%B1%D8%B4-%D9%85%D8%AF%D8%B1%D8%B3%D8%A9-%D8%A7%D9%85%D8%A7%D9%85-%D8%AE%D9%85%DB%8C%D9%86%DB%8C-%D8%B1%D9%87-%D9%86%D8%AC%D9%81-%D8%A7%D8%B4%D8%B1%D9%81-%D8%A8%D8%B1%D8%A7%DB%8C-%D8%B3%D8%A7%D9%84-%D8%AA%D8%AD%D8%B5%DB%8C%D9%84%DB%8C-%DB%B1%DB%B4%DB%B0%DB%B4",
+        "checkedAt": "2026-12-25",
+        "status": "needs_field_check"
+      }
+    },
+    {
+      "id": "imam-khomeini-karbala",
+      "title": "مدرسه علمیه امام خمینی (ره) — کربلای معلی",
+      "city": "کربلای معلی",
+      "note": "اطلاعات وب‌سایت، آدرس دقیق و زمان پذیرش نیازمند ثبت مستقیم از دفتر مدرسه در کربلا است.",
+      "website": "",
+      "source": {
+        "title": "درخواستی کاربر — نیازمند تأیید میدانی",
+        "url": "https://www.hawzahnews.com/",
+        "checkedAt": "2026-12-25",
+        "status": "needs_field_check"
+      }
+    },
+    {
+      "id": "bent-al-hoda-iraq",
+      "title": "حوزه علمیه خواهران بنت‌الهدی (شعبه عراق/نجف یا کربلا)",
+      "city": "نجف / کربلا",
+      "note": "توجه: نشانی اینترنتی hoda.miu.ac.ir مربوط به «مؤسسه آموزش عالی بنت‌الهدی قم» است نه شعبه عراق. مشخصات دقیق شعبه عراق باید از نمایندگی المصطفی یا مدیریت مدرسه در نجف/کربلا ثبت شود.",
+      "website": "",
+      "source": {
+        "title": "تفکیک از hoda.miu.ac.ir قم",
+        "url": "https://hoda.miu.ac.ir/?lang=ar",
+        "checkedAt": "2026-12-25",
+        "status": "needs_field_check"
+      }
+    },
+    {
+      "id": "amir-al-momenin-najaf",
+      "title": "مدرسه علمیه امیرالمؤمنین (ع) — نجف اشرف",
+      "city": "نجف اشرف",
+      "note": "آغاز فعالیت ۱۳۹۵؛ میزبان طلاب ایرانی و غیرایرانی. ثبت‌نام سالانه در ماه ذی‌القعده از طریق فرم الکترونیکی سایت. دارای جلسات نهج‌البلاغه جمعه‌شب‌ها.",
+      "website": "https://amir-al-momenin.com/",
+      "source": {
+        "title": "سایت رسمی مدرسه امیرالمؤمنین نجف",
+        "url": "https://amir-al-momenin.com/",
+        "checkedAt": "2026-12-25",
+        "status": "verified"
+      }
+    },
+    {
+      "id": "imam-khomeini-hillah",
+      "title": "حوزه علمیه امام خمینی (ره) — حله (تحت اشراف جامعه المصطفی)",
+      "city": "حله",
+      "note": "فعال در دوره‌های آموزشی و خطابه مطابق اخبار آذر ۱۴۰۵ سایت miuiraq.net.",
+      "website": "https://miuiraq.net/",
+      "source": {
+        "title": "سایت جامعه المصطفی نمایندگی عراق (۱۵ دسامبر ۲۰۲۶)",
+        "url": "https://miuiraq.net/",
+        "checkedAt": "2026-12-25",
+        "status": "verified"
+      }
+    }
+  ],
+  "marajiOffices": [
+    {
+      "title": "دفتر مرجع عالیقدر حضرت آیت‌الله سید علی حسینی سیستانی (دام ظله)",
+      "city": "نجف اشرف",
+      "website": "https://www.sistani.org/",
+      "email": "arabic@sistani.org",
+      "note": "تلفن و ساعات مراجعه حضوری و وضعیت شهریه‌ها از پایگاه رسمی یا مراجعه مستقیم استعلام شود.",
+      "source": {
+        "title": "sistani.org/arabic/data/23719",
+        "url": "https://www.sistani.org/arabic/data/23719/",
+        "checkedAt": "2026-12-25",
+        "status": "verified"
+      }
+    }
+  ],
+  "digitalLibraries": [
+    {
+      "title": "کتابخانه دیجیتال مدرسه فقاهت (eShia)",
+      "url": "https://lib.eshia.ir/",
+      "searchNote": "بیش از ۷٬۶۶۴ عنوان کتاب در ۱۷٬۳۸۸ جلد",
+      "source": {
+        "title": "lib.eshia.ir",
+        "url": "https://lib.eshia.ir/",
+        "checkedAt": "2026-12-25",
+        "status": "verified"
+      }
+    },
+    {
+      "title": "مكتبة أهل البيت (ع) — الإصدار الرابع",
+      "url": "https://ablibrary.net/",
+      "searchNote": "مطالعه و جستجوی وب + نسخه آفلاین موبایل و دسکتاپ",
+      "source": {
+        "title": "ablibrary.net",
+        "url": "https://ablibrary.net/",
+        "checkedAt": "2026-12-25",
+        "status": "verified"
+      }
+    }
+  ]
+}

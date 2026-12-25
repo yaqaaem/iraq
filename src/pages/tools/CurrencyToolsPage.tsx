@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, Copy, RotateCcw } from 'lucide-react';
+import { ArrowLeft, Copy, ExternalLink, Plane, RotateCcw } from 'lucide-react';
 import { PageHeader } from '../../components/PageHeader';
 import { RecordMetaLine } from '../../components/RecordMetaLine';
 import { useToast } from '../../components/Toast';
@@ -1145,6 +1145,175 @@ export const CurrencyToolsPage: React.FC<CurrencyToolsPageProps> = ({
               </div>
             )}
           </div>
+
+          {dataset.registryRules && (
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+              {/* Passenger Registry Steps & SANA Basis */}
+              <div className="lg:col-span-5 jk-card p-4 sm:p-5 space-y-3">
+                <h3 className="text-sm sm:text-base font-black text-[var(--ink)]">
+                  مراحل ثبت و مبنای ارزی رجیستری ۱۴۰۵
+                </h3>
+                {dataset.registryRules.exchangeRateBasis?.passengerAndPostal && (
+                  <div className="rounded-xl border border-[var(--edge)] bg-[var(--paper-2)] p-3 text-xs leading-relaxed text-[var(--ink-2)] space-y-1.5">
+                    <p>
+                      <strong className="text-[var(--ink)]">مبنای نرخ ارز گمرک: </strong>
+                      {dataset.registryRules.exchangeRateBasis.passengerAndPostal}
+                    </p>
+                    {dataset.registryRules.exchangeRateBasis.commercialNote && (
+                      <p className="text-[11px] text-[var(--ink-3)]">
+                        {dataset.registryRules.exchangeRateBasis.commercialNote}
+                      </p>
+                    )}
+                    {dataset.registryRules.exchangeRateBasis.referencePage?.url && (
+                      <a
+                        href={dataset.registryRules.exchangeRateBasis.referencePage.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 text-[11.5px] font-bold text-[var(--accent)] hover:underline pt-0.5"
+                      >
+                        <span>{dataset.registryRules.exchangeRateBasis.referencePage.title}</span>
+                        <ExternalLink className="size-3" aria-hidden="true" />
+                      </a>
+                    )}
+                  </div>
+                )}
+
+                {dataset.registryRules.keySteps && dataset.registryRules.keySteps.length > 0 && (
+                  <ol className="space-y-2 text-xs leading-relaxed text-[var(--ink-2)]">
+                    {dataset.registryRules.keySteps.map((step, i) => (
+                      <li key={i} className="flex items-start gap-2">
+                        <span className="size-5 shrink-0 rounded-full bg-[var(--cat-tint)] border border-[var(--edge-strong)] text-[11px] font-black text-[var(--ink)] flex items-center justify-center mt-0.5">
+                          {formatFaNumber(i + 1)}
+                        </span>
+                        <span>{step}</span>
+                      </li>
+                    ))}
+                  </ol>
+                )}
+
+                {dataset.registryRules.disclaimer && (
+                  <p className="text-[11px] text-[var(--ink-3)] pt-1 border-t border-[var(--line-soft)]">
+                    {dataset.registryRules.disclaimer}
+                  </p>
+                )}
+              </div>
+
+              {/* 1405 Exit Tax Table with Live IQD Equivalent */}
+              {dataset.registryRules.exitTax1405Toman && (
+                <div className="lg:col-span-7 jk-card p-4 sm:p-5 space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h3 className="text-sm sm:text-base font-black text-[var(--ink)] flex items-center gap-2">
+                      <Plane className="size-4 text-[var(--accent)]" aria-hidden="true" />
+                      <span>جدول عوارض خروج از کشور ۱۴۰۵ (با معادل دینار روز)</span>
+                    </h3>
+                    {effectiveIqdToman && (
+                      <span className="text-[11px] font-bold text-[var(--ink-3)] tabular-nums">
+                        مبنای دینار: {formatFaNumber(effectiveIqdToman, 1)} تومان
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs tabular-nums">
+                    {dataset.registryRules.exitTax1405Toman.atabat && (
+                      <div className="rounded-xl border border-[var(--edge-strong)] bg-[var(--cat-tint)] p-3.5 space-y-2">
+                        <div className="font-black text-[var(--ink)]">زیارت عتبات عالیات</div>
+                        <div className="flex justify-between gap-2">
+                          <span className="text-[var(--ink-2)]">زمینی / دریایی:</span>
+                          <span className="text-left">
+                            <strong className="block text-[var(--ink)]">
+                              {formatFaNumber(dataset.registryRules.exitTax1405Toman.atabat.landOrSea)} تومان
+                            </strong>
+                            {effectiveIqdToman && (
+                              <span className="text-[10.5px] text-[var(--ink-3)]">
+                                ≈ {formatFaNumber(dataset.registryRules.exitTax1405Toman.atabat.landOrSea / effectiveIqdToman, 0)} دینار
+                              </span>
+                            )}
+                          </span>
+                        </div>
+                        <div className="flex justify-between gap-2">
+                          <span className="text-[var(--ink-2)]">هوایی:</span>
+                          <span className="text-left">
+                            <strong className="block text-[var(--ink)]">
+                              {formatFaNumber(dataset.registryRules.exitTax1405Toman.atabat.air)} تومان
+                            </strong>
+                            {effectiveIqdToman && (
+                              <span className="text-[10.5px] text-[var(--ink-3)]">
+                                ≈ {formatFaNumber(dataset.registryRules.exitTax1405Toman.atabat.air / effectiveIqdToman, 0)} دینار
+                              </span>
+                            )}
+                          </span>
+                        </div>
+                        {dataset.registryRules.exitTax1405Toman.atabat.note && (
+                          <p className="text-[10.5px] text-[var(--ink-3)] leading-snug pt-1 border-t border-[var(--edge)]">
+                            {dataset.registryRules.exitTax1405Toman.atabat.note}
+                          </p>
+                        )}
+                      </div>
+                    )}
+
+                    {dataset.registryRules.exitTax1405Toman.tourist && (
+                      <div className="rounded-xl border border-[var(--edge)] bg-[var(--paper-2)] p-3.5 space-y-2">
+                        <div className="font-black text-[var(--ink)]">سفرهای عادی (سیاحتی)</div>
+                        {(
+                          [
+                            ['بار اول', dataset.registryRules.exitTax1405Toman.tourist.first],
+                            ['بار دوم', dataset.registryRules.exitTax1405Toman.tourist.second],
+                            ['بار سوم به بعد', dataset.registryRules.exitTax1405Toman.tourist.thirdPlus],
+                          ] as const
+                        ).map(([lbl, val]) => (
+                          <div key={lbl} className="flex justify-between gap-2">
+                            <span className="text-[var(--ink-2)]">{lbl}:</span>
+                            <span className="text-left">
+                              <strong className="block text-[var(--ink)]">{formatFaNumber(val)} تومان</strong>
+                              {effectiveIqdToman && (
+                                <span className="text-[10.5px] text-[var(--ink-3)]">
+                                  ≈ {formatFaNumber(val / effectiveIqdToman, 0)} دینار
+                                </span>
+                              )}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+
+                    {dataset.registryRules.exitTax1405Toman.hajj && (
+                      <div className="rounded-xl border border-[var(--edge)] bg-[var(--paper-2)] p-3.5 space-y-2">
+                        <div className="font-black text-[var(--ink)]">حج تمتع و عمره</div>
+                        {(
+                          [
+                            ['بار اول', dataset.registryRules.exitTax1405Toman.hajj.first],
+                            ['بار دوم', dataset.registryRules.exitTax1405Toman.hajj.second],
+                            ['بار سوم به بعد', dataset.registryRules.exitTax1405Toman.hajj.thirdPlus],
+                          ] as const
+                        ).map(([lbl, val]) => (
+                          <div key={lbl} className="flex justify-between gap-2">
+                            <span className="text-[var(--ink-2)]">{lbl}:</span>
+                            <span className="text-left">
+                              <strong className="block text-[var(--ink)]">{formatFaNumber(val)} تومان</strong>
+                              {effectiveIqdToman && (
+                                <span className="text-[10.5px] text-[var(--ink-3)]">
+                                  ≈ {formatFaNumber(val / effectiveIqdToman, 0)} دینار
+                                </span>
+                              )}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="text-[11px] text-[var(--ink-3)] space-y-1 pt-1">
+                    {dataset.registryRules.exitTax1405Toman.borderResidents && (
+                      <p>مرزنشینان: {dataset.registryRules.exitTax1405Toman.borderResidents}</p>
+                    )}
+                    {dataset.registryRules.exitTax1405Toman.note && (
+                      <p>{dataset.registryRules.exitTax1405Toman.note}</p>
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
         </div>
       )}
 

@@ -1,0 +1,120 @@
+{
+  "updatedAt": "2026-12-25",
+  "events": [
+    {
+      "id": "ramadan-1448",
+      "title": "آغاز ماه رمضان ۱۴۴۸",
+      "jalali": "1405-11-19",
+      "gregorian": "2027-02-08",
+      "hijri": "1448-09-01",
+      "status": "estimated",
+      "note": "وابسته به رؤیت هلال و اعلام رسمی دفاتر مراجع در ایران و نجف",
+      "source": {
+        "title": "تقویم رمضان ۱۴۰۵ - اتاقک",
+        "url": "https://www.otaghak.com/blog/ramezan-1445/",
+        "checkedAt": "2026-12-25",
+        "status": "verified"
+      }
+    },
+    {
+      "id": "qadr-1448-1",
+      "title": "نخستین شب قدر (شب ۱۹ رمضان)",
+      "jalali": "1405-12-06",
+      "gregorian": "2027-02-25",
+      "hijri": "1448-09-19-eve",
+      "status": "estimated",
+      "source": {
+        "title": "تقویم رمضان ۱۴۰۵ - اتاقک",
+        "url": "https://www.otaghak.com/blog/ramezan-1445/",
+        "checkedAt": "2026-12-25",
+        "status": "verified"
+      }
+    },
+    {
+      "id": "qadr-1448-2",
+      "title": "دومین شب قدر (شب ۲۱ رمضان)",
+      "jalali": "1405-12-08",
+      "gregorian": "2027-02-27",
+      "hijri": "1448-09-21-eve",
+      "status": "estimated",
+      "source": {
+        "title": "تقویم رمضان ۱۴۰۵ - اتاقک",
+        "url": "https://www.otaghak.com/blog/ramezan-1445/",
+        "checkedAt": "2026-12-25",
+        "status": "verified"
+      }
+    },
+    {
+      "id": "qadr-1448-3",
+      "title": "سومین شب قدر (شب ۲۳ رمضان)",
+      "jalali": "1405-12-10",
+      "gregorian": "2027-03-01",
+      "hijri": "1448-09-23-eve",
+      "status": "estimated",
+      "source": {
+        "title": "تقویم رمضان ۱۴۰۵ - اتاقک",
+        "url": "https://www.otaghak.com/blog/ramezan-1445/",
+        "checkedAt": "2026-12-25",
+        "status": "verified"
+      }
+    },
+    {
+      "id": "eid-fitr-1448",
+      "title": "عید سعید فطر ۱۴۴۸",
+      "jalali": "1405-12-19",
+      "gregorian": "2027-03-10",
+      "hijri": "1448-10-01",
+      "status": "estimated",
+      "note": "اگر رمضان ۲۹ روزه اعلام شود، یک روز جلوتر خواهد بود",
+      "source": {
+        "title": "تقویم رمضان ۱۴۰۵ - اتاقک",
+        "url": "https://www.otaghak.com/blog/ramezan-1445/",
+        "checkedAt": "2026-12-25",
+        "status": "verified"
+      }
+    },
+    {
+      "id": "nowruz-1406",
+      "title": "تحویل سال و نوروز ۱۴۰۶",
+      "jalali": "1406-01-01",
+      "gregorian": "2027-03-21",
+      "hijri": "1448-10-12 (تقریبی)",
+      "tahvilIran": "2027-03-20 23:54 (۲۹ اسفند ۱۴۰۵ به وقت تهران - نیازمند تطبیق با مرکز تقویم)",
+      "status": "estimated",
+      "source": {
+        "title": "تقویم ۱۴۰۶ - نایریکا",
+        "url": "https://www.nayrika.com/home/calendar/%D8%AA%D9%82%D9%88%DB%8C%D9%85-%DB%B1%DB%B4%DB%B0%DB%B6/",
+        "checkedAt": "2026-12-25",
+        "status": "verify_official_calendar"
+      }
+    },
+    {
+      "id": "eid-adha-1448",
+      "title": "عید سعید قربان ۱۴۰۶",
+      "jalali": "1406-02-27",
+      "gregorian": "2027-05-17",
+      "hijri": "1448-12-10",
+      "status": "estimated",
+      "source": {
+        "title": "تقویم ۱۴۰۶ - نایریکا",
+        "url": "https://www.nayrika.com/home/calendar/%D8%AA%D9%82%D9%88%DB%8C%D9%85-%DB%B1%DB%B4%DB%B0%DB%B6/",
+        "checkedAt": "2026-12-25",
+        "status": "verified"
+      }
+    },
+    {
+      "id": "arbaeen-1449",
+      "title": "اربعین حسینی ۱۴۰۶",
+      "jalali": "1406-05-03",
+      "gregorian": "2027-07-25",
+      "hijri": "1449-02-20",
+      "status": "estimated",
+      "source": {
+        "title": "حسابچی - اربعین ۱۴۰۶",
+        "url": "https://hesabchy.ir/time/events/hijri/02-20/arbaeen",
+        "checkedAt": "2026-12-25",
+        "status": "verified"
+      }
+    }
+  ]
+}

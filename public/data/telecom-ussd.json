@@ -1,0 +1,190 @@
+{
+  "updatedAt": "2026-12-25",
+  "operators": [
+    {
+      "id": "zain-iraq",
+      "name": "Zain Iraq (زین عراق)",
+      "ussdCodes": [
+        {
+          "action": "استعلام اعتبار خط اعتباری",
+          "code": "*142#",
+          "source": {
+            "title": "Zain App Knowledgebase",
+            "url": "https://www.zain.app/en/help/knowledgebase/zain-app/ussd/ussd-commands",
+            "checkedAt": "2026-12-25",
+            "status": "verified"
+          }
+        },
+        {
+          "action": "شارژ با کارت شارژ",
+          "code": "*141*VoucherID#",
+          "source": {
+            "title": "Zain App Knowledgebase",
+            "url": "https://www.zain.app/en/help/knowledgebase/zain-app/ussd/ussd-commands",
+            "checkedAt": "2026-12-25",
+            "status": "verified"
+          }
+        },
+        {
+          "action": "مشاهده ۳ تراکنش آخر",
+          "code": "*143#",
+          "source": {
+            "title": "Zain App Knowledgebase",
+            "url": "https://www.zain.app/en/help/knowledgebase/zain-app/ussd/ussd-commands",
+            "checkedAt": "2026-12-25",
+            "status": "verified"
+          }
+        },
+        {
+          "action": "مدیریت خط",
+          "code": "*959#",
+          "source": {
+            "title": "Zain App Knowledgebase",
+            "url": "https://www.zain.app/en/help/knowledgebase/zain-app/ussd/ussd-commands",
+            "checkedAt": "2026-12-25",
+            "status": "verified"
+          }
+        },
+        {
+          "action": "منوی بسته‌های اینترنت 4.5G+",
+          "code": "*321#",
+          "source": {
+            "title": "Zain Iraq Official",
+            "url": "https://www.iq.zain.com/en/knowledge-center/prepaid-category/offers/4g-offers",
+            "checkedAt": "2026-12-25",
+            "status": "verified"
+          }
+        }
+      ],
+      "smsShortcode": "21777 (ارسال کد بسته مثل 47 برای ۲۰ گیگ یا 48 برای ۳۰ گیگ؛ کد 043/044/010/020/057 برای لغو تمدید)",
+      "sampleBundlesDec2026": [
+        {
+          "name": "روزانه 300MB + شبکه‌های اجتماعی رایگان",
+          "iqd": 1250,
+          "sms": "41"
+        },
+        {
+          "name": "هفتگی 3GB + اجتماعی",
+          "iqd": 5000,
+          "sms": "43"
+        },
+        {
+          "name": "ماهانه (۴ هفته) 10GB + اجتماعی",
+          "iqd": 15000,
+          "sms": "46"
+        },
+        {
+          "name": "ماهانه (۴ هفته) 20GB + اجتماعی + یوتیوب",
+          "iqd": 25000,
+          "sms": "47"
+        },
+        {
+          "name": "ماهانه (۴ هفته) 30GB + اجتماعی + یوتیوب/اینستاگرام/تیک‌تاک",
+          "iqd": 30000,
+          "sms": "48"
+        },
+        {
+          "name": "ماهانه (۴ هفته) 50GB + اجتماعی کامل",
+          "iqd": 35000,
+          "sms": "51"
+        },
+        {
+          "name": "نامحدود ۴ هفته (سقف سرعت ۱۰0GB)",
+          "iqd": 40000,
+          "sms": "40"
+        }
+      ],
+      "priceChangeNote": "طبق اطلاعیه رسمی زین، تعرفه‌های جدید از ۲۲ دسامبر ۲۰۲۶ اعمال شده‌اند.",
+      "source": {
+        "title": "Zain Iraq 4.5G+ Bundles (22 Dec 2026)",
+        "url": "https://www.iq.zain.com/en/knowledge-center/prepaid-category/offers/4g-offers",
+        "checkedAt": "2026-12-25",
+        "status": "verified"
+      }
+    },
+    {
+      "id": "asiacell",
+      "name": "Asiacell (آسیاسل)",
+      "ussdCodes": [
+        {
+          "action": "استعلام اعتبار خط اعتباری و تجاری",
+          "code": "*133#",
+          "source": {
+            "title": "apnsettings.org (بررسی دسامبر ۲۰۲۶)",
+            "url": "https://www.apnsettings.org/iraq/asiacell-balance-check/",
+            "checkedAt": "2026-12-25",
+            "status": "verified"
+          }
+        },
+        {
+          "action": "خرید بسته‌های اینترنت نامحدود",
+          "code": "*299#",
+          "source": {
+            "title": "Nebras Iraq SIM Guide (اکتبر ۲۰۲۶)",
+            "url": "https://nebras.tours/en/travel-guide/iraq-sim-card/",
+            "checkedAt": "2026-12-25",
+            "status": "verified"
+          }
+        },
+        {
+          "action": "منوی بسته‌های خط Hala",
+          "code": "*344#",
+          "source": {
+            "title": "Nebras Iraq SIM Guide (اکتبر ۲۰۲۶)",
+            "url": "https://nebras.tours/en/travel-guide/iraq-sim-card/",
+            "checkedAt": "2026-12-25",
+            "status": "verified"
+          }
+        }
+      ],
+      "smsShortcode": "291 (خرید بسته‌های نامحدود) / 296 (فعال‌سازی پیامکی خط Hala)",
+      "sampleUnlimitedBundles": [
+        {
+          "name": "روزانه نامحدود (تا 3Mbps پس از مصرف مجاز)",
+          "iqd": 3000
+        },
+        {
+          "name": "هفتگی نامحدود",
+          "iqd": 12000
+        },
+        {
+          "name": "۴ هفته نامحدود",
+          "iqd": 40000
+        },
+        {
+          "name": "ماهانه پلاس نامحدود",
+          "iqd": 45000
+        }
+      ],
+      "source": {
+        "title": "Asiacell / Nebras Guide (اکتبر ۲۰۲۶)",
+        "url": "https://nebras.tours/en/travel-guide/iraq-sim-card/",
+        "checkedAt": "2026-12-25",
+        "status": "verified"
+      }
+    },
+    {
+      "id": "korek",
+      "name": "Korek Telecom (کورک)",
+      "ussdCodes": [
+        {
+          "action": "استعلام اعتبار و اینترنت (نیاز به تأیید روی سیم‌کارت)",
+          "code": "*211# (در راهنماهای عمومی؛ روی وب‌سایت رسمی کورک تأیید نشده)",
+          "source": {
+            "title": "TopTopUp Iraq Guide (ثانویه)",
+            "url": "https://www.toptopup.cn/en/guides/iq",
+            "checkedAt": "2026-12-25",
+            "status": "needs_field_check"
+          }
+        }
+      ],
+      "website": "https://www.korektel.com/",
+      "source": {
+        "title": "korektel.com",
+        "url": "https://www.korektel.com/",
+        "checkedAt": "2026-12-25",
+        "status": "needs_field_check"
+      }
+    }
+  ]
+}

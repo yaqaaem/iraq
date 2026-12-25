@@ -1,137 +1,469 @@
 {
-  "schemaVersion": 1,
-  "updatedAt": "2026-12-25T09:00:00+03:30",
-  "notes": "تعطیلی رسمی ایران، تعطیلی رسمی عراق، تعطیلی استانی نجف، تعطیلی حوزه و تعطیلی ادارات به‌صورت مستقل ثبت می‌شوند. نبود اطلاعیه در این فایل به معنای دایر بودن قطعی ادارات یا دروس نیست.",
+  "updatedAt": "2026-12-25",
   "weekend": {
-    "iran": [5],
-    "iraq": [5, 6]
+    "iran": [
+      "پنج‌شنبه (اغلب ادارات/مدارس)",
+      "جمعه"
+    ],
+    "iraq": [
+      "جمعه",
+      "شنبه"
+    ]
   },
-  "records": [
+  "note": "مناسبت‌های قمری تابع اعلام رسمی رؤیت هلال در ایران و دیوان‌های وقف شیعه/سنی در عراق هستند و ممکن است ۱ روز جابه‌جا شوند. در عراق، قانون شماره ۱۲ سال ۲۰۲۴ به استانداری‌های نجف، کربلا، کاظمیه و سامرا اختیار می‌دهد روز عید مذهبی و روز قبل/بعد از آن (تا ۳ روز) را تعطیل محلی اعلام کنند.",
+  "iran1405OfficialHolidays": [
     {
-      "id": "hol-iq-2026-12-25",
-      "title": "میلاد حضرت مسیح (ع) — تعطیلی رسمی اعلامی در عراق",
-      "city": "سراسر عراق",
-      "scope": "تعطیلی رسمی عراق",
-      "sourceName": "تقویم رسمی عراق (نیاز به استعلام محلی برای استثناها)",
-      "sourceUrl": "",
-      "checkedAt": "2026-12-25T09:00:00+03:00",
-      "validUntil": "2026-12-26T00:00:00+03:00",
-      "status": "verified",
-      "date": "2026-12-25",
-      "country": "IQ",
-      "kind": "government"
+      "jalali": "1405-01-01",
+      "title": "عید سعید فطر و آغاز نوروز",
+      "type": "دینی/ملی",
+      "source": {
+        "title": "تقویم ۱۴۰۵ - باحساب",
+        "url": "https://www.bahesab.ir/time/1405/",
+        "checkedAt": "2026-12-25",
+        "status": "verified"
+      }
     },
     {
-      "id": "hol-iq-2027-01-01",
-      "title": "آغاز سال میلادی جدید",
-      "city": "سراسر عراق",
-      "scope": "تعطیلی رسمی عراق",
-      "sourceName": "تقویم رسمی عراق",
-      "sourceUrl": "",
-      "checkedAt": "2026-12-25T09:00:00+03:00",
-      "validUntil": "2027-01-02T00:00:00+03:00",
-      "status": "verified",
-      "date": "2027-01-01",
-      "country": "IQ",
-      "kind": "government"
+      "jalali": "1405-01-02",
+      "title": "تعطیل به مناسبت عید فطر و عید نوروز",
+      "type": "دینی/ملی",
+      "source": {
+        "title": "تقویم ۱۴۰۵ - باحساب",
+        "url": "https://www.bahesab.ir/time/1405/",
+        "checkedAt": "2026-12-25",
+        "status": "verified"
+      }
     },
     {
-      "id": "hol-iq-2027-01-06",
-      "title": "روز ارتش عراق (عيد الجيش العراقي)",
-      "city": "سراسر عراق",
-      "scope": "تعطیلی رسمی عراق",
-      "sourceName": "قانون تعطیلات رسمی عراق",
-      "sourceUrl": "",
-      "checkedAt": "2026-12-25T09:00:00+03:00",
-      "validUntil": "2027-01-07T00:00:00+03:00",
-      "status": "verified",
-      "date": "2027-01-06",
-      "country": "IQ",
-      "kind": "government"
+      "jalali": "1405-01-03",
+      "title": "عید نوروز",
+      "type": "ملی",
+      "source": {
+        "title": "تقویم ۱۴۰۵ - باحساب",
+        "url": "https://www.bahesab.ir/time/1405/",
+        "checkedAt": "2026-12-25",
+        "status": "verified"
+      }
     },
     {
-      "id": "hol-ir-2027-02-11",
-      "title": "پیروزی انقلاب اسلامی (۲۲ بهمن)",
-      "city": "سراسر ایران",
-      "scope": "تعطیلی رسمی ایران",
-      "sourceName": "تقویم رسمی ایران",
-      "sourceUrl": "",
-      "checkedAt": "2026-12-25T09:00:00+03:30",
-      "validUntil": "2027-02-12T00:00:00+03:30",
-      "status": "verified",
-      "date": "2027-02-11",
-      "country": "IR",
-      "kind": "government"
+      "jalali": "1405-01-04",
+      "title": "عید نوروز",
+      "type": "ملی",
+      "source": {
+        "title": "تقویم ۱۴۰۵ - باحساب",
+        "url": "https://www.bahesab.ir/time/1405/",
+        "checkedAt": "2026-12-25",
+        "status": "verified"
+      }
     },
     {
-      "id": "hol-both-2027-03-21",
-      "title": "عید نوروز (۱ فروردین)",
-      "city": "ایران و عراق",
-      "scope": "تعطیلی مشترک ایران و عراق",
-      "sourceName": "تقویم رسمی ایران و عراق",
-      "sourceUrl": "",
-      "checkedAt": "2026-12-25T09:00:00+03:30",
-      "validUntil": "2027-03-22T00:00:00+03:30",
-      "status": "verified",
-      "date": "2027-03-21",
-      "country": "BOTH",
-      "kind": "government"
+      "jalali": "1405-01-12",
+      "title": "روز جمهوری اسلامی ایران",
+      "type": "ملی",
+      "source": {
+        "title": "تقویم ۱۴۰۵ - باحساب",
+        "url": "https://www.bahesab.ir/time/1405/",
+        "checkedAt": "2026-12-25",
+        "status": "verified"
+      }
     },
     {
-      "id": "hol-ir-2027-03-22",
-      "title": "تعطیلات عید نوروز (۲ فروردین)",
-      "city": "سراسر ایران",
-      "scope": "تعطیلی رسمی ایران",
-      "sourceName": "تقویم رسمی ایران",
-      "sourceUrl": "",
-      "checkedAt": "2026-12-25T09:00:00+03:30",
-      "validUntil": "2027-03-23T00:00:00+03:30",
-      "status": "verified",
-      "date": "2027-03-22",
-      "country": "IR",
-      "kind": "government"
+      "jalali": "1405-01-13",
+      "title": "روز طبیعت",
+      "type": "ملی",
+      "source": {
+        "title": "تقویم ۱۴۰۵ - باحساب",
+        "url": "https://www.bahesab.ir/time/1405/",
+        "checkedAt": "2026-12-25",
+        "status": "verified"
+      }
     },
     {
-      "id": "hol-ir-2027-03-23",
-      "title": "تعطیلات عید نوروز (۳ فروردین)",
-      "city": "سراسر ایران",
-      "scope": "تعطیلی رسمی ایران",
-      "sourceName": "تقویم رسمی ایران",
-      "sourceUrl": "",
-      "checkedAt": "2026-12-25T09:00:00+03:30",
-      "validUntil": "2027-03-24T00:00:00+03:30",
-      "status": "verified",
-      "date": "2027-03-23",
-      "country": "IR",
-      "kind": "government"
+      "jalali": "1405-01-25",
+      "title": "شهادت امام جعفر صادق (ع)",
+      "type": "دینی",
+      "source": {
+        "title": "تقویم ۱۴۰۵ - باحساب",
+        "url": "https://www.bahesab.ir/time/1405/",
+        "checkedAt": "2026-12-25",
+        "status": "verified"
+      }
     },
     {
-      "id": "hol-ir-2027-03-24",
-      "title": "تعطیلات عید نوروز (۴ فروردین)",
-      "city": "سراسر ایران",
-      "scope": "تعطیلی رسمی ایران",
-      "sourceName": "تقویم رسمی ایران",
-      "sourceUrl": "",
-      "checkedAt": "2026-12-25T09:00:00+03:30",
-      "validUntil": "2027-03-25T00:00:00+03:30",
-      "status": "verified",
-      "date": "2027-03-24",
-      "country": "IR",
-      "kind": "government"
+      "jalali": "1405-03-06",
+      "title": "عید سعید قربان (۱۰ ذی‌الحجه)",
+      "type": "دینی",
+      "source": {
+        "title": "تقویم ۱۴۰۵ - باحساب / بانی چاپ",
+        "url": "https://www.banichap.com/articles/calendar-1405",
+        "checkedAt": "2026-12-25",
+        "status": "verified"
+      }
     },
     {
-      "id": "hol-najaf-sample-pending",
-      "title": "تعطیلات استانی نجف اشرف و تعطیلی ویژه حوزه",
-      "city": "نجف",
-      "scope": "استانی نجف / حوزه",
-      "sourceName": "استانداری نجف و اطلاعیه‌های مدارس حوزه",
-      "sourceUrl": "",
-      "checkedAt": "2026-12-25T09:00:00+03:00",
-      "validUntil": "",
-      "status": "unverified",
-      "date": "",
-      "country": "IQ",
-      "kind": "najaf_provincial"
+      "jalali": "1405-03-14",
+      "title": "عید سعید غدیر خم و رحلت امام خمینی (ره)",
+      "type": "دینی/ملی",
+      "source": {
+        "title": "تقویم ۱۴۰۵ - باحساب / بانی چاپ",
+        "url": "https://www.banichap.com/articles/calendar-1405",
+        "checkedAt": "2026-12-25",
+        "status": "verified"
+      }
+    },
+    {
+      "jalali": "1405-03-15",
+      "title": "قیام خونین ۱۵ خرداد",
+      "type": "ملی",
+      "source": {
+        "title": "تقویم ۱۴۰۵ - باحساب",
+        "url": "https://www.bahesab.ir/time/1405/",
+        "checkedAt": "2026-12-25",
+        "status": "verified"
+      }
+    },
+    {
+      "jalali": "1405-04-03",
+      "title": "تاسوعا / عاشورای حسینی (در برخی منابع ۳–۴ تیر و در برخی ۴–۵ تیر؛ حتماً با فایل PDF مرکز تقویم تطبیق شود)",
+      "type": "دینی",
+      "source": {
+        "title": "چاپاتو / انتخاب سبز / چطور - نیازمند تطبیق با مرکز تقویم",
+        "url": "https://calendar.ut.ac.ir/documents/2139738/7092644/Calendar-1405.pdf/64228cbb-f4de-dc32-4d2b-57db3c8e322f?t=1761972997587",
+        "checkedAt": "2026-12-25",
+        "status": "verify_official_calendar"
+      }
+    },
+    {
+      "jalali": "1405-04-04",
+      "title": "عاشورا / تاسوعای حسینی (مطابق توضیح فوق)",
+      "type": "دینی",
+      "source": {
+        "title": "چاپاتو / چطور - نیازمند تطبیق با مرکز تقویم",
+        "url": "https://calendar.ut.ac.ir/documents/2139738/7092644/Calendar-1405.pdf/64228cbb-f4de-dc32-4d2b-57db3c8e322f?t=1761972997587",
+        "checkedAt": "2026-12-25",
+        "status": "verify_official_calendar"
+      }
+    },
+    {
+      "jalali": "1405-05-13",
+      "title": "اربعین حسینی (۲۰ صفر)",
+      "type": "دینی",
+      "source": {
+        "title": "تقویم ۱۴۰۵ - بانی چاپ",
+        "url": "https://www.banichap.com/articles/calendar-1405",
+        "checkedAt": "2026-12-25",
+        "status": "verify_hijri_month"
+      },
+      "note": "۲۰ صفر (در یک snippet ثانویه سهواً ۲۰ محرم درج شده بود؛ تاریخ صحیح قمری اربعین ۲۰ صفر است)"
+    },
+    {
+      "jalali": "1405-05-21",
+      "title": "رحلت رسول اکرم (ص) و شهادت امام حسن (ع) (۲۸ صفر)",
+      "type": "دینی",
+      "source": {
+        "title": "تقویم ۱۴۰۵ - بانی چاپ",
+        "url": "https://www.banichap.com/articles/calendar-1405",
+        "checkedAt": "2026-12-25",
+        "status": "verified"
+      }
+    },
+    {
+      "jalali": "1405-05-23",
+      "title": "شهادت امام رضا (ع) (۳۰ صفر)",
+      "type": "دینی",
+      "source": {
+        "title": "تقویم ۱۴۰۵ - بانی چاپ",
+        "url": "https://www.banichap.com/articles/calendar-1405",
+        "checkedAt": "2026-12-25",
+        "status": "verified"
+      }
+    },
+    {
+      "jalali": "1405-05-30",
+      "title": "شهادت امام حسن عسکری (ع) (۸ ربیع‌الاول)",
+      "type": "دینی",
+      "source": {
+        "title": "تقویم ۱۴۰۵ - بانی چاپ",
+        "url": "https://www.banichap.com/articles/calendar-1405",
+        "checkedAt": "2026-12-25",
+        "status": "verified"
+      }
+    },
+    {
+      "jalali": "1405-06-09",
+      "title": "میلاد رسول اکرم (ص) و امام جعفر صادق (ع) (۱۷ ربیع‌الاول)",
+      "type": "دینی",
+      "source": {
+        "title": "تقویم ۱۴۰۵ - نمناک / زمان‌ها",
+        "url": "https://www.zamanha.com/yearcalendar",
+        "checkedAt": "2026-12-25",
+        "status": "verified"
+      }
+    },
+    {
+      "jalali": "1405-08-22",
+      "title": "شهادت حضرت فاطمه زهرا (س) (۳ جمادی‌الثانی)",
+      "type": "دینی",
+      "source": {
+        "title": "چاپاتو / بانی چاپ",
+        "url": "https://www.banichap.com/articles/calendar-1405",
+        "checkedAt": "2026-12-25",
+        "status": "verified"
+      }
+    },
+    {
+      "jalali": "1405-10-02",
+      "title": "ولادت امام علی (ع) - روز پدر",
+      "type": "دینی",
+      "source": {
+        "title": "تقویم ۱۴۰۵ - باحساب",
+        "url": "https://www.bahesab.ir/time/1405/",
+        "checkedAt": "2026-12-25",
+        "status": "verified"
+      }
+    },
+    {
+      "jalali": "1405-10-16",
+      "title": "مبعث حضرت رسول اکرم (ص)",
+      "type": "دینی",
+      "source": {
+        "title": "تقویم ۱۴۰۵ - باحساب",
+        "url": "https://www.bahesab.ir/time/1405/",
+        "checkedAt": "2026-12-25",
+        "status": "verified"
+      }
+    },
+    {
+      "jalali": "1405-11-04",
+      "title": "ولادت حضرت مهدی (عج) و جشن نیمه شعبان",
+      "type": "دینی",
+      "source": {
+        "title": "روزانه / چاپاتو / چطور",
+        "url": "https://roozaneh.net/special/calendar/",
+        "checkedAt": "2026-12-25",
+        "status": "verified"
+      }
+    },
+    {
+      "jalali": "1405-11-22",
+      "title": "سالروز پیروزی انقلاب اسلامی ایران",
+      "type": "ملی",
+      "source": {
+        "title": "تقویم رسمی ۱۴۰۵ دانشگاه تهران (نسخه نهایی PDF)",
+        "url": "https://calendar.ut.ac.ir/documents/2139738/7092644/Calendar-1405.pdf/64228cbb-f4de-dc32-4d2b-57db3c8e322f?t=1761972997587",
+        "checkedAt": "2026-12-25",
+        "status": "verified"
+      }
+    },
+    {
+      "jalali": "1405-12-09",
+      "title": "شهادت حضرت علی (ع) (۲۱ رمضان)",
+      "type": "دینی",
+      "source": {
+        "title": "تقویم ۱۴۰۵ - بانی چاپ",
+        "url": "https://www.banichap.com/articles/calendar-1405",
+        "checkedAt": "2026-12-25",
+        "status": "verified"
+      }
+    },
+    {
+      "jalali": "1405-12-19",
+      "title": "عید سعید فطر (۱ شوال - محاسباتی)",
+      "type": "دینی",
+      "source": {
+        "title": "تقویم ۱۴۰۵ - بانی چاپ / اتاقک",
+        "url": "https://www.otaghak.com/blog/ramezan-1445/",
+        "checkedAt": "2026-12-25",
+        "status": "estimated"
+      }
+    },
+    {
+      "jalali": "1405-12-20",
+      "title": "تعطیلی به مناسبت عید سعید فطر (۲ شوال - محاسباتی)",
+      "type": "دینی",
+      "source": {
+        "title": "تقویم ۱۴۰۵ - بانی چاپ",
+        "url": "https://www.banichap.com/articles/calendar-1405",
+        "checkedAt": "2026-12-25",
+        "status": "estimated"
+      }
+    },
+    {
+      "jalali": "1405-12-29",
+      "title": "روز ملی شدن صنعت نفت ایران",
+      "type": "ملی",
+      "source": {
+        "title": "تقویم ۱۴۰۵ - بانی چاپ",
+        "url": "https://www.banichap.com/articles/calendar-1405",
+        "checkedAt": "2026-12-25",
+        "status": "verified"
+      }
     }
-  ]
+  ],
+  "iran1405NeedsFullVerification": "برای تطبیق نهایی روزهای تاسوعا/عاشورا (۳–۴ تیر در برابر ۴–۵ تیر) و سایر مناسبت‌های قمری، نسخه نهایی PDF مرکز تقویم مؤسسه ژئوفیزیک دانشگاه تهران (https://calendar.ut.ac.ir/documents/2139738/7092644/Calendar-1405.pdf/64228cbb-f4de-dc32-4d2b-57db3c8e322f?t=1761972997587) ملاک نهایی است.",
+  "iraq2026FixedAndHijriHolidays": [
+    {
+      "gregorian": "2026-01-01",
+      "title": "رأس السنة الميلادية (آغاز سال میلادی)",
+      "type": "ثابت",
+      "source": {
+        "title": "الأمانة العامة لمجلس الوزراء - قانون العطلات رقم 12 لسنة 2024",
+        "url": "https://cabinet.iq/ar/static/mFTR4SIxc!iRMmQ",
+        "checkedAt": "2026-12-25",
+        "status": "verified"
+      }
+    },
+    {
+      "gregorian": "2026-01-06",
+      "title": "عيد الجيش العراقي (روز ارتش عراق)",
+      "type": "ثابت",
+      "source": {
+        "title": "الأمانة العامة لمجلس الوزراء",
+        "url": "https://cabinet.iq/ar/static/mFTR4SIxc!iRMmQ",
+        "checkedAt": "2026-12-25",
+        "status": "verified"
+      }
+    },
+    {
+      "gregorian": "2026-03-16",
+      "title": "ذكرى جرائم البعث الصدامي بحق الشعب العراقي",
+      "type": "ثابت",
+      "source": {
+        "title": "الأمانة العامة لمجلس الوزراء",
+        "url": "https://cabinet.iq/ar/static/mFTR4SIxc!iRMmQ",
+        "checkedAt": "2026-12-25",
+        "status": "verified"
+      }
+    },
+    {
+      "gregorian": "2026-03-20",
+      "title": "عيد الفطر المبارك (۱ تا ۳ شوال - تابع بیان دیوان وقف)",
+      "type": "قمری/تخمینی",
+      "source": {
+        "title": "سندباد - جدول العطل الرسمية في العراق 2026",
+        "url": "https://sindibad.iq/blog/occasions/holidays-iraq",
+        "checkedAt": "2026-12-25",
+        "status": "verified"
+      }
+    },
+    {
+      "gregorian": "2026-03-21",
+      "title": "عيد نوروز",
+      "type": "ثابت",
+      "source": {
+        "title": "الأمانة العامة لمجلس الوزراء",
+        "url": "https://cabinet.iq/ar/static/mFTR4SIxc!iRMmQ",
+        "checkedAt": "2026-12-25",
+        "status": "verified"
+      }
+    },
+    {
+      "gregorian": "2026-05-01",
+      "title": "عيد العمال العالمي (روز جهانی کارگر)",
+      "type": "ثابت",
+      "source": {
+        "title": "الأمانة العامة لمجلس الوزراء",
+        "url": "https://cabinet.iq/ar/static/mFTR4SIxc!iRMmQ",
+        "checkedAt": "2026-12-25",
+        "status": "verified"
+      }
+    },
+    {
+      "gregorian": "2026-05-27",
+      "title": "عيد الأضحى المبارك (۱۰ تا ۱۳ ذی‌الحجه - تابع بیان دیوان وقف)",
+      "type": "قمری/تخمینی",
+      "source": {
+        "title": "سندباد - جدول العطل الرسمية 2026",
+        "url": "https://sindibad.iq/blog/occasions/holidays-iraq",
+        "checkedAt": "2026-12-25",
+        "status": "verified"
+      }
+    },
+    {
+      "gregorian": "2026-06-04",
+      "title": "عيد الغدير (۱۸ ذی‌الحجه)",
+      "type": "قمری",
+      "source": {
+        "title": "سندباد / قانون 12 لسنة 2024",
+        "url": "https://cabinet.iq/ar/static/mFTR4SIxc!iRMmQ",
+        "checkedAt": "2026-12-25",
+        "status": "verified"
+      }
+    },
+    {
+      "gregorian": "2026-06-16",
+      "title": "رأس السنة الهجرية (۱ محرم ۱۴۴۸ - تأیید رسمی دولت عراق)",
+      "type": "قمری/تأییدشده",
+      "source": {
+        "title": "الأمانة العامة لمجلس الوزراء - خبر رسمی",
+        "url": "https://cabinet.iq/ar/category/IVpADoidIs3VVL9/IVpADoidIs3VVL9",
+        "checkedAt": "2026-12-25",
+        "status": "verified"
+      }
+    },
+    {
+      "gregorian": "2026-07-25",
+      "title": "يوم عاشوراء (۱۰ محرم ۱۴۴۸)",
+      "type": "قمری",
+      "source": {
+        "title": "سندباد - جدول العطل الرسمية 2026",
+        "url": "https://sindibad.iq/blog/occasions/holidays-iraq",
+        "checkedAt": "2026-12-25",
+        "status": "verified"
+      }
+    },
+    {
+      "gregorian": "2026-08-25",
+      "title": "المولد النبوي الشريف (۱۲ ربیع‌الاول ۱۴۴۸)",
+      "type": "قمری",
+      "source": {
+        "title": "سندباد - جدول العطل الرسمية 2026",
+        "url": "https://sindibad.iq/blog/occasions/holidays-iraq",
+        "checkedAt": "2026-12-25",
+        "status": "verified"
+      }
+    },
+    {
+      "gregorian": "2026-12-10",
+      "title": "يوم النصر على داعش (در جدول سالانه سندباد - نیازمند بررسی ابلاغ سالانه کابینه)",
+      "type": "ملی/سالانه",
+      "source": {
+        "title": "سندباد - جدول العطل الرسمية 2026",
+        "url": "https://sindibad.iq/blog/occasions/holidays-iraq",
+        "checkedAt": "2026-12-25",
+        "status": "verify_cabinet_notice"
+      }
+    }
+  ],
+  "iraqMinorityHolidaysLaw12_2024": {
+    "christians": [
+      "میلاد حضرت مسیح (ع)",
+      "دو روز عید بزرگ (العید الکبیر)"
+    ],
+    "sabians": [
+      "۵ روز عید الخلیقة (آذار)",
+      "۴ روز العید الکبیر (تموز)",
+      "۲ روز العید الصغیر (تشرین ثانی)",
+      "میلاد حضرت یحیی (ع) (أیار)"
+    ],
+    "yazidis": [
+      "جمعه اول کانون اول شرقی (عید الصیام)",
+      "چهارشنبه اول نیسان شرقی (رأس السنة)",
+      "۲۳–۳۰ ایلول شرقی (عید الجما)",
+      "۲۰–۲۱ تموز (أربعینیة الصیف)"
+    ],
+    "source": {
+      "title": "قانون العطلات الرسمية رقم 12 لسنة 2024 - cabinet.iq",
+      "url": "https://cabinet.iq/ar/static/mFTR4SIxc!iRMmQ",
+      "checkedAt": "2026-12-25",
+      "status": "verified"
+    }
+  },
+  "iraqTemporaryHolidaysRule": "هیئت وزیران عراق مجاز است حداکثر ۷ روز تعطیلی موقت ویژه در سال اعلام کند و همچنین در صورت نیاز تعطیلی شنبه را به روز کاری برگرداند.",
+  "source": {
+    "title": "قانون العطلات الرسمية رقم 12 لسنة 2024",
+    "url": "https://cabinet.iq/ar/static/mFTR4SIxc!iRMmQ",
+    "checkedAt": "2026-12-25",
+    "status": "verified"
+  }
 }

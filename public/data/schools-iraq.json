@@ -1,0 +1,70 @@
+{
+  "updatedAt": "2026-12-25",
+  "iranianSchoolsInIraq": [
+    {
+      "id": "alavi-najaf",
+      "title": "مجتمع آموزشی علوی نجف اشرف",
+      "city": "نجف اشرف",
+      "levels": "پیش‌دبستانی، ابتدایی، متوسطه اول، متوسطه دوم",
+      "url": "https://iranianschools.org/alavi-najaf",
+      "source": {
+        "title": "سرپرستی مدارس جمهوری اسلامی ایران",
+        "url": "https://iranianschools.org/alavi-najaf",
+        "checkedAt": "2026-12-25",
+        "status": "verified"
+      }
+    },
+    {
+      "id": "hosseini-karbala",
+      "title": "مجتمع آموزشی حسینی ایرانیان کربلا",
+      "city": "کربلای معلی",
+      "levels": "ابتدایی، متوسطه اول و دوم",
+      "url": "https://iranianschools.org/hosseini-karbala",
+      "source": {
+        "title": "سرپرستی مدارس جمهوری اسلامی ایران",
+        "url": "https://iranianschools.org/hosseini-karbala",
+        "checkedAt": "2026-12-25",
+        "status": "verified"
+      }
+    },
+    {
+      "id": "soleimani-baghdad",
+      "title": "مجتمع آموزشی شهید سلیمانی بغداد",
+      "city": "بغداد",
+      "levels": "ابتدایی، متوسطه اول",
+      "url": "https://iranianschools.org/soleimani-baghdad",
+      "source": {
+        "title": "سرپرستی مدارس جمهوری اسلامی ایران",
+        "url": "https://iranianschools.org/soleimani-baghdad",
+        "checkedAt": "2026-12-25",
+        "status": "verified"
+      }
+    }
+  ],
+  "iraqiSchoolsAndPlatforms": [
+    {
+      "title": "سامانه E-School عراق (مدرسه الکترونیک و ثبت‌نام امتحانات خارجی)",
+      "url": "https://eschool.iq/en/enrollment/",
+      "levels": "ششم ابتدایی تا ششم اعدادی",
+      "notes": "شهریه سالانه گزارش‌شده برای پایه ابتدایی ۱۷۰ هزار دینار و متوسطه ۲۲۵ هزار دینار؛ مهلت ثبت‌نام خارجی سال تحصیلی ۲۰۲۶–۲۰۲۷ تا ۳۱ دسامبر ۲۰۲۶ تمدید شده است.",
+      "source": {
+        "title": "eschool.iq",
+        "url": "https://eschool.iq/en/enrollment/",
+        "checkedAt": "2026-12-25",
+        "status": "verified"
+      }
+    },
+    {
+      "title": "سامانه ثبت اطلاعات دانش‌آموزان مدارس عراقی خارج از کشور (بوابة أور)",
+      "url": "https://ur.gov.iq/index/show-eservice/51528/1/org",
+      "notes": "مناسب بررسی وضعیت ثبت‌نام بین‌المللی وزارت آموزش و پرورش عراق.",
+      "source": {
+        "title": "ur.gov.iq",
+        "url": "https://ur.gov.iq/index/show-eservice/51528/1/org",
+        "checkedAt": "2026-12-25",
+        "status": "verified"
+      }
+    }
+  ],
+  "note": "آدرس دقیق خیابان، شماره تلفن دفتر و شهریه سالانه مدارس ایرانی نجف، کربلا و بغداد و نیز رویه دقیق پذیرش دانش‌آموزان ایرانی در مدارس دولتی/غیردولتی عراق (به‌ویژه معادل‌سازی کارنامه) باید از سرپرستی مدارس یا اداره آموزش استان (مدیریة التربیة) استعلام شود."
+}

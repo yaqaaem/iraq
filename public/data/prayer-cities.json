@@ -1,0 +1,97 @@
+{
+  "updatedAt": "2026-12-25",
+  "timezoneNote": "ایران از ۱۴۰۱ تغییر ساعت تابستانی ندارد (همیشه UTC+03:30). عراق نیز تغییر ساعت تابستانی ندارد (همیشه UTC+03:00). اختلاف رسمی ساعت دو کشور همواره ۳۰ دقیقه است.",
+  "cities": [
+    {
+      "id": "najaf",
+      "nameFa": "نجف اشرف",
+      "country": "IQ",
+      "timezone": "Asia/Baghdad",
+      "utcOffset": "+03:00",
+      "lat": 32.0,
+      "lon": 44.336,
+      "note": "مختصات تقریبی مرکز شهر"
+    },
+    {
+      "id": "karbala",
+      "nameFa": "کربلای معلی",
+      "country": "IQ",
+      "timezone": "Asia/Baghdad",
+      "utcOffset": "+03:00",
+      "lat": 32.616,
+      "lon": 44.025,
+      "note": "مختصات تقریبی مرکز شهر"
+    },
+    {
+      "id": "baghdad",
+      "nameFa": "بغداد",
+      "country": "IQ",
+      "timezone": "Asia/Baghdad",
+      "utcOffset": "+03:00",
+      "lat": 33.315,
+      "lon": 44.366,
+      "note": "مختصات تقریبی مرکز شهر"
+    },
+    {
+      "id": "kadhimiya",
+      "nameFa": "کاظمین",
+      "country": "IQ",
+      "timezone": "Asia/Baghdad",
+      "utcOffset": "+03:00",
+      "lat": 33.38,
+      "lon": 44.338,
+      "note": "مختصات تقریبی حرم مطهر"
+    },
+    {
+      "id": "samarra",
+      "nameFa": "سامرا",
+      "country": "IQ",
+      "timezone": "Asia/Baghdad",
+      "utcOffset": "+03:00",
+      "lat": 34.196,
+      "lon": 43.886,
+      "note": "مختصات تقریبی مرکز شهر"
+    },
+    {
+      "id": "basra",
+      "nameFa": "بصره",
+      "country": "IQ",
+      "timezone": "Asia/Baghdad",
+      "utcOffset": "+03:00",
+      "lat": 30.508,
+      "lon": 47.783,
+      "note": "مختصات تقریبی مرکز شهر"
+    },
+    {
+      "id": "qom",
+      "nameFa": "قم",
+      "country": "IR",
+      "timezone": "Asia/Tehran",
+      "utcOffset": "+03:30",
+      "lat": 34.64,
+      "lon": 50.876,
+      "note": "مختصات تقریبی مرکز شهر"
+    },
+    {
+      "id": "mashhad",
+      "nameFa": "مشهد",
+      "country": "IR",
+      "timezone": "Asia/Tehran",
+      "utcOffset": "+03:30",
+      "lat": 36.297,
+      "lon": 59.606,
+      "note": "مختصات تقریبی مرکز شهر"
+    },
+    {
+      "id": "tehran",
+      "nameFa": "تهران",
+      "country": "IR",
+      "timezone": "Asia/Tehran",
+      "utcOffset": "+03:30",
+      "lat": 35.689,
+      "lon": 51.389,
+      "note": "مختصات تقریبی مرکز شهر"
+    }
+  ],
+  "methodsNote": "در نمایش اوقات شرعی، روش محاسبه (مؤسسه ژئوفیزیک دانشگاه تهران / لواء قم / افق عراق) باید صریحاً کنار ساعت اذان درج شود."
+}

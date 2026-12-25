@@ -1,0 +1,132 @@
+{
+  "brandName": "عراقیار",
+  "brandNameEn": "IraqYar",
+  "domain": "emam.my",
+  "tagline": "جعبه‌ابزار و راهنمای اختصاصی ایرانیان مقیم عراق و طلاب نجف",
+  "designReference": "jellykit.site",
+  "contentVersion": "1.0.0",
+  "updatedAt": "2026-12-25",
+  "updatedAtJalali": "1405-10-04",
+  "ratesFeedUrl": "/data/rates.json",
+  "menus": [
+    {
+      "id": "01-finance",
+      "title": "ارز، رجیستری و حساب‌وکتاب",
+      "dataFiles": [
+        "rates.json",
+        "registry-rules.json"
+      ],
+      "contentFile": "content/01-finance-registry.md",
+      "toolCount": 12
+    },
+    {
+      "id": "02-calendar",
+      "title": "تقویم، تعطیلات، مناسبت‌ها و اوقات",
+      "dataFiles": [
+        "holidays.json",
+        "countdowns.json",
+        "prayer-cities.json",
+        "lunar-overrides.json"
+      ],
+      "contentFile": "content/02-calendar-holidays-prayer.md",
+      "toolCount": 11
+    },
+    {
+      "id": "03-hawza",
+      "title": "حوزه نجف، مدارس علمی و پژوهش",
+      "dataFiles": [
+        "seminaries-and-libraries.json",
+        "notices.json"
+      ],
+      "contentFile": "content/03-hawza-seminaries.md",
+      "toolCount": 14
+    },
+    {
+      "id": "04-links",
+      "title": "پیوندکده رسمی، اضطراری و جامعه",
+      "dataFiles": [
+        "official-links.json",
+        "emergency-contacts.json",
+        "notices.json"
+      ],
+      "contentFile": "content/04-links-emergency-community.md",
+      "toolCount": 10
+    },
+    {
+      "id": "05-entry-travel",
+      "title": "ورود به عراق، اقامت، مرزها و سفر",
+      "dataFiles": [
+        "guides-admin.json",
+        "borders-routes.json",
+        "notices.json"
+      ],
+      "contentFile": "content/05-entry-residency-borders.md",
+      "toolCount": 10
+    },
+    {
+      "id": "06-life-telecom",
+      "title": "زندگی روزمره، ارتباطات و واژه‌نامه",
+      "dataFiles": [
+        "telecom-ussd.json",
+        "glossary-phrases.json"
+      ],
+      "contentFile": "content/06-life-telecom-glossary.md",
+      "toolCount": 9
+    },
+    {
+      "id": "07-docs-templates",
+      "title": "مطالعه، جزوه، PDF و الگوهای نامه",
+      "dataFiles": [
+        "templates.json"
+      ],
+      "contentFile": "content/07-docs-templates.md",
+      "toolCount": 8
+    },
+    {
+      "id": "08-fiqh-tools",
+      "title": "ابزارهای شرعی کمکی و اوزان فقهی",
+      "dataFiles": [
+        "fiqh-units.json"
+      ],
+      "contentFile": "content/08-fiqh-units.md",
+      "toolCount": 5
+    },
+    {
+      "id": "09-schools",
+      "title": "مدارس کودکان (ایرانی و عراقی)",
+      "dataFiles": [
+        "schools-iraq.json"
+      ],
+      "contentFile": "content/09-schools.md",
+      "toolCount": 4
+    },
+    {
+      "id": "10-missions",
+      "title": "نمایندگی‌ها و نهادهای ایرانی در عراق",
+      "dataFiles": [
+        "missions-iraq.json"
+      ],
+      "contentFile": "content/10-iranian-missions.md",
+      "toolCount": 11
+    },
+    {
+      "id": "11-healthcare",
+      "title": "بهداشت، درمان و امکانات درمانی طلاب",
+      "dataFiles": [
+        "healthcare.json"
+      ],
+      "contentFile": "content/11-healthcare.md",
+      "toolCount": 10
+    },
+    {
+      "id": "12-admin-cards",
+      "title": "گواهینامه، حساب بانکی، کارت و بطاقة السكن",
+      "dataFiles": [
+        "guides-admin.json"
+      ],
+      "contentFile": "content/12-driving-banking-sakan.md",
+      "toolCount": 3
+    }
+  ],
+  "note": "این فایل نسخه اولیه بسته محتوایی عراقیار است. هر رکورد دارای برچسب منبع، لینک و تاریخ بررسی است."
+}

@@ -1,0 +1,146 @@
+{
+  "updatedAt": "2026-12-25",
+  "disclaimer": "این فهرست فقط برای دسترسی سریع به نشانی و اطلاعات ارتباطی مراکز عمومی و شناخته‌شده است و هیچ‌گونه توصیه درمانی یا تضمین کیفیت خدمات نیست.",
+  "iranianAndShrineClinics": [
+    {
+      "title": "مرکز پزشکی حج و زیارت هلال احمر ایران (درمانگاه نجف)",
+      "city": "نجف اشرف",
+      "address": "خیابان سور، جنب هتل نبأ (طبق گزارش تسنیم ۱۴۰۳؛ قبل از مراجعه تأیید شود)",
+      "phones": [],
+      "notes": "سابقه ارائه خدمات به زائران کاروان و همکاری درمانی با طلاب ایرانی مستقر در نجف (در گزارش‌های ۱۴۰۱ از جمله درمانگاه ولایت).",
+      "source": {
+        "title": "hmc.ir / تسنیم",
+        "url": "https://hmc.ir/2022/12/12/%D8%A7%D8%B1%D8%A7%D8%A6%D9%87-%D8%AE%D8%AF%D9%85%D8%A7%D8%AA-%D8%AF%D8%B1%D9%85%D8%A7%D9%86%DB%8C-%D8%AC%D9%85%D8%B9%DB%8C%D8%AA-%D9%87%D9%84%D8%A7%D9%84-%D8%A7%D8%AD%D9%85%D8%B1-%D8%A8%D9%87-%D8%B7/",
+        "checkedAt": "2026-12-25",
+        "status": "verify_current_address"
+      }
+    },
+    {
+      "title": "درمانگاه‌های آستان مقدس علوی",
+      "city": "نجف اشرف",
+      "address": "۱) درب شمالی حرم مطهر، خروجی باب‌الطوسی سمت چپ؛ ۲) صحن حضرت زهرا (س)",
+      "phones": [],
+      "url": "https://fa.imamali.net/zaer/darman/",
+      "source": {
+        "title": "fa.imamali.net",
+        "url": "https://fa.imamali.net/zaer/darman/",
+        "checkedAt": "2026-12-25",
+        "status": "verified"
+      }
+    },
+    {
+      "title": "مرکز هلال احمر ایران (درمانگاه‌های کربلا)",
+      "city": "کربلای معلی",
+      "address": "خیابان باب قبله امام حسین (ع) / شارع علقمی جنب هتل قصرالضیافه (گزارش ۱۴۰۳ — نشانی دائم تأیید شود)",
+      "phones": [],
+      "source": {
+        "title": "تسنیم / رزروچی",
+        "url": "https://www.tasnimnews.ir/fa/news/1403/05/29/3144596/%D8%A2%D8%AF%D8%B1%D8%B3-%D8%AF%D8%B1%D9%85%D8%A7%D9%86%DA%AF%D8%A7%D9%87-%D9%87%D8%A7-%D9%88-%D9%85%D8%B1%D8%A7%DA%A9%D8%B2-%D8%AF%D8%B1%D9%85%D8%A7%D9%86%DB%8C-%D8%AF%D8%B1-%D8%B4%D9%87%D8%B1%D9%87%D8%A7%DB%8C-%D9%86%D8%AC%D9%81-%D9%88-%DA%A9%D8%B1%D8%A8%D9%84%D8%A7",
+        "checkedAt": "2026-12-25",
+        "status": "verify_current_address"
+      }
+    }
+  ],
+  "majorIraqiAndShrineHospitals": [
+    {
+      "title": "بیمارستان فوق تخصصی امیرالمؤمنین (ع) — نجف (وابسته به دفتر آیت‌الله سیستانی)",
+      "city": "نجف اشرف",
+      "address": "خیابان کوفه، پشت دادگاه نجف (خلف محکمة النجف)",
+      "phones": [
+        "07802000124",
+        "07802000125",
+        "07802000126",
+        "07802000123",
+        "07601612983 (نوبت استشارات)"
+      ],
+      "website": "https://amirhsp.com/",
+      "source": {
+        "title": "سایت رسمی amirhsp.com",
+        "url": "https://amirhsp.com/contact/",
+        "checkedAt": "2026-12-25",
+        "status": "verified"
+      }
+    },
+    {
+      "title": "بیمارستان آموزشی الفرات الأوسط — کوفه/نجف",
+      "city": "کوفه / نجف",
+      "address": "خیابان سهله، کوفه",
+      "phones": [
+        "07807829549"
+      ],
+      "source": {
+        "title": "Waze / دایرکتوری مسیر",
+        "url": "https://www.waze.com/ar/live-map/directions/iq/alnjf-mhafzh/alkwfh/mstshfa-alfrat-alawst-altalymy?to=place.ChIJ8Xkus-bVXhURwzbWMyH9NR0",
+        "checkedAt": "2026-12-25",
+        "status": "verify_phone_current"
+      }
+    },
+    {
+      "title": "شهر پزشکی الصدر (مدینة الصدر الطبیة) و بیمارستان الحکیم العام — نجف",
+      "city": "نجف اشرف",
+      "address": "الحکیم: حی الصحة / خیابان کوفه، ابتدای الغدیر",
+      "phones": [],
+      "source": {
+        "title": "ویکی‌پدیا فهرست بیمارستان‌های عراق / تسنیم",
+        "url": "https://ar.wikipedia.org/wiki/%D9%82%D8%A7%D8%A6%D9%85%D8%A9_%D9%85%D8%B3%D8%AA%D8%B4%D9%81%D9%8A%D8%A7%D8%AA_%D8%A7%D9%84%D8%B9%D8%B1%D8%A7%D9%82",
+        "checkedAt": "2026-12-25",
+        "status": "needs_field_check"
+      }
+    },
+    {
+      "title": "بیمارستان تخصصی الکفیل — کربلا (عتبه عباسیه)",
+      "city": "کربلای معلی",
+      "address": "جاده کمربندی (الطریق الحولی) / مسیر کربلا–نجف، عمود ۱۲، البهادلیة",
+      "phones": [
+        "5152",
+        "07602329999"
+      ],
+      "email": "info@kh.iq",
+      "website": "https://kh.iq/",
+      "notes": "سابقه ارائه طرح‌های درمانی رایگان و با تخفیف؛ شرایط فعلی تخفیف برای طلاب باید از پذیرش استعلام شود.",
+      "source": {
+        "title": "kh.iq/contact_us",
+        "url": "https://kh.iq/contact_us",
+        "checkedAt": "2026-12-25",
+        "status": "verified"
+      }
+    },
+    {
+      "title": "بیمارستان تخصصی امام زین‌العابدین (ع) — کربلا (عتبه حسینیه)",
+      "city": "کربلای معلی",
+      "address": "خیابان شیخ احمد الوائلی، کربلا",
+      "phones": [
+        "07812379795",
+        "07735025444",
+        "07602345876"
+      ],
+      "website": "https://zainalabidenhospital.org/",
+      "notes": "مشارکت در طرح‌های رایگان عتبه حسینیه (مثل فیض الإمام الحسین)؛ شرط شمول فعلی برای طلاب غیرایرانی/ایرانی نیازمند استعلام روز است.",
+      "source": {
+        "title": "imamhussain.org / alfalluja.com (به‌روزرسانی ۲۲ نوامبر ۲۰۲۶)",
+        "url": "https://imamhussain.org/arabic/33927",
+        "checkedAt": "2026-12-25",
+        "status": "verified"
+      }
+    },
+    {
+      "title": "بیمارستان سفیر الإمام الحسین (ع) — کربلا (نزدیک حرم مطهر)",
+      "city": "کربلای معلی",
+      "address": "بافت قدیمی کربلا (المدینة القدیمة)، نزدیک حرم مطهر",
+      "phones": [],
+      "source": {
+        "title": "شوف‌عراق / تسنیم",
+        "url": "https://shoufiraq.com/karbala/private-hospitals/",
+        "checkedAt": "2026-12-25",
+        "status": "needs_field_check"
+      }
+    }
+  ],
+  "studentDiscountNote": "بر اساس گزارش آبان ۱۴۰۵ خبرگزاری حوزه، موضوع خدمات درمانی و بیمه سلامت طلاب مقیم عراق در دیدار رئیس مرکز خدمات حوزه‌های علمیه در نجف پیگیری شده است؛ برای دریافت معرفی‌نامه یا تخفیف رسمی طلاب (در مراکز عتبه حسینی، عتبه علوی یا درمانگاه ولایت)، آخرین شرایط را مستقیماً از مرکز خدمات یا دفتر مدرسه استعلام کنید.",
+  "studentDiscountSource": {
+    "title": "خبرگزاری حوزه (۹ نوامبر ۲۰۲۶)",
+    "url": "https://www.hawzahnews.com/news/1443318/%DA%AF%D8%B2%D8%A7%D8%B1%D8%B4%DB%8C-%D8%A7%D8%B2-%D8%B3%D9%81%D8%B1-%D8%B1%D8%A6%DB%8C%D8%B3-%D9%85%D8%B1%DA%A9%D8%B2-%D8%AE%D8%AF%D9%85%D8%A7%D8%AA-%D8%AD%D9%88%D8%B2%D9%87-%D9%87%D8%A7%DB%8C-%D8%B9%D9%84%D9%85%DB%8C%D9%87-%D8%A8%D9%87-%D8%B9%D8%B1%D8%A7%D9%82",
+    "checkedAt": "2026-12-25",
+    "status": "verified"
+  }
+}

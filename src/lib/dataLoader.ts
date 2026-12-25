@@ -1,15 +1,29 @@
 import type {
+  BordersRoutesFile,
   CustomsFile,
-  DirectoryFile,
-  GuidesFile,
+  EmergencyContactsFile,
+  FiqhUnitsFile,
+  GlossaryPhrasesFile,
   HolidaysFile,
-  LinksFile,
   LoadedDataset,
   LunarFile,
   NoticesFile,
-  PrayerFile,
   RatesFile,
+  RegistryRulesFile,
+  SiteConfigFile,
+  TelecomUssdFile,
+  TemplatesFile,
 } from '../types/data';
+import {
+  adaptDirectoryPacks,
+  adaptGuidesAdminPack,
+  adaptHolidaysPack,
+  adaptLinksPacks,
+  adaptLunarAndCountdowns,
+  adaptNoticesPack,
+  adaptPrayerCitiesPack,
+  adaptRegistryRulesToCustoms,
+} from './contentPackAdapter';
 import { fetchExternalRatesFeed, parseExternalRatesFeed } from './ratesFeed';
 
 async function fetchJsonSafe<T>(path: string): Promise<{ data: T | null; error?: string }> {
@@ -41,38 +55,93 @@ export async function loadAllData(
   customRatesFeedUrl = ''
 ): Promise<LoadedDataset> {
   const base = './data';
-  const [ratesR, customsR, holidaysR, lunarR, prayerR, noticesR, directoryR, guidesR, linksR, fixtureR] =
-    await Promise.all([
-      fetchJsonSafe<RatesFile>(`${base}/rates.json`),
-      fetchJsonSafe<CustomsFile>(`${base}/customs.json`),
-      fetchJsonSafe<HolidaysFile>(`${base}/holidays.json`),
-      fetchJsonSafe<LunarFile>(`${base}/lunar.json`),
-      fetchJsonSafe<PrayerFile>(`${base}/prayer.json`),
-      fetchJsonSafe<NoticesFile>(`${base}/notices.json`),
-      fetchJsonSafe<DirectoryFile>(`${base}/directory.json`),
-      fetchJsonSafe<GuidesFile>(`${base}/guides.json`),
-      fetchJsonSafe<LinksFile>(`${base}/links.json`),
-      useFixtures ? fetchJsonSafe<FixtureBundle>(`${base}/fixtures/demo.json`) : Promise.resolve({ data: null }),
-    ]);
+
+  const [
+    ratesR,
+    siteR,
+    registryRulesR,
+    holidaysRawR,
+    lunarOverridesR,
+    countdownsR,
+    prayerCitiesR,
+    noticesRawR,
+    schoolsR,
+    seminariesR,
+    missionsR,
+    healthcareR,
+    guidesAdminR,
+    officialLinksR,
+    bordersRoutesR,
+    emergencyContactsR,
+    telecomUssdR,
+    glossaryPhrasesR,
+    fiqhUnitsR,
+    templatesR,
+    fixtureR,
+  ] = await Promise.all([
+    fetchJsonSafe<RatesFile>(`${base}/rates.json`),
+    fetchJsonSafe<SiteConfigFile>(`${base}/site.json`),
+    fetchJsonSafe<RegistryRulesFile>(`${base}/registry-rules.json`),
+    fetchJsonSafe<Record<string, unknown>>(`${base}/holidays.json`),
+    fetchJsonSafe<Record<string, unknown>>(`${base}/lunar-overrides.json`),
+    fetchJsonSafe<Record<string, unknown>>(`${base}/countdowns.json`),
+    fetchJsonSafe<Record<string, unknown>>(`${base}/prayer-cities.json`),
+    fetchJsonSafe<Record<string, unknown>>(`${base}/notices.json`),
+    fetchJsonSafe<Record<string, unknown>>(`${base}/schools-iraq.json`),
+    fetchJsonSafe<Record<string, unknown>>(`${base}/seminaries-and-libraries.json`),
+    fetchJsonSafe<Record<string, unknown>>(`${base}/missions-iraq.json`),
+    fetchJsonSafe<Record<string, unknown>>(`${base}/healthcare.json`),
+    fetchJsonSafe<Record<string, unknown>>(`${base}/guides-admin.json`),
+    fetchJsonSafe<Record<string, unknown>>(`${base}/official-links.json`),
+    fetchJsonSafe<BordersRoutesFile>(`${base}/borders-routes.json`),
+    fetchJsonSafe<EmergencyContactsFile>(`${base}/emergency-contacts.json`),
+    fetchJsonSafe<TelecomUssdFile>(`${base}/telecom-ussd.json`),
+    fetchJsonSafe<GlossaryPhrasesFile>(`${base}/glossary-phrases.json`),
+    fetchJsonSafe<FiqhUnitsFile>(`${base}/fiqh-units.json`),
+    fetchJsonSafe<TemplatesFile>(`${base}/templates.json`),
+    useFixtures
+      ? fetchJsonSafe<FixtureBundle>(`${base}/fixtures/demo.json`)
+      : Promise.resolve({ data: null }),
+  ]);
 
   const errors: Record<string, string> = {};
   if (ratesR.error) errors.rates = ratesR.error;
-  if (customsR.error) errors.customs = customsR.error;
-  if (holidaysR.error) errors.holidays = holidaysR.error;
-  if (lunarR.error) errors.lunar = lunarR.error;
-  if (prayerR.error) errors.prayer = prayerR.error;
-  if (noticesR.error) errors.notices = noticesR.error;
-  if (directoryR.error) errors.directory = directoryR.error;
-  if (guidesR.error) errors.guides = guidesR.error;
-  if (linksR.error) errors.links = linksR.error;
+  if (registryRulesR.error) errors.customs = registryRulesR.error;
+  if (holidaysRawR.error) errors.holidays = holidaysRawR.error;
+  if (lunarOverridesR.error) errors.lunar = lunarOverridesR.error;
+  if (prayerCitiesR.error) errors.prayer = prayerCitiesR.error;
+  if (noticesRawR.error) errors.notices = noticesRawR.error;
+  if (guidesAdminR.error) errors.guides = guidesAdminR.error;
+  if (officialLinksR.error) errors.links = officialLinksR.error;
 
   let rates = ratesR.data;
-  let customs = customsR.data;
-  let holidays = holidaysR.data;
-  let lunar = lunarR.data;
-  let notices = noticesR.data;
+  let customs = adaptRegistryRulesToCustoms(registryRulesR.data);
+  let holidays = adaptHolidaysPack(holidaysRawR.data as Parameters<typeof adaptHolidaysPack>[0]);
+  let lunar = adaptLunarAndCountdowns(
+    lunarOverridesR.data as Parameters<typeof adaptLunarAndCountdowns>[0],
+    countdownsR.data as Parameters<typeof adaptLunarAndCountdowns>[1]
+  );
+  const prayer = adaptPrayerCitiesPack(
+    prayerCitiesR.data as Parameters<typeof adaptPrayerCitiesPack>[0]
+  );
+  let notices = adaptNoticesPack(noticesRawR.data as Parameters<typeof adaptNoticesPack>[0]);
+  const directory = adaptDirectoryPacks(
+    schoolsR.data as Parameters<typeof adaptDirectoryPacks>[0],
+    seminariesR.data as Parameters<typeof adaptDirectoryPacks>[1],
+    missionsR.data as Parameters<typeof adaptDirectoryPacks>[2],
+    healthcareR.data as Parameters<typeof adaptDirectoryPacks>[3]
+  );
+  const guides = adaptGuidesAdminPack(
+    guidesAdminR.data as Parameters<typeof adaptGuidesAdminPack>[0]
+  );
+  const links = adaptLinksPacks(
+    officialLinksR.data as Parameters<typeof adaptLinksPacks>[0],
+    noticesRawR.data as Parameters<typeof adaptLinksPacks>[1],
+    seminariesR.data as Parameters<typeof adaptLinksPacks>[2],
+    emergencyContactsR.data
+  );
 
-  // Normalize local ./data/rates.json (emam.my daily Cron JSON with tomanPerDinar, tomanPerDollar, tomanPerEuro, updatedAt, note)
+  // Normalize local ./data/rates.json (emam.my daily Cron JSON: tomanPerDinar, tomanPerDollar, tomanPerEuro, updatedAt, note)
   if (!useFixtures && rates) {
     const rawRates = rates as RatesFile & { note?: string };
     const localParsed = parseExternalRatesFeed(rawRates, './data/rates.json');
@@ -144,7 +213,10 @@ export async function loadAllData(
     if (holidays && fx.holidays?.records) {
       holidays = {
         ...holidays,
-        records: [...fx.holidays.records.map((r) => ({ ...r, isFixture: true })), ...holidays.records],
+        records: [
+          ...fx.holidays.records.map((r) => ({ ...r, isFixture: true })),
+          ...holidays.records,
+        ],
       };
     }
     if (notices && fx.notices) {
@@ -167,11 +239,19 @@ export async function loadAllData(
     customs,
     holidays,
     lunar,
-    prayer: prayerR.data,
+    prayer,
     notices,
-    directory: directoryR.data,
-    guides: guidesR.data,
-    links: linksR.data,
+    directory,
+    guides,
+    links,
+    site: siteR.data,
+    registryRules: registryRulesR.data,
+    bordersRoutes: bordersRoutesR.data,
+    emergencyContacts: emergencyContactsR.data,
+    telecomUssd: telecomUssdR.data,
+    glossaryPhrases: glossaryPhrasesR.data,
+    fiqhUnits: fiqhUnitsR.data,
+    templates: templatesR.data,
     fixtureActive: Boolean(fx),
     errors,
   };

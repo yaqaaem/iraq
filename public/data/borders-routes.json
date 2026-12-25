@@ -1,0 +1,93 @@
+{
+  "updatedAt": "2026-12-25",
+  "note": "فاصله‌های جاده‌ای تقریبی هستند؛ پیش از حرکت حتماً زمان واقعی و وضعیت باز/بسته‌بودن مرز را از منابع رسمی مرزی و نقشه بررسی کنید.",
+  "borders": [
+    {
+      "name": "مهران (زرباطیه)",
+      "province": "ایلام",
+      "distancesKm": {
+        "kut": 82,
+        "diwaniyah": 227,
+        "karbala": 279,
+        "najaf": 302
+      },
+      "note": "نزدیک‌ترین مرز زمینی به نجف و کربلا",
+      "source": {
+        "title": "همیاب۲۴ - راهنمای مرزها",
+        "url": "https://hamyab24.ir/blog/arbaeen-walking-path/",
+        "checkedAt": "2026-12-25",
+        "status": "verified"
+      }
+    },
+    {
+      "name": "شلمچه",
+      "province": "خوزستان",
+      "distancesKm": {
+        "khorramshahr": 15,
+        "basra": 20,
+        "najaf": 460
+      },
+      "note": "مناسب استان‌های جنوبی کشور",
+      "source": {
+        "title": "همیاب۲۴ - راهنمای مرزها",
+        "url": "https://hamyab24.ir/blog/arbaeen-walking-path/",
+        "checkedAt": "2026-12-25",
+        "status": "verified"
+      }
+    },
+    {
+      "name": "چذابه (الشيب)",
+      "province": "خوزستان",
+      "distancesKm": {},
+      "note": "مسیریابی به سمت بصره، عماره و سپس نجف/کاظمین",
+      "source": {
+        "title": "همیاب۲۴ / منطقه آزاد اروند",
+        "url": "https://arvandfreezone.com/fa/faq/traffic/222/",
+        "checkedAt": "2026-12-25",
+        "status": "verified"
+      }
+    },
+    {
+      "name": "خسروی (منذریه)",
+      "province": "کرمانشاه",
+      "distancesKm": {
+        "kut": 341,
+        "diwaniyah": 395,
+        "najaf": 380
+      },
+      "note": "عبور از خانقین، مقدادیه و بعقوبه به کاظمین/بغداد",
+      "source": {
+        "title": "همیاب۲۴ - راهنمای مرزها",
+        "url": "https://hamyab24.ir/blog/arbaeen-walking-path/",
+        "checkedAt": "2026-12-25",
+        "status": "verified"
+      }
+    }
+  ],
+  "internalRoutes": [
+    {
+      "from": "نجف اشرف",
+      "to": "کربلای معلی",
+      "distanceKm": 75,
+      "approxDriveMin": 67,
+      "note": "مسیر پیاده‌روی: عمود ۱ تا ۱۴۵۲ (~۵۰ متر فاصله هر عمود)",
+      "source": {
+        "title": "همیاب۲۴",
+        "url": "https://hamyab24.ir/blog/arbaeen-walking-path/",
+        "checkedAt": "2026-12-25",
+        "status": "verified"
+      }
+    },
+    {
+      "from": "نجف اشرف",
+      "to": "حله",
+      "distanceKm": 61,
+      "source": {
+        "title": "همیاب۲۴",
+        "url": "https://hamyab24.ir/blog/arbaeen-walking-path/",
+        "checkedAt": "2026-12-25",
+        "status": "verified"
+      }
+    }
+  ]
+}

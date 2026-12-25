@@ -57,6 +57,7 @@ export function getItemIcon(itemId: number, categoryId?: string): React.Componen
   if (itemId === 5) return Users;
   if (itemId === 7) return Banknote;
   if (itemId === 52) return MessageSquare;
+  if (itemId === 56) return FileText;
   if (itemId === 58) return Scale;
   return getCategoryTheme(categoryId).icon;
 }

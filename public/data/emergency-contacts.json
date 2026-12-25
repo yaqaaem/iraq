@@ -1,0 +1,118 @@
+{
+  "updatedAt": "2026-12-25",
+  "federalIraq": [
+    {
+      "title": "شماره اضطراری یکپارچه عراق (عراق فدرال)",
+      "number": "911",
+      "source": {
+        "title": "GOV.UK Iraq Travel Advice",
+        "url": "https://www.gov.uk/foreign-travel-advice/iraq/getting-help",
+        "checkedAt": "2026-12-25",
+        "status": "verified"
+      }
+    },
+    {
+      "title": "پلیس نجده (شرطة النجدة)",
+      "number": "104",
+      "source": {
+        "title": "Zain Iraq / AlMawrid",
+        "url": "https://www.iq.zain.com/en/web/iraq/useful-numbers",
+        "checkedAt": "2026-12-25",
+        "status": "verified"
+      }
+    },
+    {
+      "title": "اورژانس پزشکی (الإسعاف)",
+      "number": "122",
+      "source": {
+        "title": "Zain Iraq / AlMawrid",
+        "url": "https://www.iq.zain.com/en/web/iraq/useful-numbers",
+        "checkedAt": "2026-12-25",
+        "status": "verified"
+      }
+    },
+    {
+      "title": "آتش‌نشانی و دفاع مدنی (الدفاع المدني)",
+      "number": "115",
+      "source": {
+        "title": "Zain Iraq / AlMawrid",
+        "url": "https://www.iq.zain.com/en/web/iraq/useful-numbers",
+        "checkedAt": "2026-12-25",
+        "status": "verified"
+      }
+    },
+    {
+      "title": "عملیات وزارت کشور",
+      "number": "130",
+      "source": {
+        "title": "AlMawrid News",
+        "url": "https://almawrid.news/contents/view/details?id=10615",
+        "checkedAt": "2026-12-25",
+        "status": "verified"
+      }
+    },
+    {
+      "title": "دستگاه امنیت ملی (الأمن الوطني)",
+      "number": "131",
+      "source": {
+        "title": "AlMawrid News",
+        "url": "https://almawrid.news/contents/view/details?id=10615",
+        "checkedAt": "2026-12-25",
+        "status": "verified"
+      }
+    },
+    {
+      "title": "اطلاعات ملی (المخابرات)",
+      "number": "400",
+      "source": {
+        "title": "AlMawrid News",
+        "url": "https://almawrid.news/contents/view/details?id=10615",
+        "checkedAt": "2026-12-25",
+        "status": "verified"
+      }
+    }
+  ],
+  "kurdistanRegion": [
+    {
+      "title": "پلیس اضطراری اقلیم",
+      "number": "104",
+      "source": {
+        "title": "GOV.UK",
+        "url": "https://www.gov.uk/foreign-travel-advice/iraq/getting-help",
+        "checkedAt": "2026-12-25",
+        "status": "verified"
+      }
+    },
+    {
+      "title": "اورژانس اقلیم",
+      "number": "112",
+      "source": {
+        "title": "GOV.UK",
+        "url": "https://www.gov.uk/foreign-travel-advice/iraq/getting-help",
+        "checkedAt": "2026-12-25",
+        "status": "verified"
+      }
+    },
+    {
+      "title": "آتش‌نشانی و امداد اقلیم",
+      "number": "115",
+      "source": {
+        "title": "GOV.UK",
+        "url": "https://www.gov.uk/foreign-travel-advice/iraq/getting-help",
+        "checkedAt": "2026-12-25",
+        "status": "verified"
+      }
+    },
+    {
+      "title": "امور خانواده",
+      "number": "119",
+      "source": {
+        "title": "GOV.UK",
+        "url": "https://www.gov.uk/foreign-travel-advice/iraq/getting-help",
+        "checkedAt": "2026-12-25",
+        "status": "verified"
+      }
+    }
+  ],
+  "iranianAidNote": "در اطلاعیه‌های ایام اربعین خبرگزاری تسنیم، شماره ۱۱۲ برای تماس با هلال احمر ایران ذکر شده است؛ پیش از اتکا در خارج از بازه اربعین باید شماره مستقیم درمانگاه فعال در شهر استعلام شود."
+}

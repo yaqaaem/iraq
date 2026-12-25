@@ -1,0 +1,130 @@
+{
+  "year": 1405,
+  "updatedAt": "2026-12-25",
+  "disclaimer": "تمام ارقام برآوردی هستند و مبلغ قطعی فقط بر اساس ارزش‌گذاری رسمی گمرک ایران و نرخ روز سامانه سنا در لحظه ترخیص تعیین می‌شود.",
+  "exchangeRateBasis": {
+    "passengerAndPostal": "نرخ فروش اسکناس یورو در سامانه سنا / مرکز مبادله در روز ترخیص (متفاوت از نرخ بازار آزاد و نرخ تجاری)",
+    "commercialNote": "نرخ ثابت تجاری بهمن ۱۴۰۴ (هر یورو معادل ۱۵۵٬۱۹۶ ریال) صرفاً برای رویه تجاری است و نباید در محاسبه مسافری استفاده شود.",
+    "referencePage": {
+      "title": "یورو سنا/فروش - TGJU",
+      "url": "https://www.tgju.org/profile/sana_sell_eur",
+      "checkedAt": "2026-12-25",
+      "status": "verified"
+    },
+    "sanaNoticeSource": {
+      "title": "تحلیل تعرفه ۱۴۰۵ - ntsteam",
+      "url": "https://ntsteam.com/phone-import-tariff/",
+      "checkedAt": "2026-12-25",
+      "status": "verified"
+    }
+  },
+  "passengerCbuTiers": [
+    {
+      "tier": "below_150_eur_feature",
+      "label": "گوشی دکمه‌ای غیرلمسی زیر ۱۵۰ یورو",
+      "customsDutyPct": 4,
+      "commercialBenefitPct": 12,
+      "totalImportDutyPct": 16,
+      "status": "reported_secondary_verify_circular"
+    },
+    {
+      "tier": "150_to_under_600_eur",
+      "label": "۱۵۰ تا کمتر از ۶۰۰ یورو",
+      "customsDutyPct": 4,
+      "commercialBenefitPct": 2,
+      "totalImportDutyPct": 6,
+      "status": "reported_secondary_verify_circular"
+    },
+    {
+      "tier": "exact_600_eur",
+      "label": "دقیقاً ۶۰۰ یورو",
+      "customsDutyPct": 15,
+      "commercialBenefitPct": 2,
+      "totalImportDutyPct": 17,
+      "status": "reported_secondary_verify_circular"
+    },
+    {
+      "tier": "over_600_to_900_eur",
+      "label": "بیشتر از ۶۰۰ تا ۹۰۰ یورو",
+      "customsDutyPct": 15,
+      "commercialBenefitPct": 10,
+      "totalImportDutyPct": 25,
+      "status": "reported_secondary_verify_circular"
+    },
+    {
+      "tier": "over_900_eur",
+      "label": "بالاتر از ۹۰۰ یورو",
+      "customsDutyPct": 30,
+      "commercialBenefitPct": 10,
+      "totalImportDutyPct": 40,
+      "status": "reported_secondary_verify_circular"
+    }
+  ],
+  "additionalLevies": {
+    "vatPct": 10.0,
+    "vatBase": "مجموع (ارزش گمرکی ریالی + حقوق ورودی)",
+    "redCrescentPctOfCustomsDuty": 1.0,
+    "wasteTaxNote": "میان منابع ثانویه اختلاف گزارش دیده می‌شود (۰.۰۵٪ یا ۰.۰۰۵٪ ارزش گمرکی). پیش از نمایش نهایی قطعی، متن بخشنامه ۱۴۰۵/۲۳۶۸۴۶ گمرک تطبیق داده شود.",
+    "article28SpecialLevyPct": 1.2,
+    "article28Scope": "اختلاف گزارش بین منابع: یک منبع آن را صرفاً تجاری و منبع دیگر همراه با بخشنامه ۱۴۰۵/۲۳۶۸۴۶ عمومی معرفی کرده است؛ به‌صورت گزینه قابل‌تنظیم یا نیازمند تطبیق با گمرک نمایش داده شود."
+  },
+  "keySteps": [
+    "ثبت اولیه گوشی هنگام ورود به ایران در گمرک مبادی ورودی با پاسپورت دارای مهر ورود، کد ملی و سیم‌کارت به نام مسافر",
+    "مهلت یک‌ماهه برای پرداخت آنلاین عوارض گمرکی",
+    "فعال‌سازی با IMEI و کد فعال‌سازی ۶ رقمی در سامانه همتا یا کد #۷۷۷۷*"
+  ],
+  "exitTax1405Toman": {
+    "tourist": {
+      "first": 900000,
+      "second": 1500000,
+      "thirdPlus": 2200000,
+      "note": "زمینی و هوایی برابر (در سفرهای عادی)"
+    },
+    "hajj": {
+      "first": 300000,
+      "second": 500000,
+      "thirdPlus": 700000
+    },
+    "atabat": {
+      "air": 90000,
+      "landOrSea": 30000,
+      "note": "ثابت بدون افزایش پلکانی؛ زائران اربعین زمینی در بازه اعلام‌شده معمولاً معاف می‌شوند"
+    },
+    "borderResidents": "معاف در صورت ثبت در سامانه مرزنشینان وزارت کشور",
+    "note": "تعرفه کودکان و نوزادان برابر بزرگسالان است. رسید تا پایان سال مالی ۱۴۰۵ معتبر است.",
+    "sources": [
+      {
+        "title": "عوارض خروج از کشور ۱۴۰۵ - علی‌بابا",
+        "url": "https://www.alibaba.ir/mag/travel-facts/departure-tax/",
+        "checkedAt": "2026-12-25",
+        "status": "verified"
+      },
+      {
+        "title": "عوارض خروج ۱۴۰۵ - کارسان‌سفر",
+        "url": "https://karsansafar.com/exit-tax-new/",
+        "checkedAt": "2026-12-25",
+        "status": "verified"
+      }
+    ]
+  },
+  "sources": [
+    {
+      "title": "هزینه گمرک گوشی مسافری و رجیستری ۱۴۰۵ - ntsteam",
+      "url": "https://ntsteam.com/phone-import-tariff/",
+      "checkedAt": "2026-12-25",
+      "status": "secondary_source"
+    },
+    {
+      "title": "رجیستری گوشی مسافری ۱۴۰۵ - ایران‌ایمپکس",
+      "url": "https://iranimpex.com/%D8%B1%D8%AC%DB%8C%D8%B3%D8%AA%D8%B1%DB%8C-%DA%AF%D9%88%D8%B4%DB%8C-%D9%85%D8%B3%D8%A7%D9%81%D8%B1%DB%8C-%DB%B1%DB%B4%DB%B0%DB%B4-%D8%A2%D9%85%D9%88%D8%B2%D8%B4-%DA%A9%D8%A7%D9%85%D9%84-%D9%85%D8%B1/",
+      "checkedAt": "2026-12-25",
+      "status": "secondary_source"
+    },
+    {
+      "title": "هزینه رجیستری گوشی ۱۴۰۵ - ورتوکا",
+      "url": "https://vertuka.com/blog/phone-registary-price/",
+      "checkedAt": "2026-12-25",
+      "status": "secondary_source"
+    }
+  ]
+}

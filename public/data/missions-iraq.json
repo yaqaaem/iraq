@@ -1,0 +1,181 @@
+{
+  "updatedAt": "2026-12-25",
+  "warning": "ساعات کاری و شماره‌های مستقیم برخی سرکنسولگری‌ها در منابع رسمی آنلاین به‌روزرسانی نشده‌اند؛ پیش از مراجعه حضوری، تماس مستقیم یا صفحه رسمی نمایندگی بررسی شود.",
+  "diplomaticMissions": [
+    {
+      "id": "embassy-baghdad",
+      "title": "سفارت جمهوری اسلامی ایران — بغداد",
+      "city": "بغداد",
+      "address": "کرادة مریم، محله ۲۲۲، کوچه ۲۰، پلاک ۳۵",
+      "phones": [
+        "5376341",
+        "5378636",
+        "5376339",
+        "5376340"
+      ],
+      "email": "iranemb_baghdad@mfa.gov.ir",
+      "website": "https://iraq.mfa.gov.ir/",
+      "source": {
+        "title": "RideFly (بررسی‌شده ۲۲ دسامبر ۲۰۲۶) و فهرست MoFA عراق",
+        "url": "https://ridefly.com.iq/en/guides/iran-embassy-in-iraq/",
+        "checkedAt": "2026-12-25",
+        "status": "verify_phone_current"
+      }
+    },
+    {
+      "id": "consulate-najaf",
+      "title": "سرکنسولگری جمهوری اسلامی ایران — نجف اشرف",
+      "city": "نجف اشرف",
+      "address": "حی الحنانة، پشت اداره پست",
+      "phones": [
+        "0782659306 (ذکرشده در فهرست قدیمی وزارت خارجه عراق — ممکن است ناقص یا تغییرکرده باشد)"
+      ],
+      "email": "consulate.najaf@mfa.gov.ir",
+      "website": "https://najaf.mfa.ir/",
+      "source": {
+        "title": "najaf.mfa.ir / RideFly / MoFA Iraq",
+        "url": "https://najaf.mfa.ir/",
+        "checkedAt": "2026-12-25",
+        "status": "verified"
+      }
+    },
+    {
+      "id": "consulate-karbala",
+      "title": "سرکنسولگری جمهوری اسلامی ایران — کربلای معلی",
+      "city": "کربلای معلی",
+      "address": "حی الإسکان",
+      "phones": [],
+      "email": "info@karbala.mfa.gov.ir",
+      "website": "https://karbala.mfa.gov.ir/",
+      "source": {
+        "title": "karbala.mfa.gov.ir / iraq.mfa.gov.ir",
+        "url": "https://karbala.mfa.gov.ir/ar",
+        "checkedAt": "2026-12-25",
+        "status": "verified"
+      }
+    },
+    {
+      "id": "consulate-basra",
+      "title": "سرکنسولگری جمهوری اسلامی ایران — بصره",
+      "city": "بصره",
+      "address": "البراضعیه، خیابان اصلی ابوالخصیب / خیابان سید امین",
+      "phones": [],
+      "email": "",
+      "website": "https://basra.mfa.gov.ir/",
+      "source": {
+        "title": "basra.mfa.gov.ir / iraq.mfa.gov.ir",
+        "url": "https://basra.mfa.gov.ir/",
+        "checkedAt": "2026-12-25",
+        "status": "verified"
+      }
+    },
+    {
+      "id": "consulate-erbil",
+      "title": "سرکنسولگری جمهوری اسلامی ایران — اربیل",
+      "city": "اربیل",
+      "address": "خیابان سی‌متری، محله مناره، پلاک ۳",
+      "phones": [],
+      "email": "",
+      "website": "",
+      "source": {
+        "title": "RideFly (نقل از فهرست قدیمی وزارت خارجه عراق)",
+        "url": "https://ridefly.com.iq/en/guides/iran-embassy-in-iraq/",
+        "checkedAt": "2026-12-25",
+        "status": "needs_field_check"
+      }
+    },
+    {
+      "id": "consulate-sulaymaniyah",
+      "title": "سرکنسولگری جمهوری اسلامی ایران — سلیمانیه",
+      "city": "سلیمانیه",
+      "address": "بختیاری تازه، خیابان ۴۱، پلاک ۸۰",
+      "phones": [
+        "0533194848",
+        "0533194242"
+      ],
+      "email": "cgirisul@mfa.gov.ir",
+      "website": "",
+      "source": {
+        "title": "فهرست نمایندگی‌های خارجی در وزارت خارجه عراق",
+        "url": "https://mofa.gov.iq/detroit/?page_id=501&lang=en",
+        "checkedAt": "2026-12-25",
+        "status": "verify_phone_current"
+      }
+    }
+  ],
+  "otherIranianInstitutions": [
+    {
+      "id": "miu-iraq",
+      "title": "جامعه المصطفی العالمیه — نمایندگی عراق",
+      "city": "نجف اشرف / شعب استانی",
+      "address": "نجف اشرف (شعب آموزشی و حوزوی در بغداد، حله، دیالی و جنوب)",
+      "phones": [
+        "+9647845211888"
+      ],
+      "website": "https://miuiraq.net/",
+      "telegram": "https://t.me/miuiraq",
+      "source": {
+        "title": "سایت رسمی جامعه المصطفی نمایندگی عراق",
+        "url": "https://miuiraq.net/",
+        "checkedAt": "2026-12-25",
+        "status": "verified"
+      }
+    },
+    {
+      "id": "bait-khomeini-najaf",
+      "title": "بیت حضرت امام خمینی (ره) — نجف اشرف",
+      "city": "نجف اشرف",
+      "address": "خیابان رسول (شارع الرسول)، محله‌های جنوبی اطراف حرم مطهر",
+      "phones": [],
+      "website": "http://ar.imam-khomeini.ir/",
+      "source": {
+        "title": "ماهدسیر / اقامت۲۴ / هفت‌وادی (نیاز به ثبت ساعت بازدید میدانی)",
+        "url": "https://mahedseir.com/a-study-of-najaf/",
+        "checkedAt": "2026-12-25",
+        "status": "needs_field_check"
+      }
+    },
+    {
+      "id": "leader-rep-iraq",
+      "title": "دفتر نمایندگی مقام معظم رهبری و بعثه رهبری در عراق",
+      "city": "نجف اشرف و کربلای معلی",
+      "address": "نجف: خیابان صافی صفا (نشانی قدیمی بعثه در منبع ۱۳۹۴ — نیازمند تأیید میدانی). کربلا و کاظمین: دارای دفتر فعال طبق دیدارهای رسمی ۱۴۰۵ در سایت کنسولگری کربلا.",
+      "phones": [],
+      "website": "https://www.leader.ir/",
+      "source": {
+        "title": "karbala.mfa.gov.ir / شمسا (آرشیوی)",
+        "url": "https://karbala.mfa.gov.ir/ar",
+        "checkedAt": "2026-12-25",
+        "status": "needs_field_check"
+      }
+    },
+    {
+      "id": "red-crescent-hmc",
+      "title": "مرکز پزشکی حج و زیارت جمعیت هلال احمر ایران",
+      "city": "نجف اشرف و کربلای معلی",
+      "address": "نجف: خیابان سور جنب هتل نبأ (مطابق گزارش تسنیم ۱۴۰۳). کربلا: خیابان باب قبله / شارع علقمی جنب هتل قصرالضیافه (نیاز به تطبیق نشانی دائم فعلی).",
+      "phones": [],
+      "website": "https://hmc.ir/",
+      "source": {
+        "title": "hmc.ir / تسنیم",
+        "url": "https://hmc.ir/",
+        "checkedAt": "2026-12-25",
+        "status": "verify_current_address"
+      }
+    },
+    {
+      "id": "atabat-hq",
+      "title": "ستاد توسعه و بازسازی عتبات عالیات",
+      "city": "نجف اشرف و کربلای معلی",
+      "address": "نجف: خیابان سور (طبق نقشه بلد)",
+      "phones": [],
+      "website": "https://atabat.org/fa",
+      "source": {
+        "title": "atabat.org / بلد",
+        "url": "https://atabat.org/fa",
+        "checkedAt": "2026-12-25",
+        "status": "verify_current_address"
+      }
+    }
+  ]
+}

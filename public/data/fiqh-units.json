@@ -1,0 +1,116 @@
+{
+  "updatedAt": "2026-12-25",
+  "disclaimer": "مقادیر زیر جهت کمک در محاسبات اولیه درج شده‌اند؛ تشخیص حکم شرعی در مصادیق جزئی (به‌ویژه خمس، زکات، فطریه و سفر) باید بر پایه استفتای روز از دفتر مرجع تقلید انجام شود.",
+  "units": [
+    {
+      "unit": "نخود (۵ عدد)",
+      "metric": "۱ گرم (تقریبی)",
+      "basis": "آیت‌الله سیستانی",
+      "source": {
+        "title": "sistani.org توضیح المسائل - اوزان شرعی",
+        "url": "https://www.sistani.org/urdu/book/61/4583/",
+        "checkedAt": "2026-12-25",
+        "status": "verified"
+      }
+    },
+    {
+      "unit": "مثقال شرعی / ۱ دینار شرعی (۱۸ نخود)",
+      "metric": "۳.۵۰ گرم (تقریبی؛ سه چهارم مثقال صیرفی)",
+      "basis": "آیت‌الله سیستانی",
+      "source": {
+        "title": "sistani.org",
+        "url": "https://www.sistani.org/urdu/book/61/4583/",
+        "checkedAt": "2026-12-25",
+        "status": "verified"
+      }
+    },
+    {
+      "unit": "مثقال شرعی (۱۸ نخود)",
+      "metric": "۳.۴۵۶ گرم",
+      "basis": "اصطلاحات فقهی دفتر مقام معظم رهبری",
+      "source": {
+        "title": "leader.ir - اصطلاحات فقهی",
+        "url": "https://www.leader.ir/fa/book/4/%D8%A7%D8%B5%D8%B7%D9%84%D8%A7%D8%AD%D8%A7%D8%AA-%D9%81%D9%82%D9%87%D9%89",
+        "checkedAt": "2026-12-25",
+        "status": "verified"
+      }
+    },
+    {
+      "unit": "درهم شرعی (۱۲.۶ نخود)",
+      "metric": "۳.۵۰ گرم در جدول ترجمه اردو sistani.org؛ نیازمند تطبیق با متن فارسی توضیح المسائل جامع (در منابع مشهور ≈ ۲.۴۲ تا ۲.۴۵ گرم است)",
+      "basis": "اختلاف نقل در صفحه اردو — حتماً متن فارسی توضیح‌المسائل چک شود",
+      "source": {
+        "title": "sistani.org فارسی (بررسی متن چاپی)",
+        "url": "http://www.sistani.org/persian/book/26578/7837/",
+        "checkedAt": "2026-12-25",
+        "status": "verify_persian_print"
+      }
+    },
+    {
+      "unit": "مثقال صیرفی / بازاری (۲۴ نخود)",
+      "metric": "۵ گرم (تقریبی؛ در عرف طلافروشی ایران ۴.۶۰۸ گرم)",
+      "basis": "آیت‌الله سیستانی",
+      "source": {
+        "title": "sistani.org",
+        "url": "https://www.sistani.org/urdu/book/61/4583/",
+        "checkedAt": "2026-12-25",
+        "status": "verified"
+      }
+    },
+    {
+      "unit": "۱ مُدّ",
+      "metric": "۷۵۰ گرم (تقریبی)",
+      "basis": "آیت‌الله سیستانی",
+      "source": {
+        "title": "sistani.org",
+        "url": "https://www.sistani.org/urdu/book/61/4583/",
+        "checkedAt": "2026-12-25",
+        "status": "verified"
+      }
+    },
+    {
+      "unit": "۱ صاع (۴ مُدّ)",
+      "metric": "۳ کیلوگرم (تقریبی)",
+      "basis": "آیت‌الله سیستانی",
+      "source": {
+        "title": "sistani.org",
+        "url": "https://www.sistani.org/urdu/book/61/4583/",
+        "checkedAt": "2026-12-25",
+        "status": "verified"
+      }
+    },
+    {
+      "unit": "آب کُر (به وزن)",
+      "metric": "۳۷۷ کیلوگرم (تقریبی)",
+      "basis": "آیت‌الله سیستانی",
+      "source": {
+        "title": "sistani.org",
+        "url": "https://www.sistani.org/urdu/book/61/4583/",
+        "checkedAt": "2026-12-25",
+        "status": "verified"
+      }
+    },
+    {
+      "unit": "۸ فرسخ شرعی (مسافت سفر)",
+      "metric": "۴۴ کیلومتر (تقریبی)",
+      "basis": "آیت‌الله سیستانی (توضیح‌المسائل)",
+      "source": {
+        "title": "sistani.org downloads",
+        "url": "https://www.sistani.org/downloads/books_23_sistani.org.html",
+        "checkedAt": "2026-12-25",
+        "status": "verified"
+      }
+    },
+    {
+      "unit": "میل شرعی (یک‌سوم فرسخ)",
+      "metric": "۱.۸۷۵ کیلومتر (تقریبی -> هر فرسخ ~ ۵.۶۲۵ کیلومتر و ۸ فرسخ ~ ۴۵ کیلومتر)",
+      "basis": "دفتر مقام معظم رهبری",
+      "source": {
+        "title": "leader.ir - اصطلاحات فقهی",
+        "url": "https://www.leader.ir/fa/book/4/%D8%A7%D8%B5%D8%B7%D9%84%D8%A7%D8%AD%D8%A7%D8%AA-%D9%81%D9%82%D9%87%D9%89",
+        "checkedAt": "2026-12-25",
+        "status": "verified"
+      }
+    }
+  ]
+}

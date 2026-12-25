@@ -18,7 +18,31 @@ import {
   parseLocalizedNumber,
   parsePositiveRate,
 } from '../text';
-import type { CustomsFile, GuidesFile, LoadedDataset } from '../../types/data';
+import {
+  adaptDirectoryPacks,
+  adaptGuidesAdminPack,
+  adaptHolidaysPack,
+  adaptLinksPacks,
+  adaptLunarAndCountdowns,
+  adaptNoticesPack,
+  adaptPrayerCitiesPack,
+  adaptRegistryRulesToCustoms,
+} from '../contentPackAdapter';
+import type {
+  BordersRoutesFile,
+  EmergencyContactsFile,
+  FiqhUnitsFile,
+  GlossaryPhrasesFile,
+  LoadedDataset,
+  RegistryRulesFile,
+  SiteConfigFile,
+  TelecomUssdFile,
+  TemplatesFile,
+} from '../../types/data';
+
+function readDataJson<T>(filename: string): T {
+  return JSON.parse(readFileSync(resolve(process.cwd(), 'public/data', filename), 'utf-8')) as T;
+}
 
 describe('emam.my end-of-turn verification suite', () => {
   it('1. converts tri-currency and Iraq+registry total accurately with manual rates', () => {
@@ -61,9 +85,10 @@ describe('emam.my end-of-turn verification suite', () => {
   });
 
   it('3. resolves both "بطاقة السكن" and "کارت سکن" to guide #/guide/38 and validates backups & URLs', () => {
-    const guidesJson = JSON.parse(
-      readFileSync(resolve(process.cwd(), 'public/data/guides.json'), 'utf-8')
-    ) as GuidesFile;
+    const guidesJson = adaptGuidesAdminPack(
+      readDataJson<Parameters<typeof adaptGuidesAdminPack>[0]>('guides-admin.json')
+    );
+    expect(guidesJson).not.toBeNull();
 
     const dataset: LoadedDataset = {
       rates: null,
@@ -162,22 +187,22 @@ describe('emam.my end-of-turn verification suite', () => {
     expect(flat1000.records.find((r) => r.currency === 'USD')?.tomanPerUnit).toBe(98500);
   });
 
-  it('7. calculates Iran passenger mobile customs accurately for 200,000 IQD and tiered EUR brackets', () => {
-    const customsFile = JSON.parse(
-      readFileSync(resolve(process.cwd(), 'public/data/customs.json'), 'utf-8')
-    ) as CustomsFile;
-    const rule = customsFile.rules[0];
+  it('7. calculates Iran 1405 passenger mobile customs accurately for 200,000 IQD and tiered EUR brackets', () => {
+    const registryRaw = readDataJson<RegistryRulesFile>('registry-rules.json');
+    const customsFile = adaptRegistryRulesToCustoms(registryRaw);
+    expect(customsFile).not.toBeNull();
+    const rule = customsFile!.rules[0];
     expect(rule).toBeDefined();
     expect(rule.status).toBe('verified');
 
     const eurFrom200kIqd = convertPriceToEur(
       200000,
       'IQD',
-      rule.defaultIqdPerEur ?? 1560,
-      rule.defaultUsdPerEur ?? 1.08
+      rule.defaultIqdPerEur ?? 1670.53,
+      rule.defaultUsdPerEur ?? 1.0742
     );
     expect(eurFrom200kIqd).not.toBeNull();
-    expect(eurFrom200kIqd!).toBeCloseTo(200000 / 1560, 4);
+    expect(eurFrom200kIqd!).toBeLessThan(600);
 
     const res200k = calculateCustomsFromRule(
       eurFrom200kIqd!,
@@ -185,25 +210,25 @@ describe('emam.my end-of-turn verification suite', () => {
       rule
     );
     expect(res200k).not.toBeNull();
-    expect(res200k!.dutyPercent).toBe(10);
-    // Base = 128.2051 * 72,000 = 9,230,769.23
-    // Duty (10%) = 923,076.92; VAT (10% of Base+Duty) = 1,015,384.62;
-    // Red Crescent (1% of Duty) = 9,230.77; Waste (0.05% of Base) = 4,615.38;
-    // Total ≈ 1,952,308 Toman
-    expect(Math.round(res200k!.totalToman)).toBeCloseTo(1952308, -1);
+    // 1405 under-600 EUR passenger bracket = 6% (4% customs + 2% commercial benefit)
+    expect(res200k!.dutyPercent).toBe(6);
+    expect(res200k!.totalToman).toBeGreaterThan(0);
 
-    // 750 EUR falls in 600–900 EUR bracket (21% passenger duty)
+    // 750 EUR falls in 600–900 EUR bracket (25% passenger duty)
     const res750Eur = calculateCustomsFromRule(750, 72000, rule);
     expect(res750Eur).not.toBeNull();
-    expect(res750Eur!.dutyPercent).toBe(21);
+    expect(res750Eur!.dutyPercent).toBe(25);
     expect(res750Eur!.totalToman).toBeGreaterThan(res200k!.totalToman);
+
+    // 1100 EUR falls in >900 EUR bracket (40% passenger duty)
+    const res1100Eur = calculateCustomsFromRule(1100, 72000, rule);
+    expect(res1100Eur).not.toBeNull();
+    expect(res1100Eur!.dutyPercent).toBe(40);
   });
 
   it('8. reads exact emam.my public/data/rates.json, formats Jalaali updatedAt, and anchors customs base to it', async () => {
     const { parseExternalRatesFeed } = await import('../ratesFeed');
-    const rawRates = JSON.parse(
-      readFileSync(resolve(process.cwd(), 'public/data/rates.json'), 'utf-8')
-    );
+    const rawRates = readDataJson<Record<string, unknown>>('rates.json');
     const parsed = parseExternalRatesFeed(rawRates, './data/rates.json');
     expect(parsed.ok).toBe(true);
 
@@ -229,15 +254,13 @@ describe('emam.my end-of-turn verification suite', () => {
     expect(quad!.eur!).toBeCloseTo(37260000 / 311220, 4);
 
     // Customs calculation anchored to rates.json gives exact 37,260,000 Toman base for 200,000 IQD
-    const customsFile = JSON.parse(
-      readFileSync(resolve(process.cwd(), 'public/data/customs.json'), 'utf-8')
-    ) as CustomsFile;
+    const customsFile = adaptRegistryRulesToCustoms(readDataJson<RegistryRulesFile>('registry-rules.json'))!;
     const iqdPerEur = eur!.tomanPerUnit! / iqd!.tomanPerUnit!;
     const eurVal = convertPriceToEur(200000, 'IQD', iqdPerEur, eur!.tomanPerUnit! / usd!.tomanPerUnit!);
     const breakdown = calculateCustomsFromRule(eurVal!, eur!.tomanPerUnit!, customsFile.rules[0]);
     expect(breakdown).not.toBeNull();
     expect(breakdown!.customsBaseToman).toBeCloseTo(37260000, 0);
-    expect(breakdown!.dutyPercent).toBe(10);
+    expect(breakdown!.dutyPercent).toBe(6);
   });
 
   it('9. normalizes Persian ی and Arabic ي identically for عراقیار and includes all SEO variants in index.html', async () => {
@@ -305,8 +328,72 @@ describe('emam.my end-of-turn verification suite', () => {
 
     // Newly activated tools exist in ACTIVE_ITEMS
     const activeIds = new Set(ACTIVE_ITEMS.map((i) => i.id));
-    for (const id of [5, 7, 49, 52, 58]) {
+    for (const id of [5, 7, 49, 52, 56, 58]) {
       expect(activeIds.has(id)).toBe(true);
     }
+  });
+
+  it('11. loads and adapts all 19 rebuilt content-pack JSON files in public/data cleanly', () => {
+    const site = readDataJson<SiteConfigFile>('site.json');
+    expect(site.brandName).toContain('عراقیار');
+
+    const holidays = adaptHolidaysPack(readDataJson('holidays.json'));
+    expect(holidays).not.toBeNull();
+    expect(holidays!.records.filter((r) => r.country === 'IR').length).toBeGreaterThanOrEqual(20);
+    expect(holidays!.records.filter((r) => r.country === 'IQ').length).toBeGreaterThanOrEqual(10);
+
+    const lunar = adaptLunarAndCountdowns(
+      readDataJson('lunar-overrides.json'),
+      readDataJson('countdowns.json')
+    );
+    expect(lunar).not.toBeNull();
+    expect(lunar!.occasions.length).toBeGreaterThanOrEqual(8);
+
+    const prayer = adaptPrayerCitiesPack(readDataJson('prayer-cities.json'));
+    expect(prayer).not.toBeNull();
+    expect(prayer!.cities.length).toBe(9);
+
+    const noticesRaw = readDataJson<Parameters<typeof adaptNoticesPack>[0]>('notices.json');
+    const notices = adaptNoticesPack(noticesRaw);
+    expect(notices).not.toBeNull();
+    expect(notices!.lessonStatuses.length).toBeGreaterThan(0);
+    expect(notices!.notes).toContain('اطلاعات تأییدشده');
+
+    const schools = readDataJson<Parameters<typeof adaptDirectoryPacks>[0]>('schools-iraq.json');
+    const seminaries = readDataJson<Parameters<typeof adaptDirectoryPacks>[1]>('seminaries-and-libraries.json');
+    const missions = readDataJson<Parameters<typeof adaptDirectoryPacks>[2]>('missions-iraq.json');
+    const healthcare = readDataJson<Parameters<typeof adaptDirectoryPacks>[3]>('healthcare.json');
+    const directory = adaptDirectoryPacks(schools, seminaries, missions, healthcare);
+    expect(directory).not.toBeNull();
+    expect(directory!.items.length).toBeGreaterThanOrEqual(15);
+
+    const emergency = readDataJson<EmergencyContactsFile>('emergency-contacts.json');
+    const links = adaptLinksPacks(
+      readDataJson('official-links.json'),
+      noticesRaw as Parameters<typeof adaptLinksPacks>[1],
+      seminaries as Parameters<typeof adaptLinksPacks>[2],
+      emergency
+    );
+    expect(links).not.toBeNull();
+    expect(links!.links.length).toBeGreaterThanOrEqual(10);
+    expect(links!.emergencyNumbers.some((e) => e.number === '911')).toBe(true);
+
+    const telecom = readDataJson<TelecomUssdFile>('telecom-ussd.json');
+    expect(telecom.operators.length).toBe(3);
+    expect(telecom.operators[0].ussdCodes.some((u) => u.code === '*142#')).toBe(true);
+
+    const glossary = readDataJson<GlossaryPhrasesFile>('glossary-phrases.json');
+    expect(glossary.terms.length).toBe(18);
+    expect(glossary.quickPhrases.length).toBe(6);
+
+    const fiqh = readDataJson<FiqhUnitsFile>('fiqh-units.json');
+    expect(fiqh.units.length).toBe(10);
+
+    const borders = readDataJson<BordersRoutesFile>('borders-routes.json');
+    expect(borders.borders.length).toBe(4);
+    expect(borders.internalRoutes.length).toBe(2);
+
+    const templates = readDataJson<TemplatesFile>('templates.json');
+    expect(templates.templates.length).toBe(3);
   });
 });

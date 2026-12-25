@@ -1,144 +1,106 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
+  BookOpen,
   Copy,
+  ExternalLink,
+  FileText,
   Maximize2,
   MessageSquare,
   Phone,
   Plus,
+  RotateCcw,
   Search,
   ShieldAlert,
   Smartphone,
   Trash2,
+  Wifi,
   X,
 } from 'lucide-react';
 import { PageHeader } from '../../components/PageHeader';
 import { useToast } from '../../components/Toast';
-import { normalizeSearchText, toLatinDigits } from '../../lib/text';
+import { formatFaNumber, isSafeHttpUrl, normalizeSearchText, toLatinDigits } from '../../lib/text';
+import type { LoadedDataset, ManualRates, TelecomOperatorPack } from '../../types/data';
 
 interface DailyIraqToolsPageProps {
-  toolId: 49 | 52;
+  toolId: 49 | 52 | 56;
+  dataset: LoadedDataset;
+  manualRates: ManualRates;
   isBookmarked: boolean;
   onToggleBookmark: () => void;
   onNavigate: (route: string) => void;
   onBack: () => void;
 }
 
-interface UssdCode {
-  title: string;
-  code: string;
-  note: string;
-  category: 'balance' | 'internet' | 'account' | 'support';
-}
-
-interface OperatorInfo {
-  id: 'zain' | 'asiacell' | 'korek';
-  nameFa: string;
-  nameAr: string;
-  rechargePrefix: string;
-  rechargeSuffix: string;
-  supportNumber: string;
-  codes: UssdCode[];
-}
-
-const OPERATORS: OperatorInfo[] = [
+const FALLBACK_OPERATORS: TelecomOperatorPack[] = [
   {
-    id: 'zain',
-    nameFa: 'زین عراق (Zain IQ)',
-    nameAr: 'زين العراق',
-    rechargePrefix: '*101#',
-    rechargeSuffix: '#',
-    supportNumber: '107',
-    codes: [
-      { title: 'استعلام اعتبار (رصید)', code: '*100#', note: 'نمایش باقی‌مانده شارژ دینار', category: 'balance' },
-      { title: 'شارژ با کارت (تعبئة الرصيد)', code: '*101*PIN#', note: 'به‌جای PIN رمز کارت شارژ را بزنید', category: 'balance' },
-      { title: 'بسته‌های اینترنت زین', code: '*321#', note: 'منوی بسته‌های روزانه، هفتگی و ماهانه', category: 'internet' },
-      { title: 'منوی اصلی خدمات زین', code: '*107#', note: 'بسته‌ها، سرویس‌ها و پیشنهادها', category: 'internet' },
-      { title: 'انتقال اعتبار (تحويل رصيد)', code: '*211#', note: 'انتقال شارژ به خط زین دیگر', category: 'account' },
-      { title: 'نمایش شماره سیم‌کارت من', code: '*107#', note: 'یا تماس با 107 / ارسال پیام به خط دیگر', category: 'account' },
-      { title: 'پشتیبانی زین عراق', code: '107', note: 'تماس مستقیم با مرکز خدمات مشتریان', category: 'support' },
+    id: 'zain-iraq',
+    name: 'Zain Iraq (زین عراق)',
+    ussdCodes: [
+      { action: 'استعلام اعتبار خط اعتباری', code: '*142#' },
+      { action: 'شارژ با کارت شارژ', code: '*141*VoucherID#' },
+      { action: 'منوی بسته‌های اینترنت 4.5G+', code: '*321#' },
     ],
   },
   {
     id: 'asiacell',
-    nameFa: 'آسیاسل (Asiacell)',
-    nameAr: 'آسياسيل',
-    rechargePrefix: '*133*',
-    rechargeSuffix: '#',
-    supportNumber: '111',
-    codes: [
-      { title: 'استعلام اعتبار (رصید)', code: '*133#', note: 'نمایش اعتبار و تاریخ اعتبار سیم‌کارت', category: 'balance' },
-      { title: 'شارژ با کارت آسیاسل', code: '*133*PIN#', note: 'به‌جای PIN شماره کارت را وارد کنید', category: 'balance' },
-      { title: 'بسته‌های اینترنت آسیاسل', code: '*299#', note: 'انتخاب و فعال‌سازی بسته اینترنت', category: 'internet' },
-      { title: 'استعلام حجم باقی‌مانده اینترنت', code: '*133#', note: 'یا از طریق اپلیکیشن Asiacell', category: 'internet' },
-      { title: 'انتقال اعتبار به خط دیگر', code: '*123#', note: 'فرمت: *123*مبلغ*شماره#', category: 'account' },
-      { title: 'نمایش شماره سیم‌کارت من', code: '*233#', note: 'مشاهده شماره خط آسیاسل شما', category: 'account' },
-      { title: 'پشتیبانی آسیاسل', code: '111', note: 'مرکز تماس شبانه‌روزی آسیاسل', category: 'support' },
+    name: 'Asiacell (آسیاسل)',
+    ussdCodes: [
+      { action: 'استعلام اعتبار خط اعتباری', code: '*133#' },
+      { action: 'خرید بسته‌های اینترنت نامحدود', code: '*299#' },
+      { action: 'منوی بسته‌های خط Hala', code: '*344#' },
     ],
   },
   {
     id: 'korek',
-    nameFa: 'کورک (Korek)',
-    nameAr: 'كورك تليكوم',
-    rechargePrefix: '*221*',
-    rechargeSuffix: '#',
-    supportNumber: '411',
-    codes: [
-      { title: 'استعلام اعتبار (رصید)', code: '*211#', note: 'مشاهده مانده شارژ سیم‌کارت کورک', category: 'balance' },
-      { title: 'شارژ با کارت کورک', code: '*221*PIN#', note: 'به‌جای PIN کد ۱۴ رقمی کارت را وارد کنید', category: 'balance' },
-      { title: 'منوی بسته‌های اینترنت کورک', code: '*250#', note: 'خرید و لغو بسته‌های اینترنت', category: 'internet' },
-      { title: 'انتقال اعتبار کورک', code: '*215#', note: 'انتقال شارژ بین خطوط کورک', category: 'account' },
-      { title: 'پشتیبانی کورک', code: '411', note: 'تماس با مرکز خدمات مشتریان کورک', category: 'support' },
-    ],
+    name: 'Korek Telecom (کورک)',
+    ussdCodes: [{ action: 'استعلام اعتبار و اینترنت', code: '*211#' }],
   },
-];
-
-const EMERGENCY_NUMBERS = [
-  { label: 'پلیس اضطراری عراق (النجدة)', number: '104', note: 'سراسر عراق · ۲۴ ساعته' },
-  { label: 'اورژانس پزشکی (الإسعاف الفوري)', number: '122', note: 'امداد پزشکی فوری' },
-  { label: 'آتش‌نشانی و دفاع مدنی (الدفاع المدني)', number: '115', note: 'حوادث و آتش‌سوزی' },
-  { label: 'پلیس راهنمایی و رانندگی (المرور)', number: '440', note: 'گزارش تصادف و ترافیک' },
-  { label: 'اطلاعات فرودگاه نجف (استعلامات)', number: '+96433371111', note: 'بررسی پروازهای نجف' },
 ];
 
 interface PhraseItem {
   id: string;
-  cat: 'taxi' | 'market' | 'housing' | 'medical' | 'office' | 'hawza';
+  situation: string;
   fa: string;
   ar: string;
-  pronunciation: string;
+  pronunciation?: string;
 }
 
-const PHRASE_CATS: { id: 'all' | PhraseItem['cat']; label: string }[] = [
-  { id: 'all', label: 'همه جملات' },
-  { id: 'taxi', label: 'تاکسی و مسیر' },
-  { id: 'market', label: 'بازار و خرید' },
-  { id: 'housing', label: 'خانه و مولّده' },
-  { id: 'medical', label: 'درمان و داروخانه' },
-  { id: 'office', label: 'اقامت و اداری' },
-  { id: 'hawza', label: 'حوزه و مدرسه' },
-];
-
-const IRAQI_PHRASES: PhraseItem[] = [
-  { id: 'p1', cat: 'taxi', fa: 'سلام، تا حرم حضرت علی (ع) چقدر می‌گیرید؟', ar: 'السلام عليكم، شكد تاخذ لحد الإمام علي (ع)؟', pronunciation: 'شگد تاخُذ لِحَدّ الامام علی؟' },
-  { id: 'p2', cat: 'taxi', fa: 'لطفاً همین‌جا کنار بزنید، پیاده می‌شوم.', ar: 'من فضلك وگف هنا على صفحة، أريد أنزل.', pronunciation: 'مِن فَضلَک وُگُف هِنا علی صَفحه، اَرید اَنزِل.' },
-  { id: 'p3', cat: 'taxi', fa: 'کرایه خیلی بالاست، کمتر حساب کن.', ar: 'الكروة غالية هواية، نزلها شوية رحم الله والديك.', pronunciation: 'الکَروه غالیه هِوایه، نَزِّلها شُوَیه رَحِمَ الله والِدَیک.' },
-  { id: 'p4', cat: 'taxi', fa: 'یک دقیقه منتظر بمانید، الان برمی‌گردم.', ar: 'انتظرني دقيقة وحدة، هسة أرجع.', pronunciation: 'اِنتَظِرنی دَقیقه وَحده، هَسّه اَرجَع.' },
-  { id: 'p5', cat: 'market', fa: 'قیمت این چقدر است؟', ar: 'هذا بيش؟ / شكد سعره؟', pronunciation: 'هاذا بِیش؟ / شگد سِعرَه؟' },
-  { id: 'p6', cat: 'market', fa: 'تخفیف ندارد؟ آخرش چند؟', ar: 'ما بيه مجال؟ آخر سعر شكد؟', pronunciation: 'ما بیه مَجال؟ آخِر سِعر شگد؟' },
-  { id: 'p7', cat: 'market', fa: 'آب تصفیه (RO) و کپسول گاز می‌خواهم.', ar: 'أريد دبة مي RO وقنينة غاز.', pronunciation: 'اَرید دَبّه مَی آر-او و قِنّینه غاز.' },
-  { id: 'p8', cat: 'market', fa: 'پول خرد ندارم، می‌توانید خرد کنید؟', ar: 'ما عندي خردة، تكدر تصرفلي هاي الورقة؟', pronunciation: 'ما عِندی خُرده، تِگدَر تِصرُفلی های الوَرَقه؟' },
-  { id: 'p9', cat: 'housing', fa: 'نرخ هر آمپر مولّده این ماه چقدر است؟', ar: 'شكد سعر الأمبير مال المولدة هذا الشهر؟', pronunciation: 'شگد سِعر الامبیر مال الموَلِّده هاذا الشَّهَر؟' },
-  { id: 'p10', cat: 'housing', fa: 'برق مولّده قطع شده، لطفاً فیوز (جوزه) را چک کنید.', ar: 'المولدة طفت عندنا، بلا زحمة شوف الجوزة.', pronunciation: 'الموَلِّده طُفَت عِدنَه، بَلا زَحمَه شوف الجوزه.' },
-  { id: 'p11', cat: 'housing', fa: 'قرارداد اجاره با مهر دفتر املاک و رسید ودیعه می‌خواهم.', ar: 'أريد عقد إيجار مصدق ووصل بالتأمينات.', pronunciation: 'اَرید عَقد ایجار مُصَدَّق و وَصل بِالتَّأمینات.' },
-  { id: 'p12', cat: 'housing', fa: 'کولر اسپلیت خوب خنک نمی‌کند، سرویس لازم دارد.', ar: 'السبلت ما يبرد زين، يحتاج غسل أو شحن غاز.', pronunciation: 'السِبلِت ما یِبَرِّد زَین، یِحتاج غَسِل اَو شَحن غاز.' },
-  { id: 'p13', cat: 'medical', fa: 'فرزندم تب دارد، لطفاً شربت تب‌بر مناسب بدهید.', ar: 'ابني عنده سخونة، أريد شراب خافض حرارة مناسب لعمره.', pronunciation: 'اِبنی عِندَه صُخونه، اَرید شَراب خافِض حَراره مُناسِب لِعُمرَه.' },
-  { id: 'p14', cat: 'medical', fa: 'این دارو را طبق نسخه می‌خواهم، معادل معتبر دارید؟', ar: 'أريد هذا الدوا حسب الوصفة، أكو بديل أصلي؟', pronunciation: 'اَرید هاذا الدَّوا حَسَب الوَصفه، اَکو بَدیل اَصلی؟' },
-  { id: 'p15', cat: 'medical', fa: 'بخش اورژانس و آزمایشگاه کجاست؟', ar: 'وين قسم الطوارئ والمختبر من فضلك؟', pronunciation: 'وَین قِسم الطَّوارِئ و المُختَبَر مِن فَضلَک؟' },
-  { id: 'p16', cat: 'office', fa: 'برای تمدید اقامت حوزوی و پیگیری پرونده آمده‌ام.', ar: 'جاي أجدد الإقامة الحوزوية وأتابع المعاملة.', pronunciation: 'جای اُجَدِّد الاقامه الحَوزَویّه و اُتابِع المُعامَله.' },
-  { id: 'p17', cat: 'office', fa: 'تأیید سکونت (تأیید مختار محله) لازم دارم.', ar: 'أحتاج تأييد سكن من مختار المنطقة.', pronunciation: 'اَحتاج تَأیید سَکَن مِن مُختار المَنطِقه.' },
-  { id: 'p18', cat: 'office', fa: 'لطفاً کپی رنگی گذرنامه و اقامت برایم بگیرید.', ar: 'بلا زحمة أريد استنساخ ملون للجواز والإقامة.', pronunciation: 'بَلا زَحمَه اَرید اِستِنساخ مُلَوَّن لِلجَواز و الاقامه.' },
-  { id: 'p19', cat: 'hawza', fa: 'امروز دروس حوزه دایر است یا تعطیل؟', ar: 'اليوم الدروس الحوزوية مستمرة لو عطلة؟', pronunciation: 'الیَوم الدُّروس الحَوزَویّه مُستَمِرّه لو عُطلَه؟' },
-  { id: 'p20', cat: 'hawza', fa: 'ببخشید، ساعت شروع درس استاد چه زمانی است؟', ar: 'عفواً شيخنا، ساعة بيش يبدي درس الأستاذ؟', pronunciation: 'عَفواً شَیخنا، ساعَه بِیش یِبدی دَرس الاُستاذ؟' },
+const SUPPLEMENTAL_PHRASES: PhraseItem[] = [
+  {
+    id: 'sup-1',
+    situation: 'تاکسی',
+    fa: 'لطفاً همین‌جا کنار بزنید، پیاده می‌شوم.',
+    ar: 'من فضلك وگف هنا على صفحة، أريد أنزل.',
+    pronunciation: 'مِن فَضلَک وُگُف هِنا علی صَفحه، اَرید اَنزِل.',
+  },
+  {
+    id: 'sup-2',
+    situation: 'خرید',
+    fa: 'پول خرد ندارم، می‌توانید خرد کنید؟',
+    ar: 'ما عندي خردة، تكدر تصرفلي هاي الورقة؟',
+    pronunciation: 'ما عِندی خُرده، تِگدَر تِصرُفلی های الوَرَقه؟',
+  },
+  {
+    id: 'sup-3',
+    situation: 'درمان',
+    fa: 'فرزندم تب دارد، لطفاً شربت تب‌بر مناسب بدهید.',
+    ar: 'ابني عنده سخونة، أريد شراب خافض حرارة مناسب لعمره.',
+    pronunciation: 'اِبنی عِندَه صُخونه، اَرید شَراب خافِض حَراره مُناسِب لِعُمرَه.',
+  },
+  {
+    id: 'sup-4',
+    situation: 'اقامت و اداری',
+    fa: 'تأیید سکونت (تأیید مختار محله) لازم دارم.',
+    ar: 'أحتاج تأييد سكن من مختار المنطقة.',
+    pronunciation: 'اَحتاج تَأیید سَکَن مِن مُختار المَنطِقه.',
+  },
+  {
+    id: 'sup-5',
+    situation: 'حوزه و مدرسه',
+    fa: 'امروز دروس حوزه دایر است یا تعطیل؟',
+    ar: 'اليوم الدروس الحوزوية مستمرة لو عطلة؟',
+    pronunciation: 'الیَوم الدُّروس الحَوزَویّه مُستَمِرّه لو عُطلَه؟',
+  },
 ];
 
 interface SavedAddressCard {
@@ -159,8 +121,31 @@ const DEFAULT_TAXI_CARDS: SavedAddressCard[] = [
   },
 ];
 
+function extractDialableUssd(rawCode: string): string {
+  const m = rawCode.match(/[*#0-9+]+/);
+  return m ? m[0] : '';
+}
+
+function extractPlaceholders(body: string): string[] {
+  const seen = new Set<string>();
+  const ordered: string[] = [];
+  const regex = /\[([^\]]+)\]/g;
+  let match: RegExpExecArray | null = regex.exec(body);
+  while (match) {
+    const token = match[1].trim();
+    if (token && !seen.has(token)) {
+      seen.add(token);
+      ordered.push(token);
+    }
+    match = regex.exec(body);
+  }
+  return ordered;
+}
+
 export const DailyIraqToolsPage: React.FC<DailyIraqToolsPageProps> = ({
   toolId,
+  dataset,
+  manualRates,
   isBookmarked,
   onToggleBookmark,
   onNavigate,
@@ -168,13 +153,55 @@ export const DailyIraqToolsPage: React.FC<DailyIraqToolsPageProps> = ({
 }) => {
   const { showToast } = useToast();
 
-  // Tool 49: Operators & Recharge Builder
-  const [selectedOpId, setSelectedOpId] = useState<'zain' | 'asiacell' | 'korek'>('zain');
+  const fetchedIqd = dataset.rates?.records.find((r) => r.currency === 'IQD')?.tomanPerUnit ?? null;
+  const effectiveIqdToman = manualRates.iqdToman ?? fetchedIqd;
+
+  // Tool 49: Operators & Recharge Builder (loaded dynamically from telecom-ussd.json)
+  const operators = useMemo(
+    () =>
+      dataset.telecomUssd?.operators && dataset.telecomUssd.operators.length > 0
+        ? dataset.telecomUssd.operators
+        : FALLBACK_OPERATORS,
+    [dataset.telecomUssd]
+  );
+
+  const [selectedOpId, setSelectedOpId] = useState<string>('zain-iraq');
   const [rechargePin, setRechargePin] = useState('');
 
-  // Tool 52: Phrasebook & Taxi Cards
+  const activeOp = useMemo(
+    () => operators.find((o) => o.id === selectedOpId) ?? operators[0],
+    [operators, selectedOpId]
+  );
+
+  const cleanPin = toLatinDigits(rechargePin).replace(/\D/g, '');
+  const builtRechargeCode = useMemo(() => {
+    if (!cleanPin) return '';
+    if (activeOp.id.includes('zain')) return `*141*${cleanPin}#`;
+    if (activeOp.id.includes('asiacell')) return `*133*${cleanPin}#`;
+    return `*221*${cleanPin}#`;
+  }, [cleanPin, activeOp.id]);
+
+  const activeBundles = useMemo(() => {
+    if (activeOp.sampleBundlesDec2026 && activeOp.sampleBundlesDec2026.length > 0) {
+      return activeOp.sampleBundlesDec2026.map((b) => ({
+        name: b.name,
+        iqd: b.iqd,
+        sms: b.sms,
+      }));
+    }
+    if (activeOp.sampleUnlimitedBundles && activeOp.sampleUnlimitedBundles.length > 0) {
+      return activeOp.sampleUnlimitedBundles.map((b) => ({
+        name: b.name,
+        iqd: b.iqd,
+        sms: undefined as string | undefined,
+      }));
+    }
+    return [];
+  }, [activeOp]);
+
+  // Tool 52: Phrasebook, Glossary Terms & Taxi Cards (loaded dynamically from glossary-phrases.json)
   const [phraseQuery, setPhraseQuery] = useState('');
-  const [phraseCat, setPhraseCat] = useState<'all' | PhraseItem['cat']>('all');
+  const [termCat, setTermCat] = useState<string>('همه');
   const [bigCard, setBigCard] = useState<{ titleFa: string; arabic: string; sub?: string } | null>(
     null
   );
@@ -202,25 +229,70 @@ export const DailyIraqToolsPage: React.FC<DailyIraqToolsPageProps> = ({
     }
   }, [taxiCards]);
 
-  const activeOp = OPERATORS.find((o) => o.id === selectedOpId) ?? OPERATORS[0];
+  const glossaryTerms = useMemo(
+    () => dataset.glossaryPhrases?.terms ?? [],
+    [dataset.glossaryPhrases]
+  );
 
-  const cleanPin = toLatinDigits(rechargePin).replace(/\D/g, '');
-  const builtRechargeCode = useMemo(() => {
-    if (!cleanPin) return '';
-    if (selectedOpId === 'zain') return `*101*${cleanPin}#`;
-    if (selectedOpId === 'asiacell') return `*133*${cleanPin}#`;
-    return `*221*${cleanPin}#`;
-  }, [cleanPin, selectedOpId]);
+  const termCategories = useMemo(() => {
+    const unique = Array.from(new Set(glossaryTerms.map((t) => t.category).filter(Boolean)));
+    return ['همه', ...unique];
+  }, [glossaryTerms]);
+
+  const allPhrases = useMemo<PhraseItem[]>(() => {
+    const packPhrases: PhraseItem[] = (dataset.glossaryPhrases?.quickPhrases ?? []).map(
+      (p, idx) => ({
+        id: `pack-${idx}`,
+        situation: p.situation,
+        fa: p.fa,
+        ar: p.ar,
+      })
+    );
+    return [...packPhrases, ...SUPPLEMENTAL_PHRASES];
+  }, [dataset.glossaryPhrases]);
+
+  const filteredTerms = useMemo(() => {
+    const q = normalizeSearchText(phraseQuery);
+    return glossaryTerms.filter((t) => {
+      if (termCat !== 'همه' && t.category !== termCat) return false;
+      if (!q) return true;
+      const hay = normalizeSearchText(`${t.ar} ${t.fa} ${t.category}`);
+      return q.split(' ').filter(Boolean).every((tok) => hay.includes(tok));
+    });
+  }, [glossaryTerms, termCat, phraseQuery]);
 
   const filteredPhrases = useMemo(() => {
     const q = normalizeSearchText(phraseQuery);
-    return IRAQI_PHRASES.filter((p) => {
-      if (phraseCat !== 'all' && p.cat !== phraseCat) return false;
+    return allPhrases.filter((p) => {
       if (!q) return true;
-      const hay = normalizeSearchText(`${p.fa} ${p.ar} ${p.pronunciation}`);
-      return q.split(' ').filter(Boolean).every((t) => hay.includes(t));
+      const hay = normalizeSearchText(`${p.fa} ${p.ar} ${p.situation} ${p.pronunciation ?? ''}`);
+      return q.split(' ').filter(Boolean).every((tok) => hay.includes(tok));
     });
-  }, [phraseCat, phraseQuery]);
+  }, [allPhrases, phraseQuery]);
+
+  // Tool 56: Arabic & Bilingual Templates (loaded dynamically from templates.json)
+  const templates = useMemo(() => dataset.templates?.templates ?? [], [dataset.templates]);
+  const [selectedTemplateId, setSelectedTemplateId] = useState<string>('');
+  const [fieldValues, setFieldValues] = useState<Record<string, string>>({});
+
+  const activeTemplate = useMemo(() => {
+    if (templates.length === 0) return null;
+    return templates.find((t) => t.id === selectedTemplateId) ?? templates[0];
+  }, [templates, selectedTemplateId]);
+
+  const placeholders = useMemo(
+    () => (activeTemplate ? extractPlaceholders(activeTemplate.body) : []),
+    [activeTemplate]
+  );
+
+  const filledTemplateText = useMemo(() => {
+    if (!activeTemplate) return '';
+    return activeTemplate.body.replace(/\[([^\]]+)\]/g, (full, rawKey: string) => {
+      const key = rawKey.trim();
+      const val = fieldValues[key]?.trim();
+      return val ? val : full;
+    });
+  }, [activeTemplate, fieldValues]);
 
   const handleCopy = async (text: string, label: string) => {
     try {
@@ -250,24 +322,31 @@ export const DailyIraqToolsPage: React.FC<DailyIraqToolsPageProps> = ({
     showToast('کارت نشانی تاکسی روی دستگاه شما ذخیره شد.');
   };
 
-  const tabs: { id: 49 | 52; label: string }[] = [
-    { id: 49, label: '۴۹. کدهای USSD و شماره‌های ضروری عراق' },
-    { id: 52, label: '۵۲. جملات عراقی و کارت نشانی تاکسی' },
+  const tabs: { id: 49 | 52 | 56; label: string }[] = [
+    { id: 49, label: '۴۹. کدهای USSD، بسته‌ها و شماره‌های ضروری' },
+    { id: 52, label: '۵۲. واژه‌نامه اداری، مکالمه عراقی و کارت تاکسی' },
+    { id: 56, label: '۵۶. الگوهای آماده نامه و عریضه عربی' },
   ];
+
+  const pageTitle =
+    toolId === 49
+      ? 'کدهای USSD اپراتورهای عراق، بسته‌های اینترنت و شماره‌های اضطراری'
+      : toolId === 52
+      ? 'واژه‌نامه اداری و مکالمه عراقی + کارت نشانی تاکسی'
+      : 'الگوهای آماده نامه، عریضه عربی و اطلاعیه دوزبانه';
+
+  const pageSubtitle =
+    toolId === 49
+      ? 'کدهای رسمی زین، آسیاسل و کورک، تعرفه بسته‌های اینترنت با معادل تومانی روز از rates.json و شماره‌های اضطراری عراق فدرال و اقلیم.'
+      : toolId === 52
+      ? 'اصطلاحات پرکاربرد اداری و ملکی عراق (کارت سکن، مختار، طابو، مشتمل)، جملات کاربردی با نمایش تمام‌صفحه برای راننده و ذخیره نشانی شخصی.'
+      : 'قالب‌های آماده تأییدیه سکونت از مختار محله، اطلاعیه تلگرامی درس و درخواست اداری اقامت/مدرسه با تکمیل خودکار فیلدها.';
 
   return (
     <div className="space-y-5">
       <PageHeader
-        title={
-          toolId === 49
-            ? 'کدهای USSD اپراتورهای عراق و شماره‌های اضطراری'
-            : 'واژه‌نامه روزمره عراقی و کارت نشانی تاکسی'
-        }
-        subtitle={
-          toolId === 49
-            ? 'دسترسی یک‌کلیکی به کدهای زین، آسیاسل و کورک، ساخت کد شارژ و شماره‌های فوری پلیس و اورژانس عراق.'
-            : 'جملات کاربردی به لهجه عراقی با تلفظ فارسی، نمایش بزرگ تمام‌صفحه برای راننده و فروشنده + ذخیره نشانی منزل شما.'
-        }
+        title={pageTitle}
+        subtitle={pageSubtitle}
         isBookmarked={isBookmarked}
         onToggleBookmark={onToggleBookmark}
         onBack={onBack}
@@ -280,17 +359,16 @@ export const DailyIraqToolsPage: React.FC<DailyIraqToolsPageProps> = ({
             key={tab.id}
             type="button"
             onClick={() => onNavigate(`#/tool/${tab.id}`)}
-            className={`jk-chip !min-h-[42px] !px-4 ${toolId === tab.id ? 'jk-chip-on' : ''}`}
+            className={`jk-chip !min-h-[42px] !px-4 shrink-0 ${toolId === tab.id ? 'jk-chip-on' : ''}`}
           >
             {tab.label}
           </button>
         ))}
       </div>
 
-      {/* TOOL 49: IRAQ OPERATORS USSD & EMERGENCY */}
+      {/* TOOL 49: IRAQ OPERATORS USSD, BUNDLES & EMERGENCY */}
       {toolId === 49 && (
         <div className="space-y-5">
-          {/* Operator Selector */}
           <div className="jk-card p-4 sm:p-5 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
@@ -299,18 +377,18 @@ export const DailyIraqToolsPage: React.FC<DailyIraqToolsPageProps> = ({
                   <span>انتخاب اپراتور سیم‌کارت عراقی</span>
                 </h2>
                 <p className="text-xs text-[var(--ink-3)] mt-0.5">
-                  با لمس هر کد روی گوشی، مستقیماً در شماره‌گیر باز می‌شود یا می‌توانید کپی کنید.
+                  با لمس هر کد روی گوشی مستقیماً در شماره‌گیر باز می‌شود؛ تعرفه‌ها از بسته داده عراقیار خوانده می‌شوند.
                 </p>
               </div>
               <div className="flex flex-wrap gap-2">
-                {OPERATORS.map((op) => (
+                {operators.map((op) => (
                   <button
                     key={op.id}
                     type="button"
                     onClick={() => setSelectedOpId(op.id)}
-                    className={`jk-chip ${selectedOpId === op.id ? 'jk-chip-on' : ''}`}
+                    className={`jk-chip ${activeOp.id === op.id ? 'jk-chip-on' : ''}`}
                   >
-                    {op.nameFa}
+                    {op.name}
                   </button>
                 ))}
               </div>
@@ -319,7 +397,7 @@ export const DailyIraqToolsPage: React.FC<DailyIraqToolsPageProps> = ({
             {/* Interactive Recharge Code Builder */}
             <div className="rounded-xl border border-[var(--edge)] bg-[var(--paper-2)] p-4 space-y-3">
               <div className="text-xs font-black text-[var(--ink)]">
-                شارژ سریع کارت {activeOp.nameFa} (بدون نیاز به تایپ ستاره و مربع)
+                شارژ سریع کارت {activeOp.name} (تبدیل خودکار رمز به کد USSD)
               </div>
               <div className="flex flex-col sm:flex-row gap-2.5">
                 <input
@@ -328,7 +406,7 @@ export const DailyIraqToolsPage: React.FC<DailyIraqToolsPageProps> = ({
                   dir="ltr"
                   value={rechargePin}
                   onChange={(e) => setRechargePin(e.target.value)}
-                  placeholder="شماره رمز کارت شارژ را وارد یا جای‌گذاری کنید..."
+                  placeholder="شماره رمز کارت شارژ (Voucher ID) را وارد کنید..."
                   className="jk-field flex-1 min-h-[44px] px-3.5 text-sm font-mono tabular-nums"
                 />
                 {builtRechargeCode && (
@@ -353,72 +431,194 @@ export const DailyIraqToolsPage: React.FC<DailyIraqToolsPageProps> = ({
               </div>
             </div>
 
-            {/* Codes Grid */}
+            {/* Official USSD Codes Grid */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-              {activeOp.codes.map((item, idx) => (
-                <div
-                  key={`${activeOp.id}-${idx}`}
-                  className="jk-card-pearl p-3.5 flex items-center justify-between gap-3"
-                >
-                  <div className="min-w-0">
-                    <div className="text-sm font-black text-[var(--ink)]">{item.title}</div>
-                    <div className="text-xs text-[var(--ink-3)] mt-0.5">{item.note}</div>
+              {activeOp.ussdCodes.map((item, idx) => {
+                const dialCode = extractDialableUssd(item.code);
+                return (
+                  <div
+                    key={`${activeOp.id}-${idx}`}
+                    className="jk-card-pearl p-3.5 flex items-center justify-between gap-3"
+                  >
+                    <div className="min-w-0">
+                      <div className="text-sm font-black text-[var(--ink)]">{item.action}</div>
+                      {item.source?.title && (
+                        <div className="text-[11px] text-[var(--ink-3)] mt-0.5">
+                          مرجع: {item.source.title}
+                        </div>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      {dialCode ? (
+                        <a
+                          href={`tel:${encodeURIComponent(dialCode)}`}
+                          className="jk-btn jk-btn-primary !min-h-[36px] !px-3 ltr-inline font-mono text-xs"
+                        >
+                          {dialCode}
+                        </a>
+                      ) : (
+                        <span className="text-xs font-mono font-bold px-2">{item.code}</span>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => handleCopy(dialCode || item.code, item.action)}
+                        aria-label={`کپی ${item.code}`}
+                        className="jk-btn !min-h-[36px] !px-2.5"
+                      >
+                        <Copy className="size-3.5" />
+                      </button>
+                    </div>
                   </div>
-                  <div className="flex items-center gap-1.5 shrink-0">
-                    <a
-                      href={`tel:${encodeURIComponent(item.code.replace('PIN', ''))}`}
-                      className="jk-btn jk-btn-primary !min-h-[36px] !px-3 ltr-inline font-mono text-xs"
-                    >
-                      {item.code}
-                    </a>
-                    <button
-                      type="button"
-                      onClick={() => handleCopy(item.code, item.title)}
-                      aria-label={`کپی ${item.code}`}
-                      className="jk-btn !min-h-[36px] !px-2.5"
-                    >
-                      <Copy className="size-3.5" />
-                    </button>
-                  </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
+
+            {activeOp.smsShortcode && (
+              <div className="rounded-xl border border-[var(--edge)] bg-[var(--paper-2)] px-3.5 py-2.5 text-xs text-[var(--ink-2)]">
+                <strong className="text-[var(--ink)]">سرشماره پیامکی فعال‌سازی: </strong>
+                {activeOp.smsShortcode}
+              </div>
+            )}
+
+            {/* Internet Bundles with Live Toman Conversion from rates.json */}
+            {activeBundles.length > 0 && (
+              <div className="space-y-3 pt-2 border-t border-[var(--line-soft)]">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="text-sm font-black flex items-center gap-2">
+                    <Wifi className="size-4 text-[var(--accent)]" aria-hidden="true" />
+                    <span>نمونه بسته‌های اینترنت {activeOp.name} (معادل تومانی روز)</span>
+                  </h3>
+                  {activeOp.source?.url && isSafeHttpUrl(activeOp.source.url) && (
+                    <a
+                      href={activeOp.source.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 text-xs font-bold text-[var(--accent)] hover:underline"
+                    >
+                      <span>مرجع تعرفه</span>
+                      <ExternalLink className="size-3.5" aria-hidden="true" />
+                    </a>
+                  )}
+                </div>
+
+                {activeOp.priceChangeNote && (
+                  <p className="text-xs text-[var(--ink-2)]">{activeOp.priceChangeNote}</p>
+                )}
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                  {activeBundles.map((bundle, idx) => {
+                    const toman = effectiveIqdToman ? bundle.iqd * effectiveIqdToman : null;
+                    return (
+                      <div
+                        key={idx}
+                        className="rounded-xl border border-[var(--edge)] bg-[var(--paper-2)] p-3 flex flex-col justify-between gap-2 tabular-nums"
+                      >
+                        <div className="text-xs font-black text-[var(--ink)] leading-snug">
+                          {bundle.name}
+                        </div>
+                        <div className="flex items-end justify-between gap-2 pt-1 border-t border-[var(--line-soft)]">
+                          <div>
+                            <div className="text-sm font-black text-[var(--ink)]">
+                              {formatFaNumber(bundle.iqd)} دینار
+                            </div>
+                            {toman !== null && (
+                              <div className="text-[11px] font-bold text-[var(--accent)]">
+                                ≈ {formatFaNumber(toman, 0)} تومان
+                              </div>
+                            )}
+                          </div>
+                          {bundle.sms && (
+                            <button
+                              type="button"
+                              onClick={() => handleCopy(bundle.sms!, `کد پیامکی ${bundle.sms}`)}
+                              className="jk-chip !min-h-[28px] !px-2.5 !text-[11px] font-mono"
+                            >
+                              SMS: {bundle.sms}
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
           </div>
 
-          {/* Emergency & Essential Iraq Short Numbers */}
-          <div className="jk-card p-4 sm:p-5 space-y-3">
+          {/* Emergency Contacts (Federal Iraq + Kurdistan Region) */}
+          <div className="jk-card p-4 sm:p-5 space-y-4">
             <div className="flex items-center gap-2">
               <ShieldAlert className="size-5 text-[var(--danger)]" aria-hidden="true" />
               <h2 className="text-base font-black">شماره‌های ضروری و اضطراری در عراق</h2>
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-              {EMERGENCY_NUMBERS.map((em) => (
-                <div
-                  key={em.number}
-                  className="rounded-xl border border-[var(--edge)] bg-[var(--paper-2)] p-3.5 flex items-center justify-between gap-2"
-                >
-                  <div className="min-w-0">
-                    <div className="text-xs font-black text-[var(--ink)]">{em.label}</div>
-                    <div className="text-[11px] text-[var(--ink-3)] mt-0.5">{em.note}</div>
-                  </div>
-                  <a
-                    href={`tel:${em.number}`}
-                    className="jk-btn jk-btn-gold !min-h-[38px] !px-3.5 ltr-inline font-mono font-black shrink-0"
+
+            <div className="space-y-3">
+              <div className="text-xs font-black text-[var(--ink-2)]">
+                عراق فدرال (نجف، کربلا، بغداد، کاظمین، سامرا، بصره)
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                {(dataset.emergencyContacts?.federalIraq ?? []).map((em, idx) => (
+                  <div
+                    key={`fed-${idx}`}
+                    className="rounded-xl border border-[var(--edge)] bg-[var(--paper-2)] p-3.5 flex items-center justify-between gap-2"
                   >
-                    <Phone className="size-3.5" aria-hidden="true" />
-                    <span>{em.number}</span>
-                  </a>
-                </div>
-              ))}
+                    <div className="min-w-0">
+                      <div className="text-xs font-black text-[var(--ink)]">{em.title}</div>
+                      {em.source?.title && (
+                        <div className="text-[10.5px] text-[var(--ink-3)] mt-0.5">
+                          مرجع: {em.source.title}
+                        </div>
+                      )}
+                    </div>
+                    <a
+                      href={`tel:${em.number}`}
+                      className="jk-btn jk-btn-gold !min-h-[38px] !px-3.5 ltr-inline font-mono font-black shrink-0"
+                    >
+                      <Phone className="size-3.5" aria-hidden="true" />
+                      <span>{em.number}</span>
+                    </a>
+                  </div>
+                ))}
+              </div>
             </div>
+
+            {dataset.emergencyContacts?.kurdistanRegion &&
+              dataset.emergencyContacts.kurdistanRegion.length > 0 && (
+                <div className="space-y-2.5 pt-3 border-t border-[var(--line-soft)]">
+                  <div className="text-xs font-black text-[var(--ink-2)]">اقلیم کردستان عراق</div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+                    {dataset.emergencyContacts.kurdistanRegion.map((em, idx) => (
+                      <div
+                        key={`krd-${idx}`}
+                        className="rounded-xl border border-[var(--edge)] bg-[var(--paper-2)] p-3 flex items-center justify-between gap-2"
+                      >
+                        <div className="text-xs font-bold text-[var(--ink)]">{em.title}</div>
+                        <a
+                          href={`tel:${em.number}`}
+                          className="jk-btn !min-h-[34px] !px-3 ltr-inline font-mono font-black text-xs shrink-0"
+                        >
+                          {em.number}
+                        </a>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+            {dataset.emergencyContacts?.iranianAidNote && (
+              <div className="rounded-xl border border-[var(--edge)] bg-[var(--cat-tint)] p-3 text-xs leading-relaxed text-[var(--ink-2)]">
+                <strong className="text-[var(--ink)]">امداد ایرانیان: </strong>
+                {dataset.emergencyContacts.iranianAidNote}
+              </div>
+            )}
           </div>
         </div>
       )}
 
-      {/* TOOL 52: IRAQI PHRASEBOOK + PERSONAL TAXI ADDRESS CARD */}
+      {/* TOOL 52: TAXI CARDS, GLOSSARY TERMS & IRAQI PHRASEBOOK */}
       {toolId === 52 && (
         <div className="space-y-6">
-          {/* Section A: Personal Taxi Address Cards (Saved Locally) */}
+          {/* Section A: Personal Taxi Address Cards */}
           <section className="jk-card p-4 sm:p-5 space-y-4">
             <div>
               <h2 className="text-base font-black">کارت نشانی تاکسی شخصی (ذخیره روی گوشی شما)</h2>
@@ -542,36 +742,86 @@ export const DailyIraqToolsPage: React.FC<DailyIraqToolsPageProps> = ({
             </form>
           </section>
 
-          {/* Section B: Iraqi Everyday Phrasebook */}
-          <section className="jk-card p-4 sm:p-5 space-y-4">
+          {/* Search box shared for Glossary + Quick Phrases */}
+          <div className="jk-card p-4 sm:p-5 space-y-5">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="flex items-center gap-2">
-                <MessageSquare className="size-4 text-[var(--accent)]" aria-hidden="true" />
-                <h2 className="text-base font-black">جملات روزمره لهجه عراقی و اداری</h2>
+                <BookOpen className="size-4 text-[var(--accent)]" aria-hidden="true" />
+                <h2 className="text-base font-black">واژه‌نامه اداری و ملکی عراق</h2>
               </div>
-              <div className="relative w-full sm:w-72">
+              <div className="relative w-full sm:w-80">
                 <Search className="size-4 text-[var(--ink-3)] absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
                   type="text"
                   value={phraseQuery}
                   onChange={(e) => setPhraseQuery(e.target.value)}
-                  placeholder="جست‌وجو: کرایه، مولده، داروخانه، اقامت..."
+                  placeholder="جست‌وجو: بطاقة السكن، مختار، طابو، مشتمل، کرایه..."
                   className="jk-field w-full min-h-[40px] pr-9 pl-3 text-xs sm:text-sm"
                 />
               </div>
             </div>
 
+            {dataset.glossaryPhrases?.note && (
+              <p className="text-xs text-[var(--ink-3)]">{dataset.glossaryPhrases.note}</p>
+            )}
+
             <div className="flex flex-wrap gap-1.5">
-              {PHRASE_CATS.map((cat) => (
+              {termCategories.map((cat) => (
                 <button
-                  key={cat.id}
+                  key={cat}
                   type="button"
-                  onClick={() => setPhraseCat(cat.id)}
-                  className={`jk-chip !min-h-[34px] !text-xs ${phraseCat === cat.id ? 'jk-chip-on' : ''}`}
+                  onClick={() => setTermCat(cat)}
+                  className={`jk-chip !min-h-[34px] !text-xs ${termCat === cat ? 'jk-chip-on' : ''}`}
                 >
-                  {cat.label}
+                  {cat}
                 </button>
               ))}
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+              {filteredTerms.map((term, idx) => (
+                <div
+                  key={`${term.ar}-${idx}`}
+                  className="rounded-xl border border-[var(--edge)] bg-[var(--paper-2)] p-3.5 flex flex-col justify-between gap-2.5"
+                >
+                  <div className="space-y-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <span lang="ar" className="text-base font-black text-[var(--ink)]">
+                        {term.ar}
+                      </span>
+                      <span className="text-[10.5px] font-bold px-2 py-0.5 rounded bg-[var(--surface)] border border-[var(--edge)] text-[var(--ink-2)] shrink-0">
+                        {term.category}
+                      </span>
+                    </div>
+                    <p className="text-xs leading-relaxed text-[var(--ink-2)]">{term.fa}</p>
+                  </div>
+                  <div className="flex items-center gap-2 pt-2 border-t border-[var(--line-soft)]">
+                    <button
+                      type="button"
+                      onClick={() => setBigCard({ titleFa: term.fa, arabic: term.ar, sub: term.category })}
+                      className="jk-btn jk-btn-primary !min-h-[32px] !text-xs flex-1"
+                    >
+                      <Maximize2 className="size-3.5" aria-hidden="true" />
+                      <span>نمایش بزرگ</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleCopy(term.ar, 'اصطلاح عربی')}
+                      className="jk-btn !min-h-[32px] !px-2.5 !text-xs"
+                    >
+                      <Copy className="size-3.5" aria-hidden="true" />
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Section C: Iraqi Everyday Quick Phrases */}
+          <section className="jk-card p-4 sm:p-5 space-y-4">
+            <div className="flex items-center gap-2">
+              <MessageSquare className="size-4 text-[var(--accent)]" aria-hidden="true" />
+              <h2 className="text-base font-black">جملات سریع روزمره به لهجه عراقی</h2>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -581,19 +831,30 @@ export const DailyIraqToolsPage: React.FC<DailyIraqToolsPageProps> = ({
                   className="rounded-xl border border-[var(--edge)] bg-[var(--paper-2)] p-4 flex flex-col justify-between gap-3"
                 >
                   <div className="space-y-1.5">
-                    <div className="text-xs font-bold text-[var(--ink-3)]">{p.fa}</div>
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="text-xs font-bold text-[var(--ink-3)]">{p.fa}</div>
+                      <span className="text-[10.5px] font-bold px-2 py-0.5 rounded bg-[var(--surface)] border border-[var(--edge)] text-[var(--ink-2)] shrink-0">
+                        {p.situation}
+                      </span>
+                    </div>
                     <div lang="ar" className="text-[16px] font-black text-[var(--ink)] leading-snug">
                       {p.ar}
                     </div>
-                    <div className="text-xs font-semibold text-[var(--accent)]">
-                      تلفظ: {p.pronunciation}
-                    </div>
+                    {p.pronunciation && (
+                      <div className="text-xs font-semibold text-[var(--accent)]">
+                        تلفظ: {p.pronunciation}
+                      </div>
+                    )}
                   </div>
                   <div className="flex items-center gap-2 pt-2 border-t border-[var(--line-soft)]">
                     <button
                       type="button"
                       onClick={() =>
-                        setBigCard({ titleFa: p.fa, arabic: p.ar, sub: `تلفظ: ${p.pronunciation}` })
+                        setBigCard({
+                          titleFa: p.fa,
+                          arabic: p.ar,
+                          sub: p.pronunciation ? `تلفظ: ${p.pronunciation}` : p.situation,
+                        })
                       }
                       className="jk-btn jk-btn-primary !min-h-[34px] !text-xs flex-1"
                     >
@@ -616,7 +877,125 @@ export const DailyIraqToolsPage: React.FC<DailyIraqToolsPageProps> = ({
         </div>
       )}
 
-      {/* Fullscreen High-Contrast Arabic Display Modal (for Iraqi driver / shopkeeper) */}
+      {/* TOOL 56: READY-TO-USE ARABIC & BILINGUAL TEMPLATES */}
+      {toolId === 56 && (
+        <div className="space-y-5">
+          {templates.length === 0 ? (
+            <div className="jk-card p-6 text-sm text-[var(--ink-2)]">
+              در حال بارگذاری الگوهای آماده از فایل data/templates.json...
+            </div>
+          ) : (
+            <>
+              <div className="flex flex-wrap gap-2">
+                {templates.map((tpl) => (
+                  <button
+                    key={tpl.id}
+                    type="button"
+                    onClick={() => setSelectedTemplateId(tpl.id)}
+                    className={`jk-chip !min-h-[40px] ${activeTemplate?.id === tpl.id ? 'jk-chip-on' : ''}`}
+                  >
+                    <FileText className="size-3.5" aria-hidden="true" />
+                    <span>{tpl.title}</span>
+                  </button>
+                ))}
+              </div>
+
+              {activeTemplate && (
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+                  {/* Fill-in-the-blank Inputs */}
+                  <div className="lg:col-span-5 jk-card p-4 sm:p-5 space-y-4">
+                    <div className="flex items-center justify-between gap-2">
+                      <h2 className="text-sm sm:text-base font-black">تکمیل مشخصات قالب</h2>
+                      <button
+                        type="button"
+                        onClick={() => setFieldValues({})}
+                        className="jk-btn !min-h-[34px] !px-2.5 !text-xs"
+                      >
+                        <RotateCcw className="size-3.5" aria-hidden="true" />
+                        <span>پاک‌کردن</span>
+                      </button>
+                    </div>
+
+                    <div className="space-y-3">
+                      {placeholders.map((key) => (
+                        <div key={key}>
+                          <label
+                            htmlFor={`tpl-${key}`}
+                            className="block text-xs font-bold text-[var(--ink-2)] mb-1"
+                          >
+                            {key}
+                          </label>
+                          <input
+                            id={`tpl-${key}`}
+                            type="text"
+                            value={fieldValues[key] ?? ''}
+                            onChange={(e) =>
+                              setFieldValues((prev) => ({ ...prev, [key]: e.target.value }))
+                            }
+                            placeholder={`مقدار «${key}» را وارد کنید...`}
+                            className="jk-field w-full min-h-[40px] px-3 text-sm"
+                          />
+                        </div>
+                      ))}
+                    </div>
+
+                    {dataset.templates?.note && (
+                      <p className="text-[11px] text-[var(--ink-3)] leading-relaxed pt-2 border-t border-[var(--line-soft)]">
+                        {dataset.templates.note}
+                      </p>
+                    )}
+                  </div>
+
+                  {/* Live Preview & Actions */}
+                  <div className="lg:col-span-7 jk-card p-4 sm:p-5 space-y-4 flex flex-col justify-between">
+                    <div className="space-y-3">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <h3 className="text-sm sm:text-base font-black text-[var(--ink)]">
+                          {activeTemplate.title}
+                        </h3>
+                        <span className="text-[11px] text-[var(--ink-3)]">پیش‌نمایش زنده</span>
+                      </div>
+
+                      <div
+                        dir="rtl"
+                        className="rounded-xl border border-[var(--edge-strong)] bg-[var(--paper-2)] p-4 sm:p-5 whitespace-pre-wrap text-sm sm:text-[15px] leading-8 font-medium text-[var(--ink)] select-text"
+                      >
+                        {filledTemplateText}
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2.5 pt-2 border-t border-[var(--line-soft)]">
+                      <button
+                        type="button"
+                        onClick={() => handleCopy(filledTemplateText, activeTemplate.title)}
+                        className="jk-btn jk-btn-primary !min-h-[42px]"
+                      >
+                        <Copy className="size-4" aria-hidden="true" />
+                        <span>کپی متن نهایی</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setBigCard({
+                            titleFa: activeTemplate.title,
+                            arabic: filledTemplateText,
+                          })
+                        }
+                        className="jk-btn jk-btn-gold !min-h-[42px]"
+                      >
+                        <Maximize2 className="size-4" aria-hidden="true" />
+                        <span>نمایش بزرگ</span>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </>
+          )}
+        </div>
+      )}
+
+      {/* Fullscreen High-Contrast Arabic Display Modal */}
       {bigCard && (
         <div
           role="dialog"
@@ -626,7 +1005,7 @@ export const DailyIraqToolsPage: React.FC<DailyIraqToolsPageProps> = ({
           onClick={() => setBigCard(null)}
         >
           <div
-            className="jk-card-ink w-full max-w-2xl p-6 sm:p-10 text-center space-y-6 anim-pop"
+            className="jk-card-ink w-full max-w-2xl max-h-[88vh] overflow-y-auto p-6 sm:p-10 text-center space-y-6 anim-pop"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between text-xs text-[#c6d8d2]">
@@ -643,7 +1022,11 @@ export const DailyIraqToolsPage: React.FC<DailyIraqToolsPageProps> = ({
             <div className="jk-rule-expand" aria-hidden="true" />
             <p
               lang="ar"
-              className="text-[28px] sm:text-[40px] font-black leading-[1.45] text-[#fff8e1] select-text"
+              className={`font-black leading-[1.6] text-[#fff8e1] select-text whitespace-pre-wrap ${
+                bigCard.arabic.length > 140
+                  ? 'text-base sm:text-xl text-right'
+                  : 'text-[26px] sm:text-[38px]'
+              }`}
             >
               {bigCard.arabic}
             </p>
@@ -657,7 +1040,7 @@ export const DailyIraqToolsPage: React.FC<DailyIraqToolsPageProps> = ({
                 className="jk-btn jk-btn-gold"
               >
                 <Copy className="size-4" aria-hidden="true" />
-                <span>کپی متن عربی</span>
+                <span>کپی متن</span>
               </button>
               <button
                 type="button"

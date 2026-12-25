@@ -1,34 +1,45 @@
 import React, { useMemo, useState } from 'react';
-import { Compass, Scale } from 'lucide-react';
+import { BookMarked, Compass, ExternalLink, MapPin, Scale } from 'lucide-react';
 import { PageHeader } from '../../components/PageHeader';
 import { convertFiqhWeight, type FiqhWeightUnit } from '../../lib/iraqExtras';
-import { formatFaNumber, parseLocalizedNumber } from '../../lib/text';
+import { formatFaNumber, isSafeHttpUrl, parseLocalizedNumber } from '../../lib/text';
+import type { LoadedDataset } from '../../types/data';
 
 interface ShariaToolsPageProps {
+  dataset: LoadedDataset;
   isBookmarked: boolean;
   onToggleBookmark: () => void;
   onBack: () => void;
 }
 
 const WEIGHT_UNITS: { id: FiqhWeightUnit; label: string; note: string }[] = [
-  { id: 'sharia_mithqal', label: 'مثقال شرعی (۱۸ نخود)', note: '≈ ۳٫۴۵۶ گرم · مبنای مهر، نصاب زکات و دیه' },
+  { id: 'sharia_mithqal', label: 'مثقال شرعی (۱۸ نخود)', note: '≈ ۳٫۴۵۶ تا ۳٫۵۰ گرم · مبنای مهر، نصاب زکات و دیه' },
   { id: 'sayrafi_mithqal', label: 'مثقال صیرفی (۲۴ نخود)', note: '≈ ۴٫۶۰۸ گرم · مثقال متعارف بازار طلا' },
   { id: 'gram', label: 'گرم (g)', note: 'واحد وزنی استاندارد' },
   { id: 'mudd', label: 'مُدّ شرعی', note: '≈ ۷۵۰ گرم (کفاره روزه)' },
   { id: 'saa', label: 'صاع شرعی (۴ مُدّ)', note: '≈ ۳ کیلوگرم (زکات فطره)' },
 ];
 
-const IRAQ_ROUTES = [
-  { from: 'نجف اشرف', to: 'کربلای معلی', km: 78, shariaNote: 'بیش از ۸ فرسخ (≈۴۴ کم) · در صورت احراز شرایط، مسافت شرعی محقق است' },
-  { from: 'نجف اشرف', to: 'مسجد کوفه و سهله', km: 10, shariaNote: 'کمتر از حد مسافت شرعی (داخل حومه پیوسته شهری)' },
-  { from: 'نجف اشرف', to: 'بغداد / کاظمین', km: 165, shariaNote: 'بیش از مسافت شرعی' },
-  { from: 'کربلای معلی', to: 'کاظمین', km: 112, shariaNote: 'بیش از مسافت شرعی' },
-  { from: 'بغداد / کاظمین', to: 'سامرا', km: 122, shariaNote: 'بیش از مسافت شرعی' },
-  { from: 'نجف اشرف', to: 'مرز مهران (زرباطیه)', km: 285, shariaNote: 'بیش از مسافت شرعی' },
-  { from: 'نجف اشرف', to: 'مرز شلمچه (بصره)', km: 440, shariaNote: 'بیش از مسافت شرعی' },
+const CITY_DISTANCE_LABELS: Record<string, string> = {
+  najaf: 'نجف اشرف',
+  karbala: 'کربلای معلی',
+  kut: 'کوت',
+  diwaniyah: 'دیوانیه',
+  basra: 'بصره',
+  khorramshahr: 'خرمشهر',
+  baghdad: 'بغداد',
+  kadhimiya: 'کاظمین',
+};
+
+const EXTRA_SHRINE_ROUTES = [
+  { from: 'نجف اشرف', to: 'مسجد کوفه و سهله', distanceKm: 10, note: 'کمتر از حد مسافت شرعی (داخل حومه پیوسته شهری)' },
+  { from: 'نجف اشرف', to: 'بغداد / کاظمین', distanceKm: 165, note: 'بیش از حد مسافت شرعی (۸ فرسخ ≈ ۴۴ کم)' },
+  { from: 'کربلای معلی', to: 'کاظمین', distanceKm: 112, note: 'بیش از حد مسافت شرعی' },
+  { from: 'بغداد / کاظمین', to: 'سامرا', distanceKm: 122, note: 'بیش از حد مسافت شرعی' },
 ];
 
 export const ShariaToolsPage: React.FC<ShariaToolsPageProps> = ({
+  dataset,
   isBookmarked,
   onToggleBookmark,
   onBack,
@@ -46,17 +57,37 @@ export const ShariaToolsPage: React.FC<ShariaToolsPageProps> = ({
   const parsedFarsakh = parseLocalizedNumber(farsakhInput);
   const kmFromFarsakh = parsedFarsakh !== null && parsedFarsakh >= 0 ? parsedFarsakh * 5.5 : null;
 
+  const fiqhUnits = dataset.fiqhUnits?.units ?? [];
+  const borders = dataset.bordersRoutes?.borders ?? [];
+  const internalRoutes = useMemo(() => {
+    const fromPack = (dataset.bordersRoutes?.internalRoutes ?? []).map((r) => ({
+      from: r.from,
+      to: r.to,
+      distanceKm: r.distanceKm,
+      approxDriveMin: r.approxDriveMin,
+      note:
+        r.note ||
+        (r.distanceKm >= 44
+          ? 'بیش از ۸ فرسخ (≈۴۴ کم) · در صورت احراز شرایط، مسافت شرعی محقق است'
+          : 'فاصله تقریبی جاده‌ای'),
+    }));
+    return [
+      ...fromPack,
+      ...EXTRA_SHRINE_ROUTES.map((r) => ({ ...r, approxDriveMin: undefined as number | undefined })),
+    ];
+  }, [dataset.bordersRoutes]);
+
   return (
     <div className="space-y-6">
       <PageHeader
-        title="مبدل مقادیر و اوزان فقهی + مسافت شرعی مسیرهای عراق"
-        subtitle="ابزار کمکی برای تبدیل تقریبی مثقال شرعی و صیرفی، مُدّ و صاع، فرسخ و بررسی فاصله میان شهرهای زیارتی عراق (همواره مطابق فتوای مرجع تقلید خود عمل فرمایید)."
+        title="مبدل مقادیر و اوزان فقهی + مرزها و مسافت شرعی عراق"
+        subtitle="محاسبه اوزان فقهی با جدول مستند مراجع (data/fiqh-units.json) و فواصل مرزهای مهران، شلمچه، چذابه، خسروی و مسیرهای زیارتی عراق (data/borders-routes.json)."
         isBookmarked={isBookmarked}
         onToggleBookmark={onToggleBookmark}
         onBack={onBack}
       />
 
-      {/* Section 1: Fiqh Weights & Measures */}
+      {/* Section 1: Interactive Fiqh Weights & Measures */}
       <section className="jk-card p-4 sm:p-5 space-y-4">
         <div className="flex items-center gap-2">
           <Scale className="size-4 text-[var(--accent)]" aria-hidden="true" />
@@ -118,7 +149,7 @@ export const ShariaToolsPage: React.FC<ShariaToolsPageProps> = ({
           </div>
         )}
 
-        {/* Quick Reference for Kurr & Farsakh */}
+        {/* Quick Reference for Farsakh & Kurr */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-2">
           <div className="rounded-xl border border-[var(--edge)] bg-[var(--paper-2)] p-4 space-y-2">
             <div className="text-xs font-black text-[var(--ink)]">تبدیل فرسخ شرعی به کیلومتر</div>
@@ -138,27 +169,136 @@ export const ShariaToolsPage: React.FC<ShariaToolsPageProps> = ({
               </span>
             </div>
             <p className="text-[11px] text-[var(--ink-3)]">
-              مبنای مشهور هر فرسخ حدود ۵٫۵ کیلومتر و حد مسافت شرعی (۸ فرسخ رفت یا مجموع رفت‌وبرگشت) حدود ۴۴ کیلومتر از آخر شهر است.
+              مبنای مشهور هر فرسخ حدود ۵٫۵ تا ۵٫۶۲۵ کیلومتر و حد مسافت شرعی (۸ فرسخ) حدود ۴۴ تا ۴۵ کیلومتر از آخر شهر است.
             </p>
           </div>
 
           <div className="rounded-xl border border-[var(--edge)] bg-[var(--paper-2)] p-4 space-y-1.5">
             <div className="text-xs font-black text-[var(--ink)]">مقدار آب کُرّ (تقریبی)</div>
             <div className="text-base font-black text-[var(--ink)] tabular-nums">
-              ≈ ۳۸۴ لیتر (۳۶ وجب مکعب)
+              ≈ ۳۷۷ تا ۳۸۴ کیلوگرم / لیتر
             </div>
             <p className="text-[11px] text-[var(--ink-3)] leading-relaxed">
-              برخی فقها مقدار کُرّ را ۳۸۴ لیتر و برخی حدود ۳۷۷ تا ۳۸۴ لیتر (تقریباً مکعبی به طول، عرض و عمق ۷۲٫۵ سانتی‌متر) بیان کرده‌اند.
+              مطابق جدول آیت‌الله سیستانی حدود ۳۷۷ کیلوگرم و در برخی منابع حدود ۳۸۴ لیتر (۳۶ وجب مکعب) بیان شده است.
             </p>
           </div>
         </div>
       </section>
 
-      {/* Section 2: Iraq Travel Distances Matrix */}
+      {/* Section 2: Verified Fiqh Units Table from data/fiqh-units.json */}
+      {fiqhUnits.length > 0 && (
+        <section className="jk-card p-4 sm:p-5 space-y-3">
+          <div className="flex items-center gap-2">
+            <BookMarked className="size-4 text-[var(--accent)]" aria-hidden="true" />
+            <h2 className="text-base font-black">جدول مستند اوزان و مقادیر شرعی (به تفکیک مرجع)</h2>
+          </div>
+
+          <div className="overflow-x-auto">
+            <table className="w-full text-xs sm:text-sm border-collapse">
+              <thead>
+                <tr className="border-b border-[var(--edge)] text-[var(--ink-2)]">
+                  <th className="py-2.5 px-2 text-right font-bold">واحد فقهی</th>
+                  <th className="py-2.5 px-2 text-right font-bold">معادل متریک</th>
+                  <th className="py-2.5 px-2 text-right font-bold">مبنا / مرجع</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[var(--line-soft)]">
+                {fiqhUnits.map((item, idx) => (
+                  <tr key={idx}>
+                    <td className="py-2.5 px-2 font-black text-[var(--ink)] whitespace-nowrap">
+                      {item.unit}
+                    </td>
+                    <td className="py-2.5 px-2 text-[var(--ink)]">{item.metric}</td>
+                    <td className="py-2.5 px-2 text-[var(--ink-2)]">
+                      <div>{item.basis}</div>
+                      {item.source?.url && isSafeHttpUrl(item.source.url) && (
+                        <a
+                          href={item.source.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 text-[11px] font-bold text-[var(--accent)] hover:underline mt-0.5"
+                        >
+                          <span>{item.source.title}</span>
+                          <ExternalLink className="size-3" aria-hidden="true" />
+                        </a>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          {dataset.fiqhUnits?.disclaimer && (
+            <p className="text-[11.5px] text-[var(--ink-3)] leading-relaxed">
+              {dataset.fiqhUnits.disclaimer}
+            </p>
+          )}
+        </section>
+      )}
+
+      {/* Section 3: Official Iran-Iraq Borders from data/borders-routes.json */}
+      {borders.length > 0 && (
+        <section className="jk-card p-4 sm:p-5 space-y-4">
+          <div className="flex items-center gap-2">
+            <MapPin className="size-4 text-[var(--accent)]" aria-hidden="true" />
+            <h2 className="text-base font-black">گذرگاه‌های رسمی مرزی ایران و عراق و فاصله تا شهرها</h2>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            {borders.map((border) => {
+              const distEntries = Object.entries(border.distancesKm ?? {});
+              return (
+                <div
+                  key={border.name}
+                  className="rounded-xl border border-[var(--edge)] bg-[var(--paper-2)] p-4 space-y-2.5"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="text-sm font-black text-[var(--ink)]">{border.name}</h3>
+                    <span className="text-[11px] font-bold px-2.5 py-0.5 rounded bg-[var(--surface)] border border-[var(--edge)] text-[var(--ink-2)]">
+                      استان {border.province}
+                    </span>
+                  </div>
+                  <p className="text-xs text-[var(--ink-2)] leading-relaxed">{border.note}</p>
+                  {distEntries.length > 0 && (
+                    <div className="flex flex-wrap gap-1.5 pt-1">
+                      {distEntries.map(([cityKey, km]) => (
+                        <span
+                          key={cityKey}
+                          className="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-[var(--cat-tint)] border border-[var(--edge)] text-[var(--ink)] tabular-nums"
+                        >
+                          تا {CITY_DISTANCE_LABELS[cityKey] ?? cityKey}: {formatFaNumber(km)} کم
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                  {border.source?.url && isSafeHttpUrl(border.source.url) && (
+                    <a
+                      href={border.source.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 text-[11px] font-bold text-[var(--accent)] hover:underline"
+                    >
+                      <span>{border.source.title}</span>
+                      <ExternalLink className="size-3" aria-hidden="true" />
+                    </a>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+
+          {dataset.bordersRoutes?.note && (
+            <p className="text-[11.5px] text-[var(--ink-3)]">{dataset.bordersRoutes.note}</p>
+          )}
+        </section>
+      )}
+
+      {/* Section 4: Iraq Internal Travel Distances Matrix */}
       <section className="jk-card p-4 sm:p-5 space-y-3">
         <div className="flex items-center gap-2">
           <Compass className="size-4 text-[var(--accent)]" aria-hidden="true" />
-          <h2 className="text-base font-black">فاصله تقریبی مسیرهای پرتردد عراق (بررسی مسافت شرعی)</h2>
+          <h2 className="text-base font-black">فاصله مسیرهای داخلی عراق و بررسی مسافت شرعی</h2>
         </div>
 
         <div className="overflow-x-auto">
@@ -167,19 +307,20 @@ export const ShariaToolsPage: React.FC<ShariaToolsPageProps> = ({
               <tr className="border-b border-[var(--edge)] text-[var(--ink-2)]">
                 <th className="py-2.5 px-2 text-right font-bold">مسیر</th>
                 <th className="py-2.5 px-2 text-right font-bold">فاصله تقریبی</th>
-                <th className="py-2.5 px-2 text-right font-bold">توضیح مسافت شرعی</th>
+                <th className="py-2.5 px-2 text-right font-bold">توضیح مسیر / مسافت شرعی</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[var(--line-soft)]">
-              {IRAQ_ROUTES.map((r) => (
+              {internalRoutes.map((r) => (
                 <tr key={`${r.from}-${r.to}`}>
                   <td className="py-2.5 px-2 font-black whitespace-nowrap">
                     {r.from} ↔ {r.to}
                   </td>
                   <td className="py-2.5 px-2 tabular-nums font-bold whitespace-nowrap">
-                    ≈ {formatFaNumber(r.km)} کیلومتر
+                    ≈ {formatFaNumber(r.distanceKm)} کیلومتر
+                    {r.approxDriveMin ? ` (${formatFaNumber(r.approxDriveMin)} دقیقه)` : ''}
                   </td>
-                  <td className="py-2.5 px-2 text-[var(--ink-2)]">{r.shariaNote}</td>
+                  <td className="py-2.5 px-2 text-[var(--ink-2)]">{r.note}</td>
                 </tr>
               ))}
             </tbody>

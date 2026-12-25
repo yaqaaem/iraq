@@ -363,10 +363,12 @@ export const App: React.FC = () => {
         );
       }
 
-      if (id === 49 || id === 52) {
+      if (id === 49 || id === 52 || id === 56) {
         return (
           <DailyIraqToolsPage
             toolId={id}
+            dataset={dataset}
+            manualRates={userState.manualRates}
             isBookmarked={isSaved}
             onToggleBookmark={onToggle}
             onNavigate={navigate}
@@ -388,6 +390,7 @@ export const App: React.FC = () => {
       if (id === 58) {
         return (
           <ShariaToolsPage
+            dataset={dataset}
             isBookmarked={isSaved}
             onToggleBookmark={onToggle}
             onBack={goBack}
