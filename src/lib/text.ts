@@ -1,0 +1,101 @@
+const PERSIAN_DIGITS = '۰۱۲۳۴۵۶۷۸۹';
+const ARABIC_DIGITS = '٠١٢٣٤٥٦٧٨٩';
+
+export function toLatinDigits(input: string): string {
+  return input
+    .replace(/[۰-۹]/g, (ch) => String(PERSIAN_DIGITS.indexOf(ch)))
+    .replace(/[٠-٩]/g, (ch) => String(ARABIC_DIGITS.indexOf(ch)));
+}
+
+export function normalizeSearchText(input: string): string {
+  return toLatinDigits(input)
+    .toLowerCase()
+    // Arabic / Persian letter unification
+    .replace(/[يیئى]/g, 'ی')
+    .replace(/[كک]/g, 'ک')
+    .replace(/[أإآٱ]/g, 'ا')
+    .replace(/[ةۀ]/g, 'ه')
+    .replace(/ؤ/g, 'و')
+    // Remove Arabic diacritics (tashkil) & tatweel
+    .replace(/[\u064B-\u065F\u0670\u0640]/g, '')
+    // Normalize ZWNJ and whitespace
+    .replace(/[\u200C\u200D]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+export function parseLocalizedNumber(raw: string): number | null {
+  const cleaned = toLatinDigits(raw)
+    .replace(/[٬،,\s_]/g, '')
+    .replace(/٫/g, '.')
+    .trim();
+  if (!cleaned) return null;
+  if (!/^-?\d+(\.\d+)?$/.test(cleaned)) return null;
+  const num = Number(cleaned);
+  return Number.isFinite(num) ? num : null;
+}
+
+export function parsePositiveRate(raw: string): number | null {
+  const value = parseLocalizedNumber(raw);
+  if (value === null || value <= 0) return null;
+  return value;
+}
+
+export function formatFaNumber(value: number, maxFractionDigits = 0): string {
+  if (!Number.isFinite(value)) return '—';
+  return new Intl.NumberFormat('fa-IR', {
+    maximumFractionDigits: maxFractionDigits,
+  }).format(value);
+}
+
+export function formatLtrNumber(value: number, maxFractionDigits = 2): string {
+  if (!Number.isFinite(value)) return '—';
+  return new Intl.NumberFormat('en-US', {
+    maximumFractionDigits: maxFractionDigits,
+  }).format(value);
+}
+
+export function isSafeHttpUrl(url: string | undefined | null): boolean {
+  if (!url || !url.trim()) return false;
+  try {
+    const parsed = new URL(url.trim());
+    return parsed.protocol === 'http:' || parsed.protocol === 'https:';
+  } catch {
+    return false;
+  }
+}
+
+export function isRecordExpired(validUntil: string | undefined | null, now = new Date()): boolean {
+  if (!validUntil || !validUntil.trim()) return false;
+  const expiry = new Date(validUntil);
+  if (Number.isNaN(expiry.getTime())) return false;
+  return expiry.getTime() < now.getTime();
+}
+
+export function getEffectiveStatus(
+  status: string,
+  validUntil?: string,
+  now = new Date()
+): 'verified' | 'unverified' | 'expired' | 'editorial_pending' {
+  if (status === 'editorial_pending') return 'editorial_pending';
+  if (status === 'expired' || isRecordExpired(validUntil, now)) return 'expired';
+  if (status === 'verified') return 'verified';
+  return 'unverified';
+}
+
+export function formatIsoDateFa(iso: string | undefined | null): string {
+  if (!iso || !iso.trim()) return 'ثبت نشده';
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return iso;
+  try {
+    return new Intl.DateTimeFormat('fa-IR-u-ca-persian', {
+      year: 'numeric',
+      month: 'long',
+      day: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+    }).format(date);
+  } catch {
+    return date.toISOString();
+  }
+}

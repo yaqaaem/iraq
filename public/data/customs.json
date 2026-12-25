@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "updatedAt": "2026-12-25T09:00:00+03:30",
+  "notes": "در نبود نسخه تاییدشده و معتبر از بخشنامه گمرک و سامانه همتا، برنامه مبلغ رسمی نمی‌سازد و حالت محاسبه دستی (ورود مبلغ استعلامی یا اجزای تعرفه) فعال می‌ماند.",
+  "rules": [
+    {
+      "id": "customs-mobile-ir-pending",
+      "title": "قواعد رجیستری گوشی مسافری ایران (در انتظار تایید آخرین بخشنامه)",
+      "city": "سراسر ایران",
+      "scope": "گوشی مسافری",
+      "sourceName": "گمرک جمهوری اسلامی ایران / سامانه همتا",
+      "sourceUrl": "https://epl.irica.ir",
+      "checkedAt": "2026-12-25T09:00:00+03:30",
+      "validUntil": "",
+      "status": "unverified",
+      "version": "pending-verification",
+      "currency": "EUR",
+      "defaultCustomsBaseRateTomanPerEur": null,
+      "stepMode": "flat_bracket",
+      "calculationOrder": [
+        "customs_duty",
+        "vat",
+        "red_crescent_and_levies"
+      ],
+      "brackets": [],
+      "vatPercent": null,
+      "redCrescentPercentOfDuty": null,
+      "fixedFeeToman": null
+    }
+  ]
+}

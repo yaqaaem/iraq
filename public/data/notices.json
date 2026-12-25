@@ -1,0 +1,96 @@
+{
+  "schemaVersion": 1,
+  "updatedAt": "2026-12-25T09:00:00+03:00",
+  "dataMode": "static_json",
+  "notes": "این بخش از فایل JSON محلی خوانده می‌شود و پایش لحظه‌ای خودکار نیست. نبود اطلاعیه به معنای دایر بودن قطعی درس یا باز بودن دفتر نیست.",
+  "lessonStatuses": [
+    {
+      "id": "lesson-najaf-general",
+      "title": "وضعیت عمومی دروس خارج و سطوح حوزه علمیه نجف اشرف",
+      "city": "نجف",
+      "scope": "مدارس و دروس عمومی نجف",
+      "sourceName": "کانال‌های رسمی دفاتر اساتید و مدارس علمیه",
+      "sourceUrl": "",
+      "checkedAt": "2026-12-25T09:00:00+03:00",
+      "validUntil": "",
+      "status": "unverified",
+      "entityType": "school",
+      "entityName": "حوزه علمیه نجف اشرف",
+      "lessonState": "unknown",
+      "shortSummaryFa": "برای اطلاع قطعی از دایر یا تعطیل بودن درس هر استاد یا مدرسه، باید آخرین اطلاعیه همان روز در این فایل ثبت و تایید شود.",
+      "originalLang": "ar",
+      "publishedAt": "2026-12-25T09:00:00+03:00"
+    }
+  ],
+  "shahriyeh": [
+    {
+      "id": "shahriyeh-sistani-pending",
+      "title": "شهریه دفتر حضرت آیت‌الله سیستانی",
+      "city": "نجف",
+      "scope": "طلاب حوزه علمیه نجف",
+      "sourceName": "دفتر حضرت آیت‌الله سیستانی (نیاز به ثبت اطلاعیه ماه جاری)",
+      "sourceUrl": "https://www.sistani.org",
+      "checkedAt": "2026-12-25T09:00:00+03:00",
+      "validUntil": "",
+      "status": "unverified",
+      "officeName": "دفتر حضرت آیت‌الله سیستانی",
+      "paymentState": "unknown",
+      "startDate": "",
+      "endDate": "",
+      "periodLabel": "بازه ماه جاری ثبت نشده است",
+      "note": "زمان دقیق شروع و پایان توزیع شهریه پس از انتشار اطلاعیه رسمی دفتر در فایل notices.json درج می‌شود."
+    },
+    {
+      "id": "shahriyeh-fayadh-pending",
+      "title": "شهریه دفتر حضرت آیت‌الله فیاض",
+      "city": "نجف",
+      "scope": "طلاب حوزه علمیه نجف",
+      "sourceName": "دفتر حضرت آیت‌الله فیاض (نیاز به ثبت اطلاعیه ماه جاری)",
+      "sourceUrl": "",
+      "checkedAt": "2026-12-25T09:00:00+03:00",
+      "validUntil": "",
+      "status": "unverified",
+      "officeName": "دفتر حضرت آیت‌الله فیاض",
+      "paymentState": "unknown",
+      "startDate": "",
+      "endDate": "",
+      "periodLabel": "بازه ماه جاری ثبت نشده است",
+      "note": "پیش از مراجعه، اطلاعیه رسمی همان ماه را بررسی کنید."
+    },
+    {
+      "id": "shahriyeh-hakim-najafi-pending",
+      "title": "شهریه سایر دفاتر مراجع در نجف اشرف",
+      "city": "نجف",
+      "scope": "طلاب حوزه علمیه نجف",
+      "sourceName": "اطلاعیه‌های دفاتر مراجع",
+      "sourceUrl": "",
+      "checkedAt": "2026-12-25T09:00:00+03:00",
+      "validUntil": "",
+      "status": "unverified",
+      "officeName": "سایر دفاتر مراجع",
+      "paymentState": "unknown",
+      "startDate": "",
+      "endDate": "",
+      "periodLabel": "بازه ماه جاری ثبت نشده است",
+      "note": "به‌محض تایید اطلاعیه، تاریخ شروع و پایان و پیوند منبع در اینجا نمایش داده می‌شود."
+    }
+  ],
+  "notices": [
+    {
+      "id": "notice-static-howto",
+      "title": "راهنمای انتشار اطلاعیه‌های معتبر حوزه و طلاب",
+      "city": "نجف",
+      "scope": "اطلاعیه‌های عمومی طلاب",
+      "sourceName": "تحریریه emam.my",
+      "sourceUrl": "",
+      "checkedAt": "2026-12-25T09:00:00+03:00",
+      "validUntil": "2027-12-31T23:59:59+03:00",
+      "status": "verified",
+      "category": "registration",
+      "entityType": "office",
+      "entityName": "پرتال اطلاع‌رسانی محلی",
+      "shortSummaryFa": "این بخش تنها اطلاعیه‌های تاییدشده مربوط به شهریه، تعطیلی دروس، امتحانات و ثبت‌نام مدارس علمیه را نمایش می‌دهد. اطلاعیه‌های منقضی به‌طور خودکار از خلاصه امروز کنار گذاشته می‌شوند.",
+      "publishedAt": "2026-12-25T09:00:00+03:00"
+    }
+  ]
+}

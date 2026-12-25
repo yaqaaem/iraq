@@ -1,0 +1,47 @@
+{
+  "schemaVersion": 1,
+  "updatedAt": "2026-12-25T09:00:00+03:30",
+  "externalFeedUrl": "",
+  "notes": "نرخ‌ها به تومان برای یک واحد ارز ذخیره می‌شوند. تا زمانی که منبع خارجی تایید و تنظیم نشده باشد، کاربر می‌تواند نرخ دستی صرافی را وارد کند.",
+  "records": [
+    {
+      "id": "rate-iqd-toman",
+      "title": "نرخ دینار عراق به تومان",
+      "city": "نجف",
+      "scope": "تبدیل روزمره ارز",
+      "sourceName": "ورود دستی یا منبع تنظیم‌شده",
+      "sourceUrl": "",
+      "checkedAt": "2026-12-25T09:00:00+03:30",
+      "validUntil": "",
+      "status": "unverified",
+      "currency": "IQD",
+      "tomanPerUnit": null
+    },
+    {
+      "id": "rate-usd-toman",
+      "title": "نرخ دلار آمریکا به تومان",
+      "city": "نجف",
+      "scope": "تبدیل روزمره ارز",
+      "sourceName": "ورود دستی یا منبع تنظیم‌شده",
+      "sourceUrl": "",
+      "checkedAt": "2026-12-25T09:00:00+03:30",
+      "validUntil": "",
+      "status": "unverified",
+      "currency": "USD",
+      "tomanPerUnit": null
+    },
+    {
+      "id": "rate-eur-toman",
+      "title": "نرخ یورو به تومان",
+      "city": "تهران",
+      "scope": "ارزش‌گذاری کالا",
+      "sourceName": "ورود دستی یا منبع تنظیم‌شده",
+      "sourceUrl": "",
+      "checkedAt": "2026-12-25T09:00:00+03:30",
+      "validUntil": "",
+      "status": "unverified",
+      "currency": "EUR",
+      "tomanPerUnit": null
+    }
+  ]
+}

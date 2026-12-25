@@ -1,0 +1,209 @@
+{
+  "schemaVersion": 1,
+  "isFixture": true,
+  "label": "آزمایشی",
+  "description": "داده آزمایشی مجزا (پیش‌فرض خاموش) برای آزمودن اختلاف تاریخ قمری، تعطیلی تک‌کشوری، اطلاعیه منقضی، نرخ ارز و قواعد رجیستری.",
+  "rates": {
+    "records": [
+      {
+        "id": "fixture-rate-iqd",
+        "title": "نرخ آزمایشی دینار عراق به تومان",
+        "city": "نجف",
+        "scope": "آزمایشی",
+        "sourceName": "داده آزمایشی (Fixture)",
+        "sourceUrl": "",
+        "checkedAt": "2026-12-25T09:00:00+03:30",
+        "validUntil": "2027-12-25T09:00:00+03:30",
+        "status": "verified",
+        "currency": "IQD",
+        "tomanPerUnit": 100
+      },
+      {
+        "id": "fixture-rate-usd",
+        "title": "نرخ آزمایشی دلار به تومان",
+        "city": "نجف",
+        "scope": "آزمایشی",
+        "sourceName": "داده آزمایشی (Fixture)",
+        "sourceUrl": "",
+        "checkedAt": "2026-12-25T09:00:00+03:30",
+        "validUntil": "2027-12-25T09:00:00+03:30",
+        "status": "verified",
+        "currency": "USD",
+        "tomanPerUnit": 100000
+      },
+      {
+        "id": "fixture-rate-eur",
+        "title": "نرخ آزمایشی یورو به تومان",
+        "city": "تهران",
+        "scope": "آزمایشی",
+        "sourceName": "داده آزمایشی (Fixture)",
+        "sourceUrl": "",
+        "checkedAt": "2026-12-25T09:00:00+03:30",
+        "validUntil": "2027-12-25T09:00:00+03:30",
+        "status": "verified",
+        "currency": "EUR",
+        "tomanPerUnit": 105000
+      }
+    ]
+  },
+  "customs": {
+    "rules": [
+      {
+        "id": "fixture-customs-mobile-v1",
+        "title": "قواعد آزمایشی رجیستری گوشی مسافری (آزمایشی — غیررسمی)",
+        "city": "سراسر ایران",
+        "scope": "آزمایشی",
+        "sourceName": "داده آزمایشی (Fixture)",
+        "sourceUrl": "",
+        "checkedAt": "2026-12-25T09:00:00+03:30",
+        "validUntil": "2027-12-25T09:00:00+03:30",
+        "status": "verified",
+        "version": "fixture-2026.1",
+        "currency": "EUR",
+        "defaultCustomsBaseRateTomanPerEur": 70000,
+        "stepMode": "flat_bracket",
+        "calculationOrder": [
+          "customs_duty",
+          "vat",
+          "red_crescent_and_levies"
+        ],
+        "brackets": [
+          { "minEur": 0, "maxEur": 150, "dutyPercent": 6, "label": "زیر ۱۵۰ یورو (آزمایشی)" },
+          { "minEur": 150.01, "maxEur": 600, "dutyPercent": 15, "label": "۱۵۰ تا ۶۰۰ یورو (آزمایشی)" },
+          { "minEur": 600.01, "maxEur": 99999, "dutyPercent": 30, "label": "بالای ۶۰۰ یورو (آزمایشی)" }
+        ],
+        "vatPercent": 10,
+        "redCrescentPercentOfDuty": 1,
+        "fixedFeeToman": 150000
+      }
+    ]
+  },
+  "lunar": {
+    "announcements": [
+      {
+        "id": "fixture-lunar-iran",
+        "title": "اعلام آزمایشی تقویم رسمی ایران",
+        "city": "ایران",
+        "scope": "آزمایشی",
+        "sourceName": "داده آزمایشی (Fixture)",
+        "sourceUrl": "",
+        "checkedAt": "2026-12-25T09:00:00+03:30",
+        "validUntil": "2027-12-31T23:59:59+03:30",
+        "status": "verified",
+        "authority": "iran_official",
+        "hijriYear": 1448,
+        "hijriMonth": 7,
+        "hijriDay": 15,
+        "gregorianAnchorDate": "2026-12-25",
+        "summary": "نمونه آزمایشی: ۱۵ رجب ۱۴۴۸ طبق اعلام آزمایشی ایران."
+      },
+      {
+        "id": "fixture-lunar-sistani",
+        "title": "اعلام آزمایشی دفتر آیت‌الله سیستانی",
+        "city": "نجف",
+        "scope": "آزمایشی",
+        "sourceName": "داده آزمایشی (Fixture)",
+        "sourceUrl": "",
+        "checkedAt": "2026-12-25T09:00:00+03:00",
+        "validUntil": "2027-12-31T23:59:59+03:00",
+        "status": "verified",
+        "authority": "sistani_office",
+        "hijriYear": 1448,
+        "hijriMonth": 7,
+        "hijriDay": 14,
+        "gregorianAnchorDate": "2026-12-25",
+        "summary": "نمونه آزمایشی برای تست اختلاف دو تاریخ قمری: ۱۴ رجب ۱۴۴۸ طبق اعلام آزمایشی نجف."
+      }
+    ]
+  },
+  "holidays": {
+    "records": [
+      {
+        "id": "fixture-hol-iq-only",
+        "title": "تعطیلی آزمایشی فقط در عراق (ادارات نجف)",
+        "city": "نجف",
+        "scope": "آزمایشی — فقط عراق",
+        "sourceName": "داده آزمایشی (Fixture)",
+        "sourceUrl": "",
+        "checkedAt": "2026-12-25T09:00:00+03:00",
+        "validUntil": "2027-12-31T23:59:59+03:00",
+        "status": "verified",
+        "date": "2026-12-25",
+        "country": "IQ",
+        "kind": "najaf_provincial"
+      }
+    ]
+  },
+  "notices": {
+    "lessonStatuses": [
+      {
+        "id": "fixture-lesson-active",
+        "title": "درس خارج فقه نمونه (آزمایشی)",
+        "city": "نجف",
+        "scope": "آزمایشی",
+        "sourceName": "داده آزمایشی (Fixture)",
+        "sourceUrl": "https://example.org/notice-active",
+        "checkedAt": "2026-12-25T08:00:00+03:00",
+        "validUntil": "2027-12-31T23:59:59+03:00",
+        "status": "verified",
+        "entityType": "teacher",
+        "entityName": "استاد نمونه (آزمایشی)",
+        "lessonState": "active",
+        "shortSummaryFa": "نمونه آزمایشی: درس امروز در ساعت مقرر برگزار می‌شود.",
+        "originalLang": "ar",
+        "publishedAt": "2026-12-25T07:30:00+03:00"
+      },
+      {
+        "id": "fixture-lesson-expired",
+        "title": "اطلاعیه تعطیلی هفته گذشته (آزمایشی — منقضی)",
+        "city": "نجف",
+        "scope": "آزمایشی",
+        "sourceName": "داده آزمایشی (Fixture)",
+        "sourceUrl": "https://example.org/notice-expired",
+        "checkedAt": "2026-12-10T08:00:00+03:00",
+        "validUntil": "2026-12-11T23:59:59+03:00",
+        "status": "expired",
+        "entityType": "school",
+        "entityName": "مدرسه نمونه (آزمایشی)",
+        "lessonState": "closed",
+        "shortSummaryFa": "این اطلاعیه منقضی شده است و نباید در وضعیت امروز نمایش داده شود، اما در آرشیو با تاریخ صریح قابل مشاهده است.",
+        "originalLang": "fa",
+        "publishedAt": "2026-12-10T07:30:00+03:00"
+      }
+    ],
+    "notices": [
+      {
+        "id": "fixture-notice-expired",
+        "title": "اطلاعیه منقضی شهریه ماه گذشته (آزمایشی)",
+        "city": "نجف",
+        "scope": "آزمایشی",
+        "sourceName": "داده آزمایشی (Fixture)",
+        "sourceUrl": "https://example.org/shahriyeh-old",
+        "checkedAt": "2026-11-20T09:00:00+03:00",
+        "validUntil": "2026-11-25T23:59:59+03:00",
+        "status": "expired",
+        "category": "shahriyeh",
+        "entityType": "office",
+        "entityName": "دفتر نمونه (آزمایشی)",
+        "shortSummaryFa": "نمونه اطلاعیه منقضی برای آزمایش حذف خودکار از خلاصه امروز.",
+        "publishedAt": "2026-11-20T08:00:00+03:00"
+      },
+      {
+        "id": "fixture-notice-active",
+        "title": "اطلاعیه فعال امتحانات نیم‌سال (آزمایشی)",
+        "city": "نجف",
+        "scope": "آزمایشی",
+        "sourceName": "داده آزمایشی (Fixture)",
+        "sourceUrl": "https://example.org/exams",
+        "checkedAt": "2026-12-25T08:30:00+03:00",
+        "validUntil": "2027-12-31T23:59:59+03:00",
+        "status": "verified",
+        "category": "exams",
+        "entityType": "school",
+        "entityName": "مدرسه نمونه (آزمایشی)",
+        "shortSummaryFa": "نمونه اطلاعیه معتبر و فعال برای نمایش در خلاصه امروز و خبرخوان طلاب.",
+        "publishedAt": "2026-12-25T08:00:00+03:00"
+      }
+    ]
+  }
+}

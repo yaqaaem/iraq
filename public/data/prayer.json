@@ -1,0 +1,102 @@
+{
+  "schemaVersion": 1,
+  "updatedAt": "2026-12-25T09:00:00+03:30",
+  "defaultMethodId": "jafari_leva",
+  "methods": [
+    {
+      "id": "jafari_leva",
+      "title": "مؤسسه ژئوفیزیک تهران / لواء قم (شیعه اثناعشری)",
+      "city": "سراسر شهرها",
+      "scope": "محاسبه نجومی اوقات شرعی",
+      "sourceName": "مبنای استاندارد لواء قم (فجر ۱۶ درجه، مغرب ۴ درجه، عشاء ۱۴ درجه)",
+      "sourceUrl": "",
+      "checkedAt": "2026-12-25T09:00:00+03:30",
+      "validUntil": "2028-12-31T23:59:59+03:30",
+      "status": "verified",
+      "fajrAngle": 16,
+      "maghribAngle": 4,
+      "ishaAngle": 14,
+      "note": "اوقات شرعی به صورت نجومی محاسبه می‌شوند؛ برای احتیاط شرعی در اذان صبح و مغرب ۲ تا ۳ دقیقه احتیاط توصیه می‌شود."
+    },
+    {
+      "id": "tehran_ig",
+      "title": "مؤسسه ژئوفیزیک دانشگاه تهران",
+      "city": "سراسر شهرها",
+      "scope": "محاسبه نجومی اوقات شرعی",
+      "sourceName": "مبنای مؤسسه ژئوفیزیک (فجر ۱۷.۷ درجه، مغرب ۴.۵ درجه، عشاء ۱۴ درجه)",
+      "sourceUrl": "",
+      "checkedAt": "2026-12-25T09:00:00+03:30",
+      "validUntil": "2028-12-31T23:59:59+03:30",
+      "status": "verified",
+      "fajrAngle": 17.7,
+      "maghribAngle": 4.5,
+      "ishaAngle": 14,
+      "note": "مبنای متداول در تقویم‌های رسمی ایران."
+    }
+  ],
+  "cities": [
+    {
+      "id": "najaf",
+      "nameFa": "نجف اشرف",
+      "nameAr": "النجف الأشرف",
+      "country": "IQ",
+      "timeZone": "Asia/Baghdad",
+      "lat": 31.9959,
+      "lng": 44.3146
+    },
+    {
+      "id": "karbala",
+      "nameFa": "کربلا",
+      "nameAr": "كربلاء المقدسة",
+      "country": "IQ",
+      "timeZone": "Asia/Baghdad",
+      "lat": 32.616,
+      "lng": 44.0249
+    },
+    {
+      "id": "baghdad",
+      "nameFa": "بغداد",
+      "nameAr": "بغداد",
+      "country": "IQ",
+      "timeZone": "Asia/Baghdad",
+      "lat": 33.3152,
+      "lng": 44.3661
+    },
+    {
+      "id": "kadhimiya",
+      "nameFa": "کاظمین",
+      "nameAr": "الكاظمية",
+      "country": "IQ",
+      "timeZone": "Asia/Baghdad",
+      "lat": 33.3799,
+      "lng": 44.3378
+    },
+    {
+      "id": "samarra",
+      "nameFa": "سامرا",
+      "nameAr": "سامراء",
+      "country": "IQ",
+      "timeZone": "Asia/Baghdad",
+      "lat": 34.1959,
+      "lng": 43.8857
+    },
+    {
+      "id": "qom",
+      "nameFa": "قم",
+      "nameAr": "قم المقدسة",
+      "country": "IR",
+      "timeZone": "Asia/Tehran",
+      "lat": 34.6401,
+      "lng": 50.8764
+    },
+    {
+      "id": "mashhad",
+      "nameFa": "مشهد",
+      "nameAr": "مشهد المقدسة",
+      "country": "IR",
+      "timeZone": "Asia/Tehran",
+      "lat": 36.2605,
+      "lng": 59.6168
+    }
+  ]
+}
