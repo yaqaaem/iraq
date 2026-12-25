@@ -304,8 +304,8 @@ export const PdfToolsPage: React.FC<PdfToolsPageProps> = ({
           onClick={() => setMode('img2pdf')}
           className={`min-h-[44px] px-4 rounded-xl text-sm font-semibold inline-flex items-center gap-2 cursor-pointer ${
             mode === 'img2pdf'
-              ? 'bg-[#0F5C5C] text-white dark:bg-[#2DD4BF] dark:text-[#0B1716]'
-              : 'bg-white dark:bg-[#171B19] border border-[#E7E2D8] dark:border-[#262B29]'
+              ? 'bg-[var(--ink)] text-[var(--paper)] border border-[var(--ink)] shadow-[var(--sh-sm)] jk-press'
+              : 'bg-[var(--surface)] border border-[var(--edge)] text-[var(--ink)] jk-press'
           }`}
         >
           <FileImage className="w-4 h-4" />
@@ -317,8 +317,8 @@ export const PdfToolsPage: React.FC<PdfToolsPageProps> = ({
           onClick={() => setMode('pdf2img')}
           className={`min-h-[44px] px-4 rounded-xl text-sm font-semibold inline-flex items-center gap-2 cursor-pointer ${
             mode === 'pdf2img'
-              ? 'bg-[#0F5C5C] text-white dark:bg-[#2DD4BF] dark:text-[#0B1716]'
-              : 'bg-white dark:bg-[#171B19] border border-[#E7E2D8] dark:border-[#262B29]'
+              ? 'bg-[var(--ink)] text-[var(--paper)] border border-[var(--ink)] shadow-[var(--sh-sm)] jk-press'
+              : 'bg-[var(--surface)] border border-[var(--edge)] text-[var(--ink)] jk-press'
           }`}
         >
           <FileText className="w-4 h-4" />
@@ -328,9 +328,9 @@ export const PdfToolsPage: React.FC<PdfToolsPageProps> = ({
 
       {/* MODE 1: Images to PDF */}
       {mode === 'img2pdf' && (
-        <div className="rounded-2xl border border-[#E7E2D8] dark:border-[#262B29] bg-white dark:bg-[#171B19] p-4 sm:p-5 space-y-4">
+        <div className="jk-card p-4 sm:p-5 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <label className="min-h-[44px] px-4 rounded-xl border border-dashed border-[#0F5C5C] dark:border-[#2DD4BF] text-[#0F5C5C] dark:text-[#2DD4BF] text-sm font-semibold inline-flex items-center gap-2 cursor-pointer hover:bg-[#F0F7F6] dark:hover:bg-[#142624]">
+            <label className="min-h-[44px] px-4 rounded-xl border border-dashed border-[var(--ink)] text-[var(--ink)] font-black text-sm font-semibold inline-flex items-center gap-2 cursor-pointer hover:bg-[#F0F7F6] dark:hover:bg-[#142624]">
               <span>انتخاب تصاویر صفحات جزوه</span>
               <input
                 type="file"
@@ -346,7 +346,7 @@ export const PdfToolsPage: React.FC<PdfToolsPageProps> = ({
                 type="button"
                 disabled={buildingPdf}
                 onClick={handleBuildPdf}
-                className="min-h-[44px] px-5 rounded-xl bg-[#0F5C5C] text-white dark:bg-[#2DD4BF] dark:text-[#0B1716] text-sm font-semibold inline-flex items-center gap-2 disabled:opacity-50 cursor-pointer"
+                className="min-h-[44px] px-5 rounded-xl bg-[var(--ink)] text-[var(--paper)] border border-[var(--ink)] shadow-[var(--sh-sm)] jk-press text-sm font-semibold inline-flex items-center gap-2 disabled:opacity-50 cursor-pointer"
               >
                 <Download className="w-4 h-4" />
                 <span>
@@ -365,7 +365,7 @@ export const PdfToolsPage: React.FC<PdfToolsPageProps> = ({
           )}
 
           {images.length === 0 ? (
-            <p className="text-sm text-[#57534E] dark:text-[#A8A29E] py-4">
+            <p className="text-sm text-[var(--ink-2)] py-4">
               چند عکس از صفحات جزوه یا کتاب انتخاب کنید؛ می‌توانید ترتیب صفحات را عوض کنید، هر تصویر را ۹۰ درجه بچرخانید و یک فایل PDF واحد بسازید.
             </p>
           ) : (
@@ -373,7 +373,7 @@ export const PdfToolsPage: React.FC<PdfToolsPageProps> = ({
               {images.map((item, idx) => (
                 <div
                   key={item.id}
-                  className="rounded-xl border border-[#E7E2D8] dark:border-[#262B29] bg-[#FAF8F4] dark:bg-[#121614] p-3 space-y-3"
+                  className="rounded-[var(--r)] border border-[var(--edge)] bg-[var(--paper-2)] p-3 space-y-3"
                 >
                   <div className="aspect-[4/3] rounded-lg bg-white dark:bg-[#191E1C] overflow-hidden flex items-center justify-center">
                     <img
@@ -393,7 +393,7 @@ export const PdfToolsPage: React.FC<PdfToolsPageProps> = ({
                         onClick={() => moveImage(idx, -1)}
                         disabled={idx === 0}
                         aria-label="انتقال به صفحه قبل"
-                        className="min-h-[40px] min-w-[40px] rounded-lg border border-[#DDD6C8] dark:border-[#2C3330] inline-flex items-center justify-center disabled:opacity-40 cursor-pointer"
+                        className="min-h-[40px] min-w-[40px] rounded-lg border border-[var(--edge)] bg-[var(--surface)] inline-flex items-center justify-center disabled:opacity-40 cursor-pointer"
                       >
                         <ArrowUp className="w-4 h-4" />
                       </button>
@@ -402,7 +402,7 @@ export const PdfToolsPage: React.FC<PdfToolsPageProps> = ({
                         onClick={() => moveImage(idx, 1)}
                         disabled={idx === images.length - 1}
                         aria-label="انتقال به صفحه بعد"
-                        className="min-h-[40px] min-w-[40px] rounded-lg border border-[#DDD6C8] dark:border-[#2C3330] inline-flex items-center justify-center disabled:opacity-40 cursor-pointer"
+                        className="min-h-[40px] min-w-[40px] rounded-lg border border-[var(--edge)] bg-[var(--surface)] inline-flex items-center justify-center disabled:opacity-40 cursor-pointer"
                       >
                         <ArrowDown className="w-4 h-4" />
                       </button>
@@ -410,7 +410,7 @@ export const PdfToolsPage: React.FC<PdfToolsPageProps> = ({
                         type="button"
                         onClick={() => rotateImage(item.id)}
                         aria-label="چرخش ۹۰ درجه"
-                        className="min-h-[40px] min-w-[40px] rounded-lg border border-[#DDD6C8] dark:border-[#2C3330] inline-flex items-center justify-center cursor-pointer"
+                        className="min-h-[40px] min-w-[40px] rounded-lg border border-[var(--edge)] bg-[var(--surface)] inline-flex items-center justify-center cursor-pointer"
                       >
                         <RotateCw className="w-4 h-4" />
                       </button>
@@ -433,9 +433,9 @@ export const PdfToolsPage: React.FC<PdfToolsPageProps> = ({
 
       {/* MODE 2: PDF to Images */}
       {mode === 'pdf2img' && (
-        <div className="rounded-2xl border border-[#E7E2D8] dark:border-[#262B29] bg-white dark:bg-[#171B19] p-4 sm:p-5 space-y-5">
+        <div className="jk-card p-4 sm:p-5 space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <label className="min-h-[44px] px-4 rounded-xl border border-dashed border-[#0F5C5C] dark:border-[#2DD4BF] text-[#0F5C5C] dark:text-[#2DD4BF] text-sm font-semibold inline-flex items-center gap-2 cursor-pointer hover:bg-[#F0F7F6] dark:hover:bg-[#142624]">
+            <label className="min-h-[44px] px-4 rounded-xl border border-dashed border-[var(--ink)] text-[var(--ink)] font-black text-sm font-semibold inline-flex items-center gap-2 cursor-pointer hover:bg-[#F0F7F6] dark:hover:bg-[#142624]">
               <span>انتخاب فایل PDF (حداکثر ۲۵ مگابایت)</span>
               <input
                 type="file"
@@ -445,7 +445,7 @@ export const PdfToolsPage: React.FC<PdfToolsPageProps> = ({
               />
             </label>
             {pdfPageCount > 0 && (
-              <span className="text-xs font-semibold text-[#57534E] dark:text-[#A8A29E] tabular-nums">
+              <span className="text-xs font-semibold text-[var(--ink-2)] tabular-nums">
                 تعداد کل صفحات: {formatFaNumber(pdfPageCount)} صفحه
               </span>
             )}
@@ -457,7 +457,7 @@ export const PdfToolsPage: React.FC<PdfToolsPageProps> = ({
             </div>
           )}
 
-          {pdfBusy && <p className="text-sm text-[#0F5C5C] dark:text-[#2DD4BF]">در حال پردازش محلی صفحات...</p>}
+          {pdfBusy && <p className="text-sm text-[var(--ink)] font-black">در حال پردازش محلی صفحات...</p>}
 
           {pdfPageCount > 0 && (
             <>
@@ -474,7 +474,7 @@ export const PdfToolsPage: React.FC<PdfToolsPageProps> = ({
                     dir="ltr"
                     value={rangeStart}
                     onChange={(e) => setRangeStart(e.target.value)}
-                    className="w-full min-h-[44px] px-3 rounded-xl border border-[#DDD6C8] dark:border-[#2C3330] bg-[#FAF8F4] dark:bg-[#121614] text-sm tabular-nums"
+                    className="w-full min-h-[44px] px-3 rounded-xl jk-field text-sm tabular-nums"
                   />
                 </div>
                 <div>
@@ -489,7 +489,7 @@ export const PdfToolsPage: React.FC<PdfToolsPageProps> = ({
                     dir="ltr"
                     value={rangeEnd}
                     onChange={(e) => setRangeEnd(e.target.value)}
-                    className="w-full min-h-[44px] px-3 rounded-xl border border-[#DDD6C8] dark:border-[#2C3330] bg-[#FAF8F4] dark:bg-[#121614] text-sm tabular-nums"
+                    className="w-full min-h-[44px] px-3 rounded-xl jk-field text-sm tabular-nums"
                   />
                 </div>
                 <div>
@@ -500,7 +500,7 @@ export const PdfToolsPage: React.FC<PdfToolsPageProps> = ({
                     id="p-fmt"
                     value={exportFormat}
                     onChange={(e) => setExportFormat(e.target.value as 'image/png' | 'image/jpeg')}
-                    className="w-full min-h-[44px] px-3 rounded-xl border border-[#DDD6C8] dark:border-[#2C3330] bg-[#FAF8F4] dark:bg-[#121614] text-sm cursor-pointer"
+                    className="w-full min-h-[44px] px-3 rounded-xl jk-field text-sm cursor-pointer"
                   >
                     <option value="image/png">PNG (کیفیت متن بالا)</option>
                     <option value="image/jpeg">JPEG (حجم کمتر)</option>
@@ -510,7 +510,7 @@ export const PdfToolsPage: React.FC<PdfToolsPageProps> = ({
                   type="button"
                   disabled={pdfBusy}
                   onClick={handleExtractRange}
-                  className="min-h-[44px] px-4 rounded-xl bg-[#0F5C5C] text-white dark:bg-[#2DD4BF] dark:text-[#0B1716] text-sm font-semibold cursor-pointer disabled:opacity-50"
+                  className="min-h-[44px] px-4 rounded-xl bg-[var(--ink)] text-[var(--paper)] border border-[var(--ink)] shadow-[var(--sh-sm)] jk-press text-sm font-semibold cursor-pointer disabled:opacity-50"
                 >
                   استخراج بازه انتخابی
                 </button>
@@ -519,7 +519,7 @@ export const PdfToolsPage: React.FC<PdfToolsPageProps> = ({
               {/* Previews */}
               {pdfPreviews.length > 0 && (
                 <div>
-                  <h2 className="text-xs font-semibold text-[#57534E] dark:text-[#A8A29E] mb-2">
+                  <h2 className="text-xs font-semibold text-[var(--ink-2)] mb-2">
                     پیش‌نمایش صفحات (روی هر صفحه کلیک کنید تا به بازه انتخابی تنظیم شود)
                   </h2>
                   <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-2.5">
@@ -531,7 +531,7 @@ export const PdfToolsPage: React.FC<PdfToolsPageProps> = ({
                           setRangeStart(String(pv.pageNum));
                           setRangeEnd(String(pv.pageNum));
                         }}
-                        className="p-2 rounded-xl border border-[#E7E2D8] dark:border-[#262B29] hover:border-[#0F5C5C] bg-[#FAF8F4] dark:bg-[#121614] text-center cursor-pointer"
+                        className="p-2 rounded-xl border border-[var(--edge)] hover:border-[var(--edge-strong)] bg-[var(--paper-2)] text-center cursor-pointer"
                       >
                         <img
                           src={pv.dataUrl}
@@ -549,7 +549,7 @@ export const PdfToolsPage: React.FC<PdfToolsPageProps> = ({
 
               {/* High-res extracted outputs */}
               {extractedPages.length > 0 && (
-                <div className="pt-4 border-t border-[#E7E2D8] dark:border-[#262B29] space-y-3">
+                <div className="pt-4 border-t border-[var(--edge)] space-y-3">
                   <h2 className="text-sm font-bold">تصاویر استخراج‌شده با کیفیت بالا</h2>
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                     {extractedPages.map((ep) => {
@@ -557,17 +557,17 @@ export const PdfToolsPage: React.FC<PdfToolsPageProps> = ({
                       return (
                         <div
                           key={ep.pageNum}
-                          className="rounded-xl border border-[#E7E2D8] dark:border-[#262B29] bg-[#FAF8F4] dark:bg-[#121614] p-3 space-y-2"
+                          className="rounded-[var(--r)] border border-[var(--edge)] bg-[var(--paper-2)] p-3 space-y-2"
                         >
                           <img
                             src={ep.dataUrl}
                             alt={`خروجی صفحه ${ep.pageNum}`}
-                            className="w-full rounded-lg border border-[#E7E2D8] dark:border-[#262B29]"
+                            className="w-full rounded-lg border border-[var(--edge)]"
                           />
                           <a
                             href={ep.dataUrl}
                             download={`page-${ep.pageNum}.${ext}`}
-                            className="min-h-[44px] w-full rounded-xl bg-[#0F5C5C] text-white dark:bg-[#2DD4BF] dark:text-[#0B1716] text-xs font-semibold inline-flex items-center justify-center gap-1.5"
+                            className="min-h-[44px] w-full rounded-xl bg-[var(--ink)] text-[var(--paper)] border border-[var(--ink)] shadow-[var(--sh-sm)] jk-press text-xs font-semibold inline-flex items-center justify-center gap-1.5"
                           >
                             <Download className="w-4 h-4" />
                             <span>دانلود تصویر صفحه {formatFaNumber(ep.pageNum)}</span>

@@ -85,8 +85,16 @@ export function getEffectiveStatus(
 
 export function formatIsoDateFa(iso: string | undefined | null): string {
   if (!iso || !iso.trim()) return 'ثبت نشده';
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return iso;
+  const trimmed = iso.trim();
+  // Detect Persian Jalaali dates such as "1405-10-04" or "1405/10/04"
+  const jalaaliMatch = trimmed.match(/^(1[34]\d{2})[-/](\d{1,2})[-/](\d{1,2})$/);
+  if (jalaaliMatch) {
+    const [, y, m, d] = jalaaliMatch;
+    const formatted = `${y}/${m.padStart(2, '0')}/${d.padStart(2, '0')}`;
+    return formatted.replace(/\d/g, (ch) => PERSIAN_DIGITS[Number(ch)]);
+  }
+  const date = new Date(trimmed);
+  if (Number.isNaN(date.getTime())) return trimmed;
   try {
     return new Intl.DateTimeFormat('fa-IR-u-ca-persian', {
       year: 'numeric',

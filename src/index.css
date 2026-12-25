@@ -1,31 +1,538 @@
 @import "tailwindcss";
 @custom-variant dark (&:where(.dark, .dark *));
 
-@layer base {
-  :root {
-    font-family: "Vazirmatn", system-ui, -apple-system, sans-serif;
-  }
+/* ==========================================================================
+   Jellykit-Faithful Warm Paper + Tactile Pastel Design System (Light & Dark)
+   ========================================================================== */
+:root {
+  color-scheme: light;
+  --paper: #f7f5f0;
+  --paper-2: #f2efe8;
+  --surface: #fdfcf9;
+  --surface-2: #efebe3;
+  --field: #ffffff;
+  --ink: #2a2723;
+  --ink-rgb: 42 39 35;
+  --ink-2: #4d4943;
+  --ink-3: #6e6a62;
+  --ink-4: #9e998f;
+  --line-soft: #2a272314;
+  --line-mid: #2a272329;
+  --hover: #2a27230a;
+  --active: #1111111a;
+  --on-cat: #111111;
+  --shadow-color: #2a27231a;
+  --edge: #2a272326;
+  --edge-strong: #2a272342;
 
+  /* Authentic Jellykit Pastel Category Tokens */
+  --blue: #a9b5ef;
+  --coral: #f3b1a8;
+  --acid: #d6ecaa;
+  --yellow: #f6dc84;
+  --lavender: #d2c9f0;
+  --pink: #f2c0d6;
+  --mint: #aee3c6;
+  --orange: #f4c79a;
+  --cyan: #a8dde3;
+  --magenta: #e2b1ec;
+  --tan: #e0c7aa;
+  --rose: #f1b3cb;
+
+  --gold: #d4aa3c;
+  --gold-bright: #e5c158;
+  --gold-deep: #b89128;
+  --emerald-deep: #061c16;
+  --turq: #187c6e;
+  --turq-bright: #2fd4ba;
+
+  --accent: #187c6e;
+  --accent-fg: #ffffff;
+  --focus: #187c6e;
+  --cat: var(--yellow);
+
+  --success: #12804a;
+  --warning: #9a6500;
+  --danger: #d4291b;
+  --success-soft: #12804a1f;
+  --warning-soft: #9a65001f;
+  --danger-soft: #d4291b1a;
+
+  --r-sm: 6px;
+  --r: 10px;
+  --r-lg: 14px;
+  --bw: 1px;
+
+  --sh-sm: 0 1px 2px #2a27230f;
+  --sh: 0 1px 2px #2a27230d, 0 4px 14px #2a27230f;
+  --sh-lg: 0 2px 4px #2a27230d, 0 12px 28px #2a272314;
+  --sh-xl: 0 4px 8px #2a27230f, 0 20px 44px #2a27231a;
+
+  --dur-fast: 0.12s;
+  --dur: 0.18s;
+  --dur-slow: 0.28s;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+  --sidebar-width: 252px;
+  --header-height: 56px;
+
+  font-family: "Vazirmatn", system-ui, -apple-system, sans-serif;
+}
+
+.dark,
+[data-theme="dark"] {
+  color-scheme: dark;
+  /* Hawzat.html inspired noble deep emerald-charcoal dark canvas */
+  --paper: #061411;
+  --paper-2: #04100d;
+  --surface: #0b201b;
+  --surface-2: #112c25;
+  --field: #081814;
+  --ink: #f1f6f4;
+  --ink-rgb: 241 246 244;
+  --ink-2: #bfd4cd;
+  --ink-3: #8aa79e;
+  --ink-4: #5f7a72;
+  --line-soft: rgba(47, 212, 186, 0.11);
+  --line-mid: rgba(229, 193, 88, 0.20);
+  --hover: rgba(47, 212, 186, 0.08);
+  --active: rgba(229, 193, 88, 0.16);
+  --shadow-color: rgba(0, 0, 0, 0.56);
+  --edge: rgba(229, 193, 88, 0.22);
+  --edge-strong: rgba(229, 193, 88, 0.42);
+
+  --gold: #e5c158;
+  --gold-bright: #f3d36c;
+  --gold-deep: #b89128;
+  --turq: #2fd4ba;
+  --turq-bright: #7bf3de;
+
+  --accent: #2fd4ba;
+  --accent-fg: #04130f;
+  --focus: #e5c158;
+
+  --blue: #89a5e6;
+  --coral: #e6a89b;
+  --acid: #a9d08e;
+  --yellow: #e5c158;
+  --lavender: #b4a9dc;
+  --pink: #dba3ba;
+  --mint: #5cd7bf;
+  --orange: #e0af7e;
+  --cyan: #7ed4dc;
+  --magenta: #c79ad2;
+  --tan: #c9b092;
+  --rose: #e6a89b;
+
+  --success: #5fd99a;
+  --warning: #f2c14e;
+  --danger: #ff7a6e;
+  --success-soft: rgba(95, 217, 154, 0.16);
+  --warning-soft: rgba(242, 193, 78, 0.16);
+  --danger-soft: rgba(255, 122, 110, 0.16);
+
+  --sh-sm: 0 2px 6px rgba(0, 0, 0, 0.42);
+  --sh: 0 4px 18px rgba(0, 0, 0, 0.45);
+  --sh-lg: 0 10px 30px rgba(0, 0, 0, 0.55);
+  --sh-xl: 0 18px 46px rgba(0, 0, 0, 0.65);
+}
+
+/* Category color bindings */
+[data-cat="yellow"] { --cat: var(--yellow); }
+[data-cat="blue"] { --cat: var(--blue); }
+[data-cat="mint"] { --cat: var(--mint); }
+[data-cat="orange"] { --cat: var(--orange); }
+[data-cat="lavender"] { --cat: var(--lavender); }
+[data-cat="rose"] { --cat: var(--rose); }
+[data-cat="cyan"] { --cat: var(--cyan); }
+[data-cat="acid"] { --cat: var(--acid); }
+[data-cat="pink"] { --cat: var(--pink); }
+[data-cat="coral"] { --cat: var(--coral); }
+
+:root,
+[data-cat] {
+  --cat-soft: color-mix(in srgb, var(--cat) 22%, transparent);
+  --cat-tint: color-mix(in srgb, var(--cat) 13%, var(--surface));
+}
+
+@layer base {
   html {
     scroll-behavior: smooth;
+    background-color: var(--paper);
+    color: var(--ink);
   }
 
   body {
     font-family: "Vazirmatn", system-ui, -apple-system, sans-serif;
     font-feature-settings: "tnum" 1;
     line-height: 1.65;
+    background-color: var(--paper);
+    color: var(--ink);
   }
 
   :focus-visible {
-    outline: 2px solid #0f5c5c;
+    outline: 2px solid var(--focus);
     outline-offset: 2px;
-  }
-
-  .dark :focus-visible {
-    outline-color: #2dd4bf;
   }
 }
 
+/* ==========================================================================
+   Jellykit Tactile + Hawzat Emerald-Gold Architectural Primitives & Motions
+   ========================================================================== */
+.jk-card {
+  background: var(--surface);
+  border: var(--bw) solid var(--edge);
+  border-radius: var(--r-lg);
+  box-shadow: var(--sh);
+  position: relative;
+}
+
+/* Hawzat pearl-white subtle gradient card in light mode, glass-emerald in dark mode */
+.jk-card-pearl {
+  background: linear-gradient(258deg, #ffffff 0%, #f7faf9 58%, #eef4f2 100%);
+  border: 1px solid var(--edge);
+  border-radius: var(--r-lg);
+  box-shadow: var(--sh);
+  position: relative;
+}
+
+.dark .jk-card-pearl {
+  background: linear-gradient(155deg, #102922 0%, #0a1b17 60%, #071411 100%);
+  border-color: rgba(229, 193, 88, 0.28);
+}
+
+.jk-card-flat {
+  background: var(--surface);
+  border: var(--bw) solid var(--edge);
+  border-radius: var(--r-lg);
+}
+
+/* Deep Emerald-Gold Architectural Showcase Card (borrowed from hawzat.html) */
+.jk-card-ink {
+  background:
+    radial-gradient(ellipse 75% 60% at 88% 12%, rgba(47, 212, 186, 0.14) 0%, transparent 62%),
+    radial-gradient(ellipse 56% 52% at 15% 88%, rgba(229, 193, 88, 0.10) 0%, transparent 68%),
+    linear-gradient(155deg, #0d2a22 0%, #061b15 55%, #030e0b 100%);
+  color: #f4f7f5;
+  border: 1px solid rgba(229, 193, 88, 0.36);
+  border-radius: var(--r-lg);
+  box-shadow: 0 20px 44px rgba(3, 14, 11, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  position: relative;
+}
+
+.jk-rule-expand {
+  height: 1.5px;
+  width: 100%;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    var(--turq) 20%,
+    var(--gold-bright) 52%,
+    var(--turq) 82%,
+    transparent 100%
+  );
+  opacity: 0.72;
+  transform-origin: center;
+  animation: jk-rule-open 0.7s var(--ease) both;
+}
+
+@keyframes jk-rule-open {
+  from { transform: scaleX(0.15); opacity: 0; }
+  to { transform: scaleX(1); opacity: 0.72; }
+}
+
+.jk-label {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink-3);
+  letter-spacing: 0.01em;
+}
+
+.jk-press {
+  transition:
+    transform var(--dur-fast) var(--ease),
+    box-shadow var(--dur-fast) var(--ease),
+    background-color var(--dur-fast) var(--ease),
+    border-color var(--dur-fast) var(--ease);
+}
+
+.jk-press:hover:not(:disabled) {
+  box-shadow: var(--sh-lg);
+  transform: translateY(-2px);
+}
+
+.jk-press:active:not(:disabled) {
+  box-shadow: var(--sh-sm);
+  transform: translateY(0);
+}
+
+.jk-press-lg:hover:not(:disabled) {
+  box-shadow: var(--sh-xl);
+  transform: translateY(-2px);
+}
+
+.jk-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 14px;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  user-select: none;
+  border: var(--bw) solid var(--edge);
+  border-radius: var(--r);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--sh-sm);
+  cursor: pointer;
+  position: relative;
+  overflow: hidden;
+  transition:
+    transform var(--dur-fast) var(--ease),
+    box-shadow var(--dur-fast) var(--ease),
+    background-color var(--dur-fast) var(--ease),
+    border-color var(--dur-fast) var(--ease);
+}
+
+.jk-btn:hover:not(:disabled) {
+  box-shadow: var(--sh);
+  transform: translateY(-1px);
+  border-color: var(--edge-strong);
+}
+
+.jk-btn:active:not(:disabled) {
+  box-shadow: none;
+  transform: translateY(0.5px);
+}
+
+.jk-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.jk-btn-primary {
+  background: linear-gradient(135deg, #0d3a30 0%, #07221c 100%);
+  border-color: rgba(229, 193, 88, 0.52);
+  color: #f4f7f5;
+}
+
+.dark .jk-btn-primary {
+  background: linear-gradient(135deg, #2fd4ba 0%, #1ea38d 100%);
+  border-color: #7bf3de;
+  color: #031511;
+}
+
+/* Signature Hawzat Gold Gradient Shimmer CTA */
+.jk-btn-gold {
+  background: linear-gradient(135deg, #f1cf69 0%, #d4aa3c 58%, #bc9328 100%);
+  border-color: #9e7818;
+  color: #161105;
+  font-weight: 800;
+  box-shadow: 0 2px 10px rgba(212, 170, 60, 0.28);
+}
+
+.jk-btn-gold::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 25%, rgba(255, 255, 255, 0.5) 50%, transparent 75%);
+  transform: translateX(130%);
+  transition: transform 0.65s var(--ease);
+  pointer-events: none;
+}
+
+.jk-btn-gold:hover:not(:disabled)::after {
+  transform: translateX(-130%);
+}
+
+.jk-btn-yellow {
+  background: var(--yellow);
+  border-color: var(--edge-strong);
+  color: #111111;
+}
+
+.jk-btn-mint {
+  background: var(--mint);
+  border-color: var(--edge-strong);
+  color: #111111;
+}
+
+.jk-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 4px 12px;
+  font-size: 12.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  border: var(--bw) solid var(--edge);
+  border-radius: var(--r);
+  background: var(--surface);
+  color: var(--ink);
+  cursor: pointer;
+  transition:
+    transform var(--dur-fast) var(--ease),
+    box-shadow var(--dur-fast) var(--ease),
+    background-color var(--dur-fast) var(--ease),
+    border-color var(--dur-fast) var(--ease);
+}
+
+.jk-chip:hover {
+  box-shadow: var(--sh-sm);
+  border-color: var(--edge-strong);
+  transform: translate(-1px, -1px);
+}
+
+.jk-chip:active {
+  box-shadow: none;
+  transform: translate(1px, 1px);
+}
+
+.jk-chip-on {
+  background: linear-gradient(135deg, #0d3a30 0%, #07221c 100%);
+  border-color: rgba(229, 193, 88, 0.55);
+  color: #f6e7b8;
+}
+
+.dark .jk-chip-on {
+  background: linear-gradient(135deg, #e5c158 0%, #c89f30 100%);
+  border-color: #f3d678;
+  color: #120d03;
+}
+
+.jk-field {
+  background: var(--field);
+  color: var(--ink);
+  border: var(--bw) solid var(--edge);
+  border-radius: var(--r);
+  transition:
+    box-shadow var(--dur-fast) var(--ease),
+    border-color var(--dur-fast) var(--ease);
+}
+
+.jk-field:focus,
+.jk-field:focus-within {
+  border-color: var(--focus);
+  box-shadow: 3px 3px 0 color-mix(in srgb, var(--focus) 55%, transparent);
+  outline: none;
+}
+
+.jk-stripes {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    transparent 0 8px,
+    rgb(var(--ink-rgb) / 0.04) 8px 9px
+  );
+}
+
+.jk-mark {
+  display: inline-block;
+  background: var(--cat);
+  color: var(--on-cat);
+  border-radius: 0.2em;
+  padding: 0 0.22em;
+}
+
+.jk-kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: 4px;
+  border: 1.5px solid var(--edge-strong);
+  background: var(--surface);
+  color: var(--ink);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 10.5px;
+  font-weight: 800;
+  line-height: 1;
+  box-shadow: 1.5px 1.5px 0 var(--shadow-color);
+}
+
+/* Jellykit + Hawzat Entrance & Ambient Map Animations */
+@keyframes jk-fade-in {
+  0% { opacity: 0; }
+  100% { opacity: 1; }
+}
+
+@keyframes jk-pop-in {
+  0% {
+    opacity: 0;
+    transform: translateY(6px) scale(0.98);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes jk-rise-in {
+  0% {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes river-dash {
+  from { stroke-dashoffset: 44; }
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes beacon-pulse {
+  0% { transform: scale(0.75); opacity: 0.9; }
+  100% { transform: scale(2.5); opacity: 0; }
+}
+
+@keyframes slow-spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.anim-fade {
+  animation: jk-fade-in var(--dur) var(--ease) both;
+}
+
+.anim-pop {
+  animation: jk-pop-in var(--dur) var(--ease) both;
+}
+
+.anim-rise {
+  animation: jk-rise-in var(--dur-slow) var(--ease) both;
+}
+
+.anim-workspace {
+  animation: jk-rise-in var(--dur) var(--ease) both;
+}
+
+.river-flow {
+  stroke-dasharray: 12 10;
+  animation: river-dash 5.5s linear infinite;
+}
+
+.beacon-ring {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: beacon-pulse 2.2s ease-out infinite;
+}
+
+.ornament-spin {
+  animation: slow-spin 95s linear infinite;
+}
+
+/* ==========================================================================
+   Typography & Utilities
+   ========================================================================== */
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
@@ -33,6 +540,31 @@
 .ltr-inline {
   direction: ltr;
   unicode-bidi: isolate;
+}
+
+.font-arabic-motto {
+  font-family: "Amiri", "Traditional Arabic", Georgia, serif;
+}
+
+/* Seamless Jellykit Workspace Polish for All Inner Tool Pages */
+.jk-workspace section,
+.jk-workspace article {
+  border-color: var(--edge);
+}
+
+.jk-workspace input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not(.jk-raw),
+.jk-workspace select:not(.jk-raw),
+.jk-workspace textarea:not(.jk-raw) {
+  border-color: var(--edge);
+  transition: box-shadow var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease);
+}
+
+.jk-workspace input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not(.jk-raw):focus,
+.jk-workspace select:not(.jk-raw):focus,
+.jk-workspace textarea:not(.jk-raw):focus {
+  border-color: var(--focus);
+  box-shadow: 3px 3px 0 var(--focus);
+  outline: none;
 }
 
 @media print {

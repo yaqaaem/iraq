@@ -46,7 +46,7 @@ export const GuidePage: React.FC<GuidePageProps> = ({
         <button
           type="button"
           onClick={() => onNavigate('#/newcomer')}
-          className="w-full text-right p-4 sm:p-5 rounded-2xl bg-[#0F5C5C] text-white hover:bg-[#0D4E4E] transition-colors flex items-center justify-between gap-3 cursor-pointer"
+          className="w-full text-right p-4 sm:p-5 rounded-2xl bg-[var(--yellow)] text-[#111] border border-[var(--edge-strong)] shadow-[var(--sh)] jk-press transition-colors flex items-center justify-between gap-3 cursor-pointer"
         >
           <div>
             <div className="text-base font-bold">مسیر چهارمرحله‌ای «تازه وارد عراق شده‌ام»</div>
@@ -65,13 +65,13 @@ export const GuidePage: React.FC<GuidePageProps> = ({
               onClick={() =>
                 onNavigate(g.itemNumber === 26 ? '#/tool/26' : `#/guide/${g.itemNumber}`)
               }
-              className="text-right rounded-2xl border border-[#E7E2D8] dark:border-[#262B29] bg-white dark:bg-[#171B19] p-4 sm:p-5 hover:border-[#0F5C5C] dark:hover:border-[#2DD4BF] transition-colors space-y-1.5 cursor-pointer"
+              className="text-right jk-card p-4 sm:p-5 hover:border-[var(--edge-strong)] jk-press transition-colors space-y-1.5 cursor-pointer"
             >
-              <div className="text-xs text-[#0F5C5C] dark:text-[#2DD4BF] font-medium">
+              <div className="text-xs text-[var(--ink)] font-black font-medium">
                 {g.arabicServiceName}
               </div>
               <div className="text-base font-bold">{g.title}</div>
-              <div className="text-xs text-[#57534E] dark:text-[#A8A29E]">
+              <div className="text-xs text-[var(--ink-2)]">
                 {g.city} · {g.scope}
               </div>
             </button>
@@ -92,32 +92,32 @@ export const GuidePage: React.FC<GuidePageProps> = ({
       />
 
       {/* Metadata overview */}
-      <section className="rounded-2xl border border-[#E7E2D8] dark:border-[#262B29] bg-white dark:bg-[#171B19] p-4 sm:p-5 space-y-4">
+      <section className="jk-card p-4 sm:p-5 space-y-4">
         <RecordMetaLine record={guide} />
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-xs sm:text-sm pt-2 border-t border-[#F0ECE4] dark:border-[#232927]">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-xs sm:text-sm pt-2 border-t border-[var(--line-soft)]">
           <div>
-            <span className="text-[#57534E] dark:text-[#A8A29E] block">مخاطب</span>
+            <span className="text-[var(--ink-2)] block">مخاطب</span>
             <strong className="font-semibold">{guide.audience}</strong>
           </div>
           <div>
-            <span className="text-[#57534E] dark:text-[#A8A29E] block">شهر / دامنه</span>
+            <span className="text-[var(--ink-2)] block">شهر / دامنه</span>
             <strong className="font-semibold">{guide.city} · {guide.scope}</strong>
           </div>
           <div>
-            <span className="text-[#57534E] dark:text-[#A8A29E] block">مرجع پاسخ‌گو</span>
+            <span className="text-[var(--ink-2)] block">مرجع پاسخ‌گو</span>
             <strong className="font-semibold">{guide.authority}</strong>
           </div>
           <div>
-            <span className="text-[#57534E] dark:text-[#A8A29E] block">هزینه و واحد</span>
+            <span className="text-[var(--ink-2)] block">هزینه و واحد</span>
             <span>{guide.costAndUnit}</span>
           </div>
           <div>
-            <span className="text-[#57534E] dark:text-[#A8A29E] block">مهلت و زمان‌بندی</span>
+            <span className="text-[var(--ink-2)] block">مهلت و زمان‌بندی</span>
             <span>{guide.deadline}</span>
           </div>
           <div>
-            <span className="text-[#57534E] dark:text-[#A8A29E] block">قدم بعدی پیشنهادی</span>
+            <span className="text-[var(--ink-2)] block">قدم بعدی پیشنهادی</span>
             <span>{guide.nextStep}</span>
           </div>
         </div>
@@ -128,7 +128,7 @@ export const GuidePage: React.FC<GuidePageProps> = ({
               href={guide.primaryLink}
               target="_blank"
               rel="noopener noreferrer"
-              className="min-h-[44px] px-4 rounded-xl bg-[#0F5C5C] text-white text-xs font-semibold inline-flex items-center gap-1.5"
+              className="min-h-[44px] px-4 rounded-xl bg-[var(--ink)] text-[var(--paper)] border border-[var(--ink)] shadow-[var(--sh-sm)] jk-press text-xs font-semibold inline-flex items-center gap-1.5"
             >
               <span>ورود به پیوند اصلی خدمت</span>
               <ExternalLink className="w-4 h-4" />
@@ -138,7 +138,7 @@ export const GuidePage: React.FC<GuidePageProps> = ({
       </section>
 
       {/* Documents */}
-      <section className="rounded-2xl border border-[#E7E2D8] dark:border-[#262B29] bg-white dark:bg-[#171B19] p-4 sm:p-5 space-y-3">
+      <section className="jk-card p-4 sm:p-5 space-y-3">
         <h2 className="text-base font-bold">مدارک و پیش‌نیازهای اصلی</h2>
         <ul className="space-y-2 list-disc list-inside text-sm text-[#292524] dark:text-[#E7E5E4]">
           {guide.verifiedDocuments.map((doc, idx) => (
@@ -148,13 +148,13 @@ export const GuidePage: React.FC<GuidePageProps> = ({
       </section>
 
       {/* Steps */}
-      <section className="rounded-2xl border border-[#E7E2D8] dark:border-[#262B29] bg-white dark:bg-[#171B19] p-4 sm:p-5 space-y-3">
+      <section className="jk-card p-4 sm:p-5 space-y-3">
         <h2 className="text-base font-bold">مراحل پیگیری</h2>
         <div className="space-y-3">
           {guide.steps.map((step, idx) => (
             <div
               key={idx}
-              className="p-4 rounded-xl bg-[#FAF8F4] dark:bg-[#121614] border border-[#EFECE5] dark:border-[#242A28]"
+              className="p-4 rounded-xl bg-[var(--paper-2)] border border-[var(--edge)]"
             >
               <h3 className="text-sm sm:text-base font-bold">{step.title}</h3>
               <p className="mt-1 text-xs sm:text-sm text-[#44403C] dark:text-[#D6D3D1]">
@@ -166,10 +166,10 @@ export const GuidePage: React.FC<GuidePageProps> = ({
       </section>
 
       {/* Bilingual Inquiry Questions */}
-      <section className="rounded-2xl border border-[#E7E2D8] dark:border-[#262B29] bg-white dark:bg-[#171B19] p-4 sm:p-5 space-y-3">
+      <section className="jk-card p-4 sm:p-5 space-y-3">
         <div>
           <h2 className="text-base font-bold">پرسش‌های آماده فارسی و عربی برای استعلام حضوری یا تلفنی</h2>
-          <p className="text-xs text-[#57534E] dark:text-[#A8A29E] mt-0.5">
+          <p className="text-xs text-[var(--ink-2)] mt-0.5">
             برای بخش‌هایی که دستورالعمل آن‌ها تغییر می‌کند، می‌توانید این پرسش‌ها را مستقیم به کارمند یا مرجع مربوط نشان دهید یا کپی کنید.
           </p>
         </div>
@@ -180,15 +180,15 @@ export const GuidePage: React.FC<GuidePageProps> = ({
             return (
               <div
                 key={key}
-                className="p-4 rounded-xl bg-[#FAF8F4] dark:bg-[#121614] border border-[#E7E2D8] dark:border-[#262B29] space-y-2"
+                className="p-4 rounded-[var(--r)] bg-[var(--paper-2)] border border-[var(--edge)] space-y-2"
               >
                 <p className="text-sm font-medium">{q.fa}</p>
-                <div className="flex items-start justify-between gap-3 pt-2 border-t border-[#E7E2D8] dark:border-[#262B29]">
-                  <p className="text-sm font-semibold text-[#0F5C5C] dark:text-[#2DD4BF]">{q.ar}</p>
+                <div className="flex items-start justify-between gap-3 pt-2 border-t border-[var(--edge)]">
+                  <p className="text-sm font-semibold text-[var(--ink)] font-black">{q.ar}</p>
                   <button
                     type="button"
                     onClick={() => handleCopy(q.ar, key)}
-                    className="min-h-[40px] px-3 rounded-lg border border-[#DDD6C8] dark:border-[#2C3330] text-xs font-medium inline-flex items-center gap-1 shrink-0 cursor-pointer"
+                    className="min-h-[40px] px-3 rounded-lg border border-[var(--edge)] bg-[var(--surface)] text-xs font-medium inline-flex items-center gap-1 shrink-0 cursor-pointer"
                   >
                     {copiedKey === key ? (
                       <>

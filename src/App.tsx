@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Layout } from './components/Layout';
 import { SearchModal } from './components/SearchModal';
+import { ToastProvider } from './components/Toast';
 import { loadAllData } from './lib/dataLoader';
 import { clearUserState, loadUserState, saveUserState } from './lib/storage';
 import { BookmarksPage } from './pages/BookmarksPage';
@@ -13,10 +14,13 @@ import { SettingsPage } from './pages/SettingsPage';
 import { BudgetPage } from './pages/tools/BudgetPage';
 import { CalendarToolsPage } from './pages/tools/CalendarToolsPage';
 import { CurrencyToolsPage } from './pages/tools/CurrencyToolsPage';
+import { DailyIraqToolsPage } from './pages/tools/DailyIraqToolsPage';
 import { DocumentReminderPage } from './pages/tools/DocumentReminderPage';
+import { FinanceExtrasPage } from './pages/tools/FinanceExtrasPage';
 import { HawzaNoticesPage } from './pages/tools/HawzaNoticesPage';
 import { HousingChecklistsPage } from './pages/tools/HousingChecklistsPage';
 import { PdfToolsPage } from './pages/tools/PdfToolsPage';
+import { ShariaToolsPage } from './pages/tools/ShariaToolsPage';
 import type { AppUserState, CityId, LoadedDataset, TaskStatus } from './types/data';
 
 function getHashRoute(): string {
@@ -33,6 +37,7 @@ function extractItemIdFromRoute(route: string): string | null {
 export const App: React.FC = () => {
   const [userState, setUserState] = useState<AppUserState>(() => loadUserState());
   const [route, setRoute] = useState<string>(() => getHashRoute());
+  const [activeCategory, setActiveCategory] = useState<string>('all');
   const [searchOpen, setSearchOpen] = useState(false);
   const [dataset, setDataset] = useState<LoadedDataset>({
     rates: null,
@@ -53,23 +58,28 @@ export const App: React.FC = () => {
     saveUserState(userState);
   }, [userState]);
 
-  // Sync dark mode class on <html>
+  // Sync dark mode class and Jellykit data-theme attribute on <html>
   useEffect(() => {
     const root = document.documentElement;
-    if (userState.theme === 'dark') root.classList.add('dark');
-    else root.classList.remove('dark');
+    if (userState.theme === 'dark') {
+      root.classList.add('dark');
+      root.setAttribute('data-theme', 'dark');
+    } else {
+      root.classList.remove('dark');
+      root.removeAttribute('data-theme');
+    }
   }, [userState.theme]);
 
-  // Load editable public/data JSON files
+  // Load editable public/data JSON files + optional external rates feed
   useEffect(() => {
     let active = true;
-    loadAllData(userState.useFixtures).then((loaded) => {
+    loadAllData(userState.useFixtures, userState.ratesFeedUrl).then((loaded) => {
       if (active) setDataset(loaded);
     });
     return () => {
       active = false;
     };
-  }, [userState.useFixtures]);
+  }, [userState.useFixtures, userState.ratesFeedUrl]);
 
   // Hash navigation listener (supports browser Back / Forward cleanly)
   useEffect(() => {
@@ -151,6 +161,9 @@ export const App: React.FC = () => {
       return (
         <HomePage
           city={userState.city}
+          onSelectCity={handleCityChange}
+          activeCategory={activeCategory}
+          onSelectCategory={setActiveCategory}
           dataset={dataset}
           manualRates={userState.manualRates}
           bookmarks={userState.bookmarks}
@@ -230,9 +243,27 @@ export const App: React.FC = () => {
             toolId={id}
             dataset={dataset}
             manualRates={userState.manualRates}
+            ratesFeedUrl={userState.ratesFeedUrl}
+            onUpdateRatesFeedUrl={(ratesFeedUrl) =>
+              setUserState((prev) => ({ ...prev, ratesFeedUrl }))
+            }
             onUpdateManualRates={(manualRates) =>
               setUserState((prev) => ({ ...prev, manualRates }))
             }
+            isBookmarked={isSaved}
+            onToggleBookmark={onToggle}
+            onNavigate={navigate}
+            onBack={goBack}
+          />
+        );
+      }
+
+      if (id === 5 || id === 7) {
+        return (
+          <FinanceExtrasPage
+            toolId={id}
+            dataset={dataset}
+            manualRates={userState.manualRates}
             isBookmarked={isSaved}
             onToggleBookmark={onToggle}
             onNavigate={navigate}
@@ -268,6 +299,8 @@ export const App: React.FC = () => {
       }
 
       if (id === 25) {
+        const fetchedIqd = dataset.rates?.records.find((r) => r.currency === 'IQD')?.tomanPerUnit ?? null;
+        const fetchedUsd = dataset.rates?.records.find((r) => r.currency === 'USD')?.tomanPerUnit ?? null;
         return (
           <BudgetPage
             currency={userState.budgetCurrency}
@@ -275,6 +308,8 @@ export const App: React.FC = () => {
             rows={userState.budgetRows}
             houseA={userState.houseA}
             houseB={userState.houseB}
+            iqdToman={userState.manualRates.iqdToman ?? fetchedIqd}
+            usdToman={userState.manualRates.usdToman ?? fetchedUsd}
             onChangeCurrency={(budgetCurrency) =>
               setUserState((prev) => ({ ...prev, budgetCurrency }))
             }
@@ -328,9 +363,31 @@ export const App: React.FC = () => {
         );
       }
 
+      if (id === 49 || id === 52) {
+        return (
+          <DailyIraqToolsPage
+            toolId={id}
+            isBookmarked={isSaved}
+            onToggleBookmark={onToggle}
+            onNavigate={navigate}
+            onBack={goBack}
+          />
+        );
+      }
+
       if (id === 54) {
         return (
           <PdfToolsPage
+            isBookmarked={isSaved}
+            onToggleBookmark={onToggle}
+            onBack={goBack}
+          />
+        );
+      }
+
+      if (id === 58) {
+        return (
+          <ShariaToolsPage
             isBookmarked={isSaved}
             onToggleBookmark={onToggle}
             onBack={goBack}
@@ -414,6 +471,9 @@ export const App: React.FC = () => {
     return (
       <HomePage
         city={userState.city}
+        onSelectCity={handleCityChange}
+        activeCategory={activeCategory}
+        onSelectCategory={setActiveCategory}
         dataset={dataset}
         manualRates={userState.manualRates}
         bookmarks={userState.bookmarks}
@@ -425,24 +485,37 @@ export const App: React.FC = () => {
   };
 
   return (
-    <Layout
-      currentRoute={route}
-      city={userState.city}
-      onCityChange={handleCityChange}
-      onNavigate={navigate}
-      onOpenSearch={() => setSearchOpen(true)}
-      fixtureActive={dataset.fixtureActive}
-    >
-      {renderPage()}
-
-      <SearchModal
-        open={searchOpen}
-        onClose={() => setSearchOpen(false)}
-        onSelectRoute={navigate}
-        dataset={dataset}
+    <ToastProvider>
+      <Layout
+        currentRoute={route}
+        activeCategory={activeCategory}
+        onSelectCategory={setActiveCategory}
         city={userState.city}
-      />
-    </Layout>
+        onCityChange={handleCityChange}
+        theme={userState.theme}
+        onToggleTheme={() =>
+          setUserState((prev) => ({
+            ...prev,
+            theme: prev.theme === 'dark' ? 'light' : 'dark',
+          }))
+        }
+        bookmarks={userState.bookmarks}
+        onToggleBookmark={toggleBookmark}
+        onNavigate={navigate}
+        onOpenSearch={() => setSearchOpen(true)}
+        fixtureActive={dataset.fixtureActive}
+      >
+        {renderPage()}
+
+        <SearchModal
+          open={searchOpen}
+          onClose={() => setSearchOpen(false)}
+          onSelectRoute={navigate}
+          dataset={dataset}
+          city={userState.city}
+        />
+      </Layout>
+    </ToastProvider>
   );
 };
 

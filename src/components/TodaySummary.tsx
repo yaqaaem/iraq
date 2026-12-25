@@ -1,13 +1,15 @@
 import React, { useEffect, useState } from 'react';
-import { ChevronDown, ChevronUp } from 'lucide-react';
+import { ArrowLeft, Calendar, Clock, Coins, Compass, Moon, ScrollText } from 'lucide-react';
 import {
+  calculatePrayerTimes,
   formatHijriDateFa,
+  formatHourMinute,
   formatJalaaliDateFa,
   getZonedParts,
   gregorianToHijriCalculated,
   gregorianToJalaali,
 } from '../lib/calendar';
-import { formatFaNumber, getEffectiveStatus } from '../lib/text';
+import { formatFaNumber, formatIsoDateFa, getEffectiveStatus } from '../lib/text';
 import type { CityId, LoadedDataset, ManualRates } from '../types/data';
 
 interface TodaySummaryProps {
@@ -23,8 +25,7 @@ export const TodaySummary: React.FC<TodaySummaryProps> = ({
   manualRates,
   onNavigate,
 }) => {
-  const [expanded, setExpanded] = useState(true);
-  const [activeDetail, setActiveDetail] = useState<string | null>(null);
+  const [activeDetail, setActiveDetail] = useState<string>('clocks');
   const [now, setNow] = useState(() => new Date());
 
   useEffect(() => {
@@ -44,7 +45,6 @@ export const TodaySummary: React.FC<TodaySummaryProps> = ({
     (a) => a.authority === 'sistani_office' && getEffectiveStatus(a.status, a.validUntil, now) === 'verified'
   );
 
-  // Holiday check today
   const irHolidayToday = dataset.holidays?.records.find(
     (h) =>
       h.date === tehran.isoDate &&
@@ -60,255 +60,307 @@ export const TodaySummary: React.FC<TodaySummaryProps> = ({
   const irWeekend = tehran.weekdayIndex === 5;
   const iqWeekend = baghdad.weekdayIndex === 5 || baghdad.weekdayIndex === 6;
 
-  // Rate summary (manual overrides fetched)
   const fetchedIqd = dataset.rates?.records.find(
     (r) => r.currency === 'IQD' && getEffectiveStatus(r.status, r.validUntil, now) === 'verified'
   );
+  const fetchedUsd = dataset.rates?.records.find(
+    (r) => r.currency === 'USD' && getEffectiveStatus(r.status, r.validUntil, now) === 'verified'
+  );
+  const fetchedEur = dataset.rates?.records.find(
+    (r) => r.currency === 'EUR' && getEffectiveStatus(r.status, r.validUntil, now) === 'verified'
+  );
   const activeIqd = manualRates.iqdToman ?? fetchedIqd?.tomanPerUnit ?? null;
+  const activeUsd = manualRates.usdToman ?? fetchedUsd?.tomanPerUnit ?? null;
+  const activeEur = manualRates.eurToman ?? fetchedEur?.tomanPerUnit ?? null;
+  const ratesUpdated = dataset.rates?.updatedAt ? formatIsoDateFa(dataset.rates.updatedAt) : '';
   const iqdSource = manualRates.iqdToman
     ? 'نرخ دستی شما'
     : fetchedIqd?.tomanPerUnit
     ? fetchedIqd.isFixture
       ? 'آزمایشی'
+      : ratesUpdated
+      ? `${fetchedIqd.sourceName} · ${ratesUpdated}`
       : fetchedIqd.sourceName
-    : 'اطلاعات تازه تأیید نشده';
+    : 'تنظیم نشده';
 
-  // Active non-expired notices
   const activeNotices = (dataset.notices?.notices ?? []).filter(
     (n) => getEffectiveStatus(n.status, n.validUntil, now) === 'verified'
   );
   const latestNotice = activeNotices[0] ?? null;
 
-  const toggleItem = (key: string) => {
-    setActiveDetail((prev) => (prev === key ? null : key));
+  // Next prayer time for active city (Iraq timezone)
+  const cityIdMap: Record<CityId, string> = {
+    نجف: 'najaf',
+    کربلا: 'karbala',
+    بغداد: 'baghdad',
+    کاظمین: 'kadhimiya',
+    سامرا: 'samarra',
+  };
+  const nextPrayerInfo = (() => {
+    const cityObj =
+      dataset.prayer?.cities.find((c) => c.id === cityIdMap[city]) ??
+      dataset.prayer?.cities[0];
+    const methodObj =
+      dataset.prayer?.methods.find((m) => m.id === dataset.prayer?.defaultMethodId) ??
+      dataset.prayer?.methods[0];
+    if (!cityObj || !methodObj) return null;
+    const t = calculatePrayerTimes(baghdad.year, baghdad.month, baghdad.day, cityObj, methodObj);
+    const [hh = '0', mm = '0'] = baghdad.timeText.split(':');
+    const nowHours = Number(hh) + Number(mm) / 60;
+    const schedule: { label: string; hour: number }[] = [
+      { label: 'اذان صبح', hour: t.fajr },
+      { label: 'طلوع آفتاب', hour: t.sunrise },
+      { label: 'اذان ظهر', hour: t.dhuhr },
+      { label: 'غروب آفتاب', hour: t.sunset },
+      { label: 'اذان مغرب', hour: t.maghrib },
+      { label: 'نیمه‌شب شرعی', hour: t.midnight },
+    ];
+    let next = schedule.find((s) => s.hour > nowHours);
+    let diffMins = 0;
+    if (next) {
+      diffMins = Math.max(1, Math.round((next.hour - nowHours) * 60));
+    } else {
+      next = schedule[0];
+      diffMins = Math.max(1, Math.round((24 - nowHours + next.hour) * 60));
+    }
+    const remH = Math.floor(diffMins / 60);
+    const remM = diffMins % 60;
+    const remText =
+      remH > 0
+        ? `${formatFaNumber(remH)} ساعت و ${formatFaNumber(remM)} دقیقه دیگر`
+        : `${formatFaNumber(remM)} دقیقه دیگر`;
+    return {
+      label: next.label,
+      timeText: formatHourMinute(next.hour),
+      remText,
+    };
+  })();
+
+  const routeMap: Record<string, string> = {
+    clocks: '#/tool/10',
+    lunar: '#/tool/10',
+    holiday: '#/tool/11',
+    rate: '#/tool/1',
+    notice: '#/tool/19',
   };
 
   return (
-    <section
+    <div
+      data-cat="mint"
       aria-label="خلاصه امروز"
-      className="rounded-2xl border border-[#E7E2D8] dark:border-[#262B29] bg-white dark:bg-[#171B19]"
+      className="jk-card flex h-full flex-col overflow-hidden"
     >
-      <div className="px-4 sm:px-5 py-3 flex items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 min-w-0">
-          <h2 className="text-sm sm:text-base font-bold text-[#1C1917] dark:text-[#F5F3EE]">
-            خلاصه امروز
-          </h2>
-          <span className="text-xs text-[#57534E] dark:text-[#A8A29E]">
-            {baghdad.weekdayFa} · {formatJalaaliDateFa(jalaaliToday)} · شهر فعال: {city}
-          </span>
+      {/* Jellykit Striped Pastel Top Bar */}
+      <div className="jk-stripes flex items-center justify-between gap-2 border-b border-[var(--edge)] bg-[var(--cat-soft)] px-4 py-3">
+        <div className="min-w-0">
+          <div className="text-[14px] font-black text-[var(--ink)]">خلاصه زنده امروز</div>
+          <div className="text-[11.5px] font-semibold text-[var(--ink-2)] truncate">
+            {baghdad.weekdayFa} · {formatJalaaliDateFa(jalaaliToday)} · شهر {city}
+          </div>
         </div>
-        <button
-          type="button"
-          onClick={() => setExpanded((e) => !e)}
-          aria-expanded={expanded}
-          className="min-h-[44px] px-3 rounded-xl text-xs font-medium text-[#0F5C5C] dark:text-[#2DD4BF] hover:bg-[#F3EFE8] dark:hover:bg-[#212725] flex items-center gap-1 cursor-pointer whitespace-nowrap"
-        >
-          <span>{expanded ? 'جمع‌کردن' : 'نمایش خلاصه'}</span>
-          {expanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
-        </button>
+        <span className="shrink-0 font-mono text-[13px] font-black text-[var(--ink)] tabular-nums ltr-inline">
+          {baghdad.timeText.slice(0, 5)}
+        </span>
       </div>
 
-      {expanded && (
-        <div className="px-4 sm:px-5 pb-4 pt-1 border-t border-[#F0ECE4] dark:border-[#232927]">
-          <div className="grid grid-cols-2 lg:grid-cols-5 gap-2.5 sm:gap-3 pt-3">
-            {/* 1. Clocks */}
-            <button
-              type="button"
-              onClick={() => toggleItem('clocks')}
-              className={`text-right p-3 rounded-xl border transition-colors min-h-[76px] cursor-pointer ${
-                activeDetail === 'clocks'
-                  ? 'border-[#0F5C5C] dark:border-[#2DD4BF] bg-[#F2F8F7] dark:bg-[#162624]'
-                  : 'border-[#EAE5DC] dark:border-[#262C29] hover:border-[#C9C1B4] dark:hover:border-[#3A433F]'
-              }`}
-            >
-              <div className="text-[11px] text-[#57534E] dark:text-[#A8A29E]">ساعت دو کشور</div>
-              <div className="mt-1 flex items-baseline justify-between gap-2 text-sm font-bold tabular-nums">
-                <span>عراق</span>
-                <span className="ltr-inline text-[#0F5C5C] dark:text-[#2DD4BF]">
-                  {baghdad.timeText.slice(0, 5)}
-                </span>
-              </div>
-              <div className="flex items-baseline justify-between gap-2 text-xs text-[#57534E] dark:text-[#A8A29E] tabular-nums">
-                <span>ایران</span>
-                <span className="ltr-inline">{tehran.timeText.slice(0, 5)}</span>
-              </div>
-            </button>
-
-            {/* 2. Lunar Dates */}
-            <button
-              type="button"
-              onClick={() => toggleItem('lunar')}
-              className={`text-right p-3 rounded-xl border transition-colors min-h-[76px] cursor-pointer ${
-                activeDetail === 'lunar'
-                  ? 'border-[#0F5C5C] dark:border-[#2DD4BF] bg-[#F2F8F7] dark:bg-[#162624]'
-                  : 'border-[#EAE5DC] dark:border-[#262C29] hover:border-[#C9C1B4] dark:hover:border-[#3A433F]'
-              }`}
-            >
-              <div className="text-[11px] text-[#57534E] dark:text-[#A8A29E]">تاریخ قمری</div>
-              <div className="mt-1 text-sm font-bold text-[#1C1917] dark:text-[#F5F3EE] truncate">
-                {sistaniAnnouncement && sistaniAnnouncement.hijriDay
-                  ? `${sistaniAnnouncement.hijriDay} / ${sistaniAnnouncement.hijriMonth} (نجف)`
-                  : `${formatHijriDateFa(calcHijri)}`}
-              </div>
-              <div className="text-[11px] text-[#57534E] dark:text-[#A8A29E] truncate">
-                {sistaniAnnouncement
-                  ? `${sistaniAnnouncement.isFixture ? 'آزمایشی · ' : ''}اعلام نجف / ایران`
-                  : 'محاسباتی · استهلال ثبت نشده'}
-              </div>
-            </button>
-
-            {/* 3. Holiday */}
-            <button
-              type="button"
-              onClick={() => toggleItem('holiday')}
-              className={`text-right p-3 rounded-xl border transition-colors min-h-[76px] cursor-pointer ${
-                activeDetail === 'holiday'
-                  ? 'border-[#0F5C5C] dark:border-[#2DD4BF] bg-[#F2F8F7] dark:bg-[#162624]'
-                  : 'border-[#EAE5DC] dark:border-[#262C29] hover:border-[#C9C1B4] dark:hover:border-[#3A433F]'
-              }`}
-            >
-              <div className="text-[11px] text-[#57534E] dark:text-[#A8A29E]">تعطیلی امروز</div>
-              <div className="mt-1 text-sm font-bold text-[#1C1917] dark:text-[#F5F3EE] truncate">
-                {iqHolidayToday || iqWeekend ? 'عراق: تعطیل' : 'عراق: روز کاری'}
-              </div>
-              <div className="text-[11px] text-[#57534E] dark:text-[#A8A29E] truncate">
-                {irHolidayToday || irWeekend ? 'ایران: تعطیل' : 'ایران: روز کاری'}
-              </div>
-            </button>
-
-            {/* 4. Rate */}
-            <button
-              type="button"
-              onClick={() => toggleItem('rate')}
-              className={`text-right p-3 rounded-xl border transition-colors min-h-[76px] cursor-pointer ${
-                activeDetail === 'rate'
-                  ? 'border-[#0F5C5C] dark:border-[#2DD4BF] bg-[#F2F8F7] dark:bg-[#162624]'
-                  : 'border-[#EAE5DC] dark:border-[#262C29] hover:border-[#C9C1B4] dark:hover:border-[#3A433F]'
-              }`}
-            >
-              <div className="text-[11px] text-[#57534E] dark:text-[#A8A29E]">هر ۱٬۰۰۰ دینار</div>
-              <div className="mt-1 text-sm font-bold text-[#1C1917] dark:text-[#F5F3EE] tabular-nums truncate">
-                {activeIqd ? `${formatFaNumber(activeIqd * 1000)} تومان` : 'تنظیم نشده'}
-              </div>
-              <div className="text-[11px] text-[#57534E] dark:text-[#A8A29E] truncate">
-                {iqdSource}
-              </div>
-            </button>
-
-            {/* 5. Latest Hawza Notice */}
-            <button
-              type="button"
-              onClick={() => toggleItem('notice')}
-              className={`col-span-2 lg:col-span-1 text-right p-3 rounded-xl border transition-colors min-h-[76px] cursor-pointer ${
-                activeDetail === 'notice'
-                  ? 'border-[#0F5C5C] dark:border-[#2DD4BF] bg-[#F2F8F7] dark:bg-[#162624]'
-                  : 'border-[#EAE5DC] dark:border-[#262C29] hover:border-[#C9C1B4] dark:hover:border-[#3A433F]'
-              }`}
-            >
-              <div className="text-[11px] text-[#57534E] dark:text-[#A8A29E]">آخرین اعلان حوزه</div>
-              <div className="mt-1 text-sm font-bold text-[#1C1917] dark:text-[#F5F3EE] truncate">
-                {latestNotice ? latestNotice.title : 'اعلان فعال تازه ثبت نشده'}
-              </div>
-              <div className="text-[11px] text-[#57534E] dark:text-[#A8A29E] truncate">
-                {latestNotice ? latestNotice.entityName : 'اطلاعیه‌های منقضی حذف شده‌اند'}
-              </div>
-            </button>
+      {/* Interactive Tactile Metric Tiles */}
+      <div className="grid grid-cols-2 gap-2.5 p-4 flex-1">
+        {/* 1. Clocks */}
+        <button
+          type="button"
+          onClick={() => setActiveDetail('clocks')}
+          data-cat="blue"
+          className={`jk-press text-right rounded-[var(--r)] border p-3 cursor-pointer flex flex-col justify-between ${
+            activeDetail === 'clocks'
+              ? 'border-[var(--ink)] bg-[var(--cat-tint)] shadow-[var(--sh-sm)]'
+              : 'border-[var(--edge)] bg-[var(--surface)]'
+          }`}
+        >
+          <div className="flex items-center justify-between gap-1.5">
+            <span className="jk-label">ساعت دو کشور</span>
+            <Clock className="size-3.5 text-[var(--ink-3)]" aria-hidden="true" />
           </div>
-
-          {/* Inline Detail Drawer for tapped card */}
-          {activeDetail && (
-            <div className="mt-3 p-3.5 rounded-xl bg-[#FAF8F4] dark:bg-[#121614] border border-[#E7E2D8] dark:border-[#262B29] text-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              {activeDetail === 'clocks' && (
-                <div>
-                  <p className="font-semibold">
-                    بغداد/نجف ({baghdad.isoDate} · {baghdad.weekdayFa}) — تهران ({tehran.isoDate} · {tehran.weekdayFa})
-                  </p>
-                  <p className="text-xs text-[#57534E] dark:text-[#A8A29E] mt-1">
-                    محاسبه با منطقه زمانی دقیق <span className="ltr-inline">Asia/Baghdad</span> و <span className="ltr-inline">Asia/Tehran</span>.
-                  </p>
-                </div>
-              )}
-              {activeDetail === 'lunar' && (
-                <div className="space-y-1 text-xs sm:text-sm">
-                  <p>
-                    <strong>محاسباتی:</strong> {formatHijriDateFa(calcHijri)}
-                  </p>
-                  <p>
-                    <strong>تقویم رسمی ایران:</strong>{' '}
-                    {iranAnnouncement && iranAnnouncement.hijriDay
-                      ? `${iranAnnouncement.summary}`
-                      : 'اطلاعات تازه تأیید نشده'}
-                  </p>
-                  <p>
-                    <strong>دفتر آیت‌الله سیستانی:</strong>{' '}
-                    {sistaniAnnouncement && sistaniAnnouncement.hijriDay
-                      ? `${sistaniAnnouncement.summary}`
-                      : 'اطلاعات تازه تأیید نشده'}
-                  </p>
-                </div>
-              )}
-              {activeDetail === 'holiday' && (
-                <div className="text-xs sm:text-sm">
-                  <p>
-                    <strong>عراق:</strong>{' '}
-                    {iqHolidayToday
-                      ? iqHolidayToday.title
-                      : iqWeekend
-                      ? 'تعطیلی آخر هفته عراق (جمعه/شنبه)'
-                      : 'تعطیلی رسمی تاییدشده ثبت نشده (نبود اطلاعیه به معنای باز بودن قطعی ادارات نیست)'}
-                  </p>
-                  <p className="mt-0.5">
-                    <strong>ایران:</strong>{' '}
-                    {irHolidayToday
-                      ? irHolidayToday.title
-                      : irWeekend
-                      ? 'تعطیلی آخر هفته ایران (جمعه)'
-                      : 'روز کاری عادی'}
-                  </p>
-                </div>
-              )}
-              {activeDetail === 'rate' && (
-                <div className="text-xs sm:text-sm">
-                  <p>
-                    {activeIqd
-                      ? `هر دینار معادل ${formatFaNumber(activeIqd, 2)} تومان (${iqdSource}).`
-                      : 'نرخ تاییدشده فعال نیست. می‌توانید نرخ صرافی محله را دستی وارد کنید.'}
-                  </p>
-                </div>
-              )}
-              {activeDetail === 'notice' && (
-                <div className="text-xs sm:text-sm">
-                  <p className="font-semibold">
-                    {latestNotice ? latestNotice.title : 'اطلاعیه تازه تاییدشده ثبت نشده است'}
-                  </p>
-                  <p className="text-[#57534E] dark:text-[#A8A29E] mt-0.5">
-                    {latestNotice
-                      ? latestNotice.shortSummaryFa
-                      : 'نبود اطلاعیه به معنای دایر بودن قطعی دروس نیست.'}
-                  </p>
-                </div>
-              )}
-
-              <button
-                type="button"
-                onClick={() => {
-                  const routeMap: Record<string, string> = {
-                    clocks: '#/tool/10',
-                    lunar: '#/tool/10',
-                    holiday: '#/tool/11',
-                    rate: '#/tool/1',
-                    notice: '#/tool/19',
-                  };
-                  onNavigate(routeMap[activeDetail] ?? '#/');
-                }}
-                className="min-h-[44px] px-4 rounded-xl bg-[#0F5C5C] text-white dark:bg-[#2DD4BF] dark:text-[#0B1716] text-xs font-semibold hover:opacity-95 shrink-0 cursor-pointer whitespace-nowrap"
-              >
-                باز کردن صفحه کامل
-              </button>
+          <div className="mt-2 space-y-0.5 tabular-nums">
+            <div className="flex items-baseline justify-between text-[13px] font-black">
+              <span>عراق</span>
+              <span className="ltr-inline font-mono">{baghdad.timeText.slice(0, 5)}</span>
             </div>
+            <div className="flex items-baseline justify-between text-[11.5px] font-semibold text-[var(--ink-3)]">
+              <span>ایران</span>
+              <span className="ltr-inline font-mono">{tehran.timeText.slice(0, 5)}</span>
+            </div>
+          </div>
+        </button>
+
+        {/* 2. Lunar Dates */}
+        <button
+          type="button"
+          onClick={() => setActiveDetail('lunar')}
+          data-cat="mint"
+          className={`jk-press text-right rounded-[var(--r)] border p-3 cursor-pointer flex flex-col justify-between ${
+            activeDetail === 'lunar'
+              ? 'border-[var(--ink)] bg-[var(--cat-tint)] shadow-[var(--sh-sm)]'
+              : 'border-[var(--edge)] bg-[var(--surface)]'
+          }`}
+        >
+          <div className="flex items-center justify-between gap-1.5">
+            <span className="jk-label">تاریخ قمری</span>
+            <Moon className="size-3.5 text-[var(--ink-3)]" aria-hidden="true" />
+          </div>
+          <div className="mt-2">
+            <div className="text-[13px] font-black truncate">
+              {sistaniAnnouncement && sistaniAnnouncement.hijriDay
+                ? `${sistaniAnnouncement.hijriDay} / ${sistaniAnnouncement.hijriMonth} (نجف)`
+                : formatHijriDateFa(calcHijri)}
+            </div>
+            <div className="text-[11px] font-semibold text-[var(--ink-3)] truncate mt-0.5">
+              {sistaniAnnouncement ? 'تطبیق نجف و ایران' : 'محاسباتی'}
+            </div>
+          </div>
+        </button>
+
+        {/* 3. Rate */}
+        <button
+          type="button"
+          onClick={() => setActiveDetail('rate')}
+          data-cat="yellow"
+          className={`jk-press text-right rounded-[var(--r)] border p-3 cursor-pointer flex flex-col justify-between ${
+            activeDetail === 'rate'
+              ? 'border-[var(--ink)] bg-[var(--cat-tint)] shadow-[var(--sh-sm)]'
+              : 'border-[var(--edge)] bg-[var(--surface)]'
+          }`}
+        >
+          <div className="flex items-center justify-between gap-1.5">
+            <span className="jk-label">هر ۱٬۰۰۰ دینار</span>
+            <Coins className="size-3.5 text-[var(--ink-3)]" aria-hidden="true" />
+          </div>
+          <div className="mt-2">
+            <div className="text-[13px] font-black tabular-nums truncate">
+              {activeIqd ? `${formatFaNumber(activeIqd * 1000)} تومان` : 'ورود نرخ دستی'}
+            </div>
+            <div className="text-[11px] font-semibold text-[var(--ink-3)] truncate mt-0.5">
+              {iqdSource}
+            </div>
+          </div>
+        </button>
+
+        {/* 4. Holiday */}
+        <button
+          type="button"
+          onClick={() => setActiveDetail('holiday')}
+          data-cat="orange"
+          className={`jk-press text-right rounded-[var(--r)] border p-3 cursor-pointer flex flex-col justify-between ${
+            activeDetail === 'holiday'
+              ? 'border-[var(--ink)] bg-[var(--cat-tint)] shadow-[var(--sh-sm)]'
+              : 'border-[var(--edge)] bg-[var(--surface)]'
+          }`}
+        >
+          <div className="flex items-center justify-between gap-1.5">
+            <span className="jk-label">وضعیت تعطیلی</span>
+            <Calendar className="size-3.5 text-[var(--ink-3)]" aria-hidden="true" />
+          </div>
+          <div className="mt-2">
+            <div className="text-[13px] font-black truncate">
+              {iqHolidayToday || iqWeekend ? 'عراق: تعطیل' : 'عراق: روز کاری'}
+            </div>
+            <div className="text-[11px] font-semibold text-[var(--ink-3)] truncate mt-0.5">
+              {irHolidayToday || irWeekend ? 'ایران: تعطیل' : 'ایران: روز کاری'}
+            </div>
+          </div>
+        </button>
+
+        {/* 5. Latest Hawza Notice (Full-width bottom row inside card) */}
+        <button
+          type="button"
+          onClick={() => setActiveDetail('notice')}
+          data-cat="lavender"
+          className={`jk-press col-span-2 text-right rounded-[var(--r)] border p-3 cursor-pointer flex items-center justify-between gap-3 ${
+            activeDetail === 'notice'
+              ? 'border-[var(--ink)] bg-[var(--cat-tint)] shadow-[var(--sh-sm)]'
+              : 'border-[var(--edge)] bg-[var(--surface)]'
+          }`}
+        >
+          <div className="min-w-0">
+            <div className="jk-label">آخرین اعلان حوزه و شهریه</div>
+            <div className="text-[13px] font-black truncate mt-0.5">
+              {latestNotice ? latestNotice.title : 'اعلان فعال تازه ثبت نشده'}
+            </div>
+          </div>
+          <ScrollText className="size-4 shrink-0 text-[var(--ink-3)]" aria-hidden="true" />
+        </button>
+        {/* 6. Live Next Prayer Countdown for Active City */}
+        {nextPrayerInfo && (
+          <button
+            type="button"
+            onClick={() => onNavigate('#/tool/14')}
+            className="jk-press col-span-2 text-right rounded-[var(--r)] border border-[var(--edge)] bg-[var(--paper-2)] hover:border-[var(--edge-strong)] px-3 py-2.5 cursor-pointer flex items-center justify-between gap-2"
+          >
+            <div className="flex items-center gap-2 min-w-0">
+              <Compass className="size-4 shrink-0 text-[var(--turq)]" aria-hidden="true" />
+              <div className="min-w-0">
+                <div className="text-[11.5px] font-bold text-[var(--ink-2)] truncate">
+                  وقت شرعی بعدی {city}: <strong className="text-[var(--ink)]">{nextPrayerInfo.label}</strong>
+                </div>
+                <div className="text-[10.5px] text-[var(--ink-3)] tabular-nums">
+                  تا {nextPrayerInfo.remText}
+                </div>
+              </div>
+            </div>
+            <span className="shrink-0 font-mono text-[13px] font-black text-[var(--ink)] tabular-nums ltr-inline px-2 py-0.5 rounded-md bg-[var(--surface)] border border-[var(--edge)]">
+              {nextPrayerInfo.timeText}
+            </span>
+          </button>
+        )}
+      </div>
+
+      {/* Interactive Detail Bar */}
+      <div className="border-t border-[var(--edge)] bg-[var(--paper-2)] px-4 py-3 flex items-center justify-between gap-3 text-[12px]">
+        <div className="min-w-0 text-[var(--ink-2)] leading-snug">
+          {activeDetail === 'clocks' && (
+            <span>
+              بغداد/نجف ({baghdad.isoDate}) · تهران ({tehran.isoDate})
+            </span>
+          )}
+          {activeDetail === 'lunar' && (
+            <span>
+              ایران:{' '}
+              {iranAnnouncement?.hijriDay ? iranAnnouncement.summary : 'ثبت نشده'} · نجف:{' '}
+              {sistaniAnnouncement?.hijriDay ? sistaniAnnouncement.summary : formatHijriDateFa(calcHijri)}
+            </span>
+          )}
+          {activeDetail === 'holiday' && (
+            <span>
+              عراق: {iqHolidayToday ? iqHolidayToday.title : iqWeekend ? 'آخر هفته' : 'روز کاری'} · ایران:{' '}
+              {irHolidayToday ? irHolidayToday.title : irWeekend ? 'جمعه' : 'روز کاری'}
+            </span>
+          )}
+          {activeDetail === 'rate' && (
+            <span className="tabular-nums">
+              {activeIqd
+                ? `دینار: ${formatFaNumber(activeIqd, 2)} ت${
+                    activeUsd ? ` · دلار: ${formatFaNumber(activeUsd, 0)} ت` : ''
+                  }${activeEur ? ` · یورو: ${formatFaNumber(activeEur, 0)} ت` : ''}${
+                    ratesUpdated ? ` (${ratesUpdated})` : ''
+                  }`
+                : 'نرخ صرافی یا فید emam.my را در مبدل ارز تنظیم کنید.'}
+            </span>
+          )}
+          {activeDetail === 'notice' && (
+            <span className="line-clamp-1">
+              {latestNotice ? latestNotice.shortSummaryFa : 'اطلاعیه‌های منقضی به‌صورت خودکار حذف شده‌اند.'}
+            </span>
           )}
         </div>
-      )}
-    </section>
+
+        <button
+          type="button"
+          onClick={() => onNavigate(routeMap[activeDetail] ?? '#/tool/1')}
+          className="jk-btn jk-btn-primary shrink-0 !min-h-[34px] !px-3 !text-[12px]"
+        >
+          <span>باز کردن</span>
+          <ArrowLeft className="size-3.5" aria-hidden="true" />
+        </button>
+      </div>
+    </div>
   );
 };

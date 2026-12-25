@@ -4,6 +4,7 @@ export interface TriCurrencyResult {
   toman: number;
   iqd: number;
   usd: number;
+  eur: number | null;
 }
 
 /**
@@ -12,27 +13,37 @@ export interface TriCurrencyResult {
  */
 export function convertTriCurrency(
   amount: number,
-  from: 'IQD' | 'TOMAN' | 'USD',
+  from: 'IQD' | 'TOMAN' | 'USD' | 'EUR',
   iqdTomanPerUnit: number,
-  usdTomanPerUnit: number
+  usdTomanPerUnit: number,
+  eurTomanPerUnit?: number | null
 ): TriCurrencyResult | null {
   if (!Number.isFinite(amount) || amount < 0) return null;
   if (!Number.isFinite(iqdTomanPerUnit) || iqdTomanPerUnit <= 0) return null;
   if (!Number.isFinite(usdTomanPerUnit) || usdTomanPerUnit <= 0) return null;
+
+  const validEur =
+    typeof eurTomanPerUnit === 'number' && Number.isFinite(eurTomanPerUnit) && eurTomanPerUnit > 0
+      ? eurTomanPerUnit
+      : null;
 
   let toman: number;
   if (from === 'TOMAN') {
     toman = amount;
   } else if (from === 'IQD') {
     toman = amount * iqdTomanPerUnit;
-  } else {
+  } else if (from === 'USD') {
     toman = amount * usdTomanPerUnit;
+  } else {
+    if (!validEur) return null;
+    toman = amount * validEur;
   }
 
   return {
     toman,
     iqd: toman / iqdTomanPerUnit,
     usd: toman / usdTomanPerUnit,
+    eur: validEur ? toman / validEur : null,
   };
 }
 
@@ -42,14 +53,32 @@ export function normalizeIqdRateToPerUnit(rateValue: number, unitScale: 1 | 100 
 }
 
 export interface CustomsBreakdown {
+  eurValue: number;
   customsBaseToman: number;
   dutyToman: number;
   vatToman: number;
   redCrescentToman: number;
+  wasteToman: number;
   fixedFeeToman: number;
   totalToman: number;
   matchedBracketLabel: string;
   dutyPercent: number;
+}
+
+export function convertPriceToEur(
+  amount: number,
+  currency: 'IQD' | 'USD' | 'EUR',
+  iqdPerEur: number,
+  usdPerEur: number
+): number | null {
+  if (!Number.isFinite(amount) || amount <= 0) return null;
+  if (currency === 'EUR') return amount;
+  if (currency === 'IQD') {
+    if (!Number.isFinite(iqdPerEur) || iqdPerEur <= 0) return null;
+    return amount / iqdPerEur;
+  }
+  if (!Number.isFinite(usdPerEur) || usdPerEur <= 0) return null;
+  return amount / usdPerEur;
 }
 
 export function calculateCustomsFromRule(
@@ -69,15 +98,18 @@ export function calculateCustomsFromRule(
   const dutyToman = customsBaseToman * (bracket.dutyPercent / 100);
   const vatToman = (customsBaseToman + dutyToman) * (rule.vatPercent / 100);
   const redCrescentToman = dutyToman * ((rule.redCrescentPercentOfDuty ?? 0) / 100);
+  const wasteToman = customsBaseToman * ((rule.wastePercentOfBase ?? 0) / 100);
   const fixedFeeToman = rule.fixedFeeToman ?? 0;
 
   return {
+    eurValue,
     customsBaseToman,
     dutyToman,
     vatToman,
     redCrescentToman,
+    wasteToman,
     fixedFeeToman,
-    totalToman: dutyToman + vatToman + redCrescentToman + fixedFeeToman,
+    totalToman: dutyToman + vatToman + redCrescentToman + wasteToman + fixedFeeToman,
     matchedBracketLabel: bracket.label,
     dutyPercent: bracket.dutyPercent,
   };
@@ -93,7 +125,7 @@ export interface IraqVsIranComparison {
 
 export function compareIraqVsIranPurchase(params: {
   iraqPrice: number;
-  iraqCurrency: 'IQD' | 'USD';
+  iraqCurrency: 'IQD' | 'USD' | 'EUR';
   purchaseRateTomanPerUnit: number;
   registrationCostToman: number;
   iranPriceToman: number;

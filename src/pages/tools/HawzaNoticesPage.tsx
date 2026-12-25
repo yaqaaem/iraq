@@ -105,8 +105,8 @@ export const HawzaNoticesPage: React.FC<HawzaNoticesPageProps> = ({
             onClick={() => onNavigate(`#/tool/${tab.id}`)}
             className={`min-h-[44px] px-3.5 rounded-xl text-xs sm:text-sm font-medium whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
               toolId === tab.id
-                ? 'bg-[#0F5C5C] text-white dark:bg-[#2DD4BF] dark:text-[#0B1716]'
-                : 'bg-white dark:bg-[#171B19] border border-[#E7E2D8] dark:border-[#262B29] text-[#44403C] dark:text-[#D6D3D1]'
+                ? 'bg-[var(--ink)] text-[var(--paper)] border border-[var(--ink)] shadow-[var(--sh-sm)] jk-press'
+                : 'bg-[var(--surface)] border border-[var(--edge)] text-[var(--ink)] jk-press'
             }`}
           >
             {tab.label}
@@ -132,8 +132,8 @@ export const HawzaNoticesPage: React.FC<HawzaNoticesPageProps> = ({
                 onClick={() => setEntityFilter(f.id)}
                 className={`min-h-[40px] px-3 rounded-xl text-xs font-medium cursor-pointer ${
                   entityFilter === f.id
-                    ? 'bg-[#0F5C5C] text-white dark:bg-[#2DD4BF] dark:text-[#0B1716]'
-                    : 'bg-white dark:bg-[#171B19] border border-[#E7E2D8] dark:border-[#262B29]'
+                    ? 'bg-[var(--ink)] text-[var(--paper)] border border-[var(--ink)] shadow-[var(--sh-sm)] jk-press'
+                    : 'bg-[var(--surface)] border border-[var(--edge)] text-[var(--ink)] jk-press'
                 }`}
               >
                 {f.label}
@@ -146,7 +146,7 @@ export const HawzaNoticesPage: React.FC<HawzaNoticesPageProps> = ({
               type="checkbox"
               checked={showExpired}
               onChange={(e) => setShowExpired(e.target.checked)}
-              className="w-4 h-4 accent-[#0F5C5C]"
+              className="w-4 h-4 accent-[var(--ink)]"
             />
             <span>نمایش گزارش‌ها و اطلاعیه‌های منقضی (با تاریخ صریح)</span>
           </label>
@@ -157,7 +157,7 @@ export const HawzaNoticesPage: React.FC<HawzaNoticesPageProps> = ({
       {toolId === 17 && (
         <div className="space-y-3">
           {lessons.length === 0 ? (
-            <div className="rounded-2xl border border-[#E7E2D8] dark:border-[#262B29] bg-white dark:bg-[#171B19] p-5 text-sm text-[#57534E] dark:text-[#A8A29E]">
+            <div className="jk-card p-5 text-sm text-[var(--ink-2)]">
               گزارش فعالی برای این فیلتر ثبت نشده است. نبود اطلاعیه به معنای دایر بودن قطعی دروس نیست.
             </div>
           ) : (
@@ -166,7 +166,7 @@ export const HawzaNoticesPage: React.FC<HawzaNoticesPageProps> = ({
               return (
                 <article
                   key={item.id}
-                  className="rounded-2xl border border-[#E7E2D8] dark:border-[#262B29] bg-white dark:bg-[#171B19] p-4 sm:p-5 space-y-2"
+                  className="jk-card p-4 sm:p-5 space-y-2"
                 >
                   <div className="flex flex-wrap items-baseline justify-between gap-2">
                     <h2 className="text-base font-bold">{item.title}</h2>
@@ -174,7 +174,7 @@ export const HawzaNoticesPage: React.FC<HawzaNoticesPageProps> = ({
                       وضعیت: {eff === 'expired' ? 'منقضی‌شده' : lessonStateLabel[item.lessonState]}
                     </span>
                   </div>
-                  <div className="text-xs text-[#57534E] dark:text-[#A8A29E]">
+                  <div className="text-xs text-[var(--ink-2)]">
                     {entityTypeFa[item.entityType]}: {item.entityName} · انتشار:{' '}
                     {formatIsoDateFa(item.publishedAt)}
                   </div>
@@ -193,21 +193,21 @@ export const HawzaNoticesPage: React.FC<HawzaNoticesPageProps> = ({
           {(dataset.notices?.shahriyeh ?? []).map((sh) => (
             <article
               key={sh.id}
-              className="rounded-2xl border border-[#E7E2D8] dark:border-[#262B29] bg-white dark:bg-[#171B19] p-4 sm:p-5 flex flex-col justify-between gap-3"
+              className="jk-card p-4 sm:p-5 flex flex-col justify-between gap-3"
             >
               <div className="space-y-2">
                 <h2 className="text-base font-bold">{sh.officeName}</h2>
-                <div className="text-sm font-semibold text-[#0F5C5C] dark:text-[#2DD4BF]">
+                <div className="text-sm font-semibold text-[var(--ink)] font-black">
                   {sh.periodLabel}
                 </div>
                 {(sh.startDate || sh.endDate) && (
-                  <div className="text-xs text-[#57534E] dark:text-[#A8A29E] tabular-nums">
+                  <div className="text-xs text-[var(--ink-2)] tabular-nums">
                     شروع: {sh.startDate || 'نامشخص'} · پایان: {sh.endDate || 'نامشخص'}
                   </div>
                 )}
                 <p className="text-xs text-[#44403C] dark:text-[#D6D3D1]">{sh.note}</p>
               </div>
-              <div className="pt-2 border-t border-[#F0ECE4] dark:border-[#232927]">
+              <div className="pt-2 border-t border-[var(--line-soft)]">
                 <RecordMetaLine record={sh} />
               </div>
             </article>
@@ -219,16 +219,16 @@ export const HawzaNoticesPage: React.FC<HawzaNoticesPageProps> = ({
       {toolId === 19 && (
         <div className="space-y-3">
           {notices.length === 0 ? (
-            <div className="rounded-2xl border border-[#E7E2D8] dark:border-[#262B29] bg-white dark:bg-[#171B19] p-5 text-sm text-[#57534E] dark:text-[#A8A29E]">
+            <div className="jk-card p-5 text-sm text-[var(--ink-2)]">
               اطلاعیه فعالی مطابق فیلتر وجود ندارد. برای دیدن گزارش‌های قبلی، گزینه نمایش اطلاعیه‌های منقضی را فعال کنید.
             </div>
           ) : (
             notices.map((n) => (
               <article
                 key={n.id}
-                className="rounded-2xl border border-[#E7E2D8] dark:border-[#262B29] bg-white dark:bg-[#171B19] p-4 sm:p-5 space-y-2"
+                className="jk-card p-4 sm:p-5 space-y-2"
               >
-                <div className="text-xs text-[#57534E] dark:text-[#A8A29E]">
+                <div className="text-xs text-[var(--ink-2)]">
                   {noticeCatFa[n.category]} · {entityTypeFa[n.entityType]}: {n.entityName} · انتشار:{' '}
                   {formatIsoDateFa(n.publishedAt)}
                 </div>

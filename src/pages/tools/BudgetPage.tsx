@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
-import { Plus, Trash2 } from 'lucide-react';
+import { Copy, Plus, Sparkles, Trash2 } from 'lucide-react';
 import { PageHeader } from '../../components/PageHeader';
+import { useToast } from '../../components/Toast';
 import { calculateSettlementBudget, evaluateHouseOption } from '../../lib/finance';
 import { formatFaNumber, parseLocalizedNumber } from '../../lib/text';
 import type { BudgetRow, HouseOption } from '../../types/data';
@@ -11,6 +12,8 @@ interface BudgetPageProps {
   rows: BudgetRow[];
   houseA: HouseOption;
   houseB: HouseOption;
+  iqdToman?: number | null;
+  usdToman?: number | null;
   onChangeCurrency: (c: 'IQD' | 'TOMAN' | 'USD') => void;
   onChangeMembers: (n: number) => void;
   onChangeRows: (rows: BudgetRow[]) => void;
@@ -38,6 +41,8 @@ export const BudgetPage: React.FC<BudgetPageProps> = ({
   rows,
   houseA,
   houseB,
+  iqdToman,
+  usdToman,
   onChangeCurrency,
   onChangeMembers,
   onChangeRows,
@@ -50,11 +55,69 @@ export const BudgetPage: React.FC<BudgetPageProps> = ({
   const [newCat, setNewCat] = useState<BudgetRow['category']>('monthly');
   const [newAmount, setNewAmount] = useState('');
   const [newPerMember, setNewPerMember] = useState(false);
+  const { showToast } = useToast();
 
   const summary = useMemo(() => calculateSettlementBudget(rows, members), [rows, members]);
   const evalA = useMemo(() => evaluateHouseOption(houseA), [houseA]);
   const evalB = useMemo(() => evaluateHouseOption(houseB), [houseB]);
   const unit = CURRENCY_LABELS[currency];
+
+  const applyNajafPreset = (kind: 'single' | 'family') => {
+    onChangeCurrency('IQD');
+    if (kind === 'single') {
+      onChangeMembers(1);
+      onChangeRows([
+        { id: 'ns-1', label: 'خرید وسایل اولیه اتاق و آشپزخانه', category: 'initial', amount: 350000, perMember: false },
+        { id: 'ns-2', label: 'ودیعه منزل مشترک (تأمينات)', category: 'deposit', amount: 250000, perMember: false },
+        { id: 'ns-3', label: 'سهم اجاره ماهانه', category: 'monthly', amount: 200000, perMember: false },
+        { id: 'ns-4', label: 'مولّده برق و اینترنت خانگی', category: 'monthly', amount: 55000, perMember: false },
+        { id: 'ns-5', label: 'خوراک و مایحتاج روزانه', category: 'monthly', amount: 220000, perMember: true },
+        { id: 'ns-6', label: 'تاکسی، سیم‌کارت و مخارج شخصی', category: 'monthly', amount: 75000, perMember: true },
+      ]);
+      showToast('الگوی تقریبی طلبه مجرد نجف (به دینار) بارگذاری شد');
+    } else {
+      onChangeMembers(4);
+      onChangeRows([
+        { id: 'nf-1', label: 'وسایل منزل اولیه (یخچال، کولر/اسپلیت، فرش)', category: 'initial', amount: 2200000, perMember: false },
+        { id: 'nf-2', label: 'ودیعه اجاره منزل (تأمينات)', category: 'deposit', amount: 600000, perMember: false },
+        { id: 'nf-3', label: 'اجاره ماهانه منزل در نجف', category: 'monthly', amount: 550000, perMember: false },
+        { id: 'nf-4', label: 'مولّده (۷ آمپر) + برق و آب و اینترنت', category: 'monthly', amount: 165000, perMember: false },
+        { id: 'nf-5', label: 'خوراک و خرید سوپرمارکت (به‌ازای هر نفر)', category: 'monthly', amount: 150000, perMember: true },
+        { id: 'nf-6', label: 'رفت‌وآمد، درمان و هزینه متفرقه خانواده', category: 'monthly', amount: 200000, perMember: false },
+      ]);
+      showToast('الگوی تقریبی خانواده ۴ نفره نجف (به دینار) بارگذاری شد');
+    }
+  };
+
+  const handleCopyBudgetSummary = async () => {
+    const lines = [
+      `گزارش بودجه استقرار در عراق (عراقیار — ${formatFaNumber(members)} نفر، واحد: ${unit})`,
+      `• خرید اولیه: ${formatFaNumber(summary.initialPurchase)} ${unit}`,
+      `• ودیعه قابل بازگشت: ${formatFaNumber(summary.refundableDeposit)} ${unit}`,
+      `• خرج ماهانه ثابت: ${formatFaNumber(summary.monthlyExpense)} ${unit}`,
+      `• نقدینگی لازم ماه اول: ${formatFaNumber(summary.firstMonthCashNeeded)} ${unit}`,
+    ];
+    try {
+      await navigator.clipboard.writeText(lines.join('\n'));
+      showToast('خلاصه بودجه در حافظه کپی شد');
+    } catch {
+      showToast('دسترسی به حافظه میسر نشد');
+    }
+  };
+
+  const formatEquivalent = (val: number): string | null => {
+    if (!Number.isFinite(val) || val <= 0) return null;
+    if (currency === 'IQD' && iqdToman) {
+      return `≈ ${formatFaNumber(val * iqdToman, 0)} تومان`;
+    }
+    if (currency === 'USD' && usdToman) {
+      return `≈ ${formatFaNumber(val * usdToman, 0)} تومان`;
+    }
+    if (currency === 'TOMAN' && iqdToman) {
+      return `≈ ${formatFaNumber(val / iqdToman, 0)} دینار`;
+    }
+    return null;
+  };
 
   const handleAddRow = (e: React.FormEvent) => {
     e.preventDefault();
@@ -106,38 +169,86 @@ export const BudgetPage: React.FC<BudgetPageProps> = ({
 
       {/* Summary Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <div className="rounded-2xl border border-[#E7E2D8] dark:border-[#262B29] bg-white dark:bg-[#171B19] p-4">
-          <div className="text-xs text-[#57534E] dark:text-[#A8A29E]">جمع خرید اولیه</div>
+        <div className="jk-card p-4">
+          <div className="text-xs text-[var(--ink-2)]">جمع خرید اولیه</div>
           <div className="mt-1.5 text-lg sm:text-xl font-bold tabular-nums">
             {formatFaNumber(summary.initialPurchase)} <span className="text-xs font-normal">{unit}</span>
           </div>
+          {formatEquivalent(summary.initialPurchase) && (
+            <div className="mt-1 text-[11px] text-[var(--ink-3)] tabular-nums">
+              {formatEquivalent(summary.initialPurchase)}
+            </div>
+          )}
         </div>
-        <div className="rounded-2xl border border-[#E7E2D8] dark:border-[#262B29] bg-white dark:bg-[#171B19] p-4">
-          <div className="text-xs text-[#57534E] dark:text-[#A8A29E]">ودیعه قابل بازگشت</div>
+        <div className="jk-card p-4">
+          <div className="text-xs text-[var(--ink-2)]">ودیعه قابل بازگشت</div>
           <div className="mt-1.5 text-lg sm:text-xl font-bold tabular-nums">
             {formatFaNumber(summary.refundableDeposit)} <span className="text-xs font-normal">{unit}</span>
           </div>
+          {formatEquivalent(summary.refundableDeposit) && (
+            <div className="mt-1 text-[11px] text-[var(--ink-3)] tabular-nums">
+              {formatEquivalent(summary.refundableDeposit)}
+            </div>
+          )}
         </div>
-        <div className="rounded-2xl border border-[#E7E2D8] dark:border-[#262B29] bg-white dark:bg-[#171B19] p-4">
-          <div className="text-xs text-[#57534E] dark:text-[#A8A29E]">خرج ماهانه ثابت</div>
+        <div className="jk-card p-4">
+          <div className="text-xs text-[var(--ink-2)]">خرج ماهانه ثابت</div>
           <div className="mt-1.5 text-lg sm:text-xl font-bold tabular-nums">
             {formatFaNumber(summary.monthlyExpense)} <span className="text-xs font-normal">{unit}</span>
           </div>
+          {formatEquivalent(summary.monthlyExpense) && (
+            <div className="mt-1 text-[11px] text-[var(--ink-3)] tabular-nums">
+              {formatEquivalent(summary.monthlyExpense)}
+            </div>
+          )}
         </div>
-        <div className="rounded-2xl border border-[#0F5C5C]/40 dark:border-[#2DD4BF]/40 bg-[#F0F7F6] dark:bg-[#142624] p-4">
-          <div className="text-xs text-[#0F5C5C] dark:text-[#2DD4BF]">
+        <div className="rounded-2xl border border-[var(--edge-strong)] shadow-[var(--sh-sm)] bg-[var(--cat-tint)] p-4">
+          <div className="text-xs text-[var(--ink)] font-black">
             نقدینگی لازم ماه اول (اولیه + ودیعه + ۱ ماه)
           </div>
-          <div className="mt-1.5 text-lg sm:text-xl font-bold tabular-nums text-[#0F5C5C] dark:text-[#2DD4BF]">
+          <div className="mt-1.5 text-lg sm:text-xl font-bold tabular-nums text-[var(--ink)] font-black">
             {formatFaNumber(summary.firstMonthCashNeeded)} <span className="text-xs font-normal">{unit}</span>
           </div>
+          {formatEquivalent(summary.firstMonthCashNeeded) && (
+            <div className="mt-1 text-[11px] font-semibold text-[var(--ink-2)] tabular-nums">
+              {formatEquivalent(summary.firstMonthCashNeeded)}
+            </div>
+          )}
         </div>
       </div>
 
       {/* Controls & Editable Rows */}
-      <section className="rounded-2xl border border-[#E7E2D8] dark:border-[#262B29] bg-white dark:bg-[#171B19] p-4 sm:p-5 space-y-4">
+      <section className="jk-card p-4 sm:p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-base font-bold">ردیف‌های بودجه قابل ویرایش</h2>
+          <div className="space-y-1.5">
+            <h2 className="text-base font-bold">ردیف‌های بودجه قابل ویرایش</h2>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => applyNajafPreset('single')}
+                className="jk-chip !min-h-[32px] !px-2.5 !text-[11.5px]"
+              >
+                <Sparkles className="size-3.5" />
+                <span>الگوی طلبه مجرد نجف</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => applyNajafPreset('family')}
+                className="jk-chip !min-h-[32px] !px-2.5 !text-[11.5px]"
+              >
+                <Sparkles className="size-3.5" />
+                <span>الگوی خانواده ۴ نفره نجف</span>
+              </button>
+              <button
+                type="button"
+                onClick={handleCopyBudgetSummary}
+                className="jk-chip !min-h-[32px] !px-2.5 !text-[11.5px]"
+              >
+                <Copy className="size-3.5" />
+                <span>کپی گزارش</span>
+              </button>
+            </div>
+          </div>
           <div className="flex flex-wrap items-center gap-3">
             <label className="flex items-center gap-2 text-xs font-semibold">
               <span>تعداد اعضای خانواده:</span>
@@ -148,7 +259,7 @@ export const BudgetPage: React.FC<BudgetPageProps> = ({
                 dir="ltr"
                 value={members}
                 onChange={(e) => onChangeMembers(Math.max(1, parseInt(e.target.value, 10) || 1))}
-                className="w-20 min-h-[40px] px-2.5 rounded-xl border border-[#DDD6C8] dark:border-[#2C3330] bg-[#FAF8F4] dark:bg-[#121614] text-sm tabular-nums"
+                className="w-20 min-h-[40px] px-2.5 rounded-xl jk-field text-sm tabular-nums"
               />
             </label>
             <label className="flex items-center gap-2 text-xs font-semibold">
@@ -156,7 +267,7 @@ export const BudgetPage: React.FC<BudgetPageProps> = ({
               <select
                 value={currency}
                 onChange={(e) => onChangeCurrency(e.target.value as 'IQD' | 'TOMAN' | 'USD')}
-                className="min-h-[40px] px-3 rounded-xl border border-[#DDD6C8] dark:border-[#2C3330] bg-[#FAF8F4] dark:bg-[#121614] text-xs cursor-pointer"
+                className="min-h-[40px] px-3 rounded-xl jk-field text-xs cursor-pointer"
               >
                 <option value="IQD">دینار عراق</option>
                 <option value="TOMAN">تومان ایران</option>
@@ -166,7 +277,7 @@ export const BudgetPage: React.FC<BudgetPageProps> = ({
           </div>
         </div>
 
-        <div className="divide-y divide-[#F0ECE4] dark:divide-[#232927]">
+        <div className="divide-y divide-[var(--line-soft)]">
           {rows.map((row) => (
             <div
               key={row.id}
@@ -174,7 +285,7 @@ export const BudgetPage: React.FC<BudgetPageProps> = ({
             >
               <div className="min-w-0">
                 <div className="text-sm font-semibold">{row.label}</div>
-                <div className="text-xs text-[#57534E] dark:text-[#A8A29E]">
+                <div className="text-xs text-[var(--ink-2)]">
                   {CAT_LABELS[row.category]}
                   {row.perMember ? ` · ضربدر ${formatFaNumber(members)} نفر` : ''}
                 </div>
@@ -187,7 +298,7 @@ export const BudgetPage: React.FC<BudgetPageProps> = ({
                   aria-label={`مبلغ ${row.label}`}
                   value={String(row.amount)}
                   onChange={(e) => updateRowAmount(row.id, e.target.value)}
-                  className="w-36 min-h-[44px] px-3 rounded-xl border border-[#DDD6C8] dark:border-[#2C3330] bg-[#FAF8F4] dark:bg-[#121614] text-sm tabular-nums"
+                  className="w-36 min-h-[44px] px-3 rounded-xl jk-field text-sm tabular-nums"
                 />
                 <button
                   type="button"
@@ -205,7 +316,7 @@ export const BudgetPage: React.FC<BudgetPageProps> = ({
         {/* Add row form */}
         <form
           onSubmit={handleAddRow}
-          className="pt-4 border-t border-[#E7E2D8] dark:border-[#262B29] grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end"
+          className="pt-4 border-t border-[var(--edge)] grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end"
         >
           <div className="sm:col-span-4">
             <label htmlFor="new-b-label" className="block text-xs font-semibold mb-1">
@@ -217,7 +328,7 @@ export const BudgetPage: React.FC<BudgetPageProps> = ({
               value={newLabel}
               onChange={(e) => setNewLabel(e.target.value)}
               placeholder="مثلاً: شهریه مدرسه یا سرویس"
-              className="w-full min-h-[44px] px-3 rounded-xl border border-[#DDD6C8] dark:border-[#2C3330] bg-[#FAF8F4] dark:bg-[#121614] text-sm"
+              className="w-full min-h-[44px] px-3 rounded-xl jk-field text-sm"
             />
           </div>
           <div className="sm:col-span-3">
@@ -228,7 +339,7 @@ export const BudgetPage: React.FC<BudgetPageProps> = ({
               id="new-b-cat"
               value={newCat}
               onChange={(e) => setNewCat(e.target.value as BudgetRow['category'])}
-              className="w-full min-h-[44px] px-3 rounded-xl border border-[#DDD6C8] dark:border-[#2C3330] bg-[#FAF8F4] dark:bg-[#121614] text-xs cursor-pointer"
+              className="w-full min-h-[44px] px-3 rounded-xl jk-field text-xs cursor-pointer"
             >
               <option value="initial">خرید اولیه</option>
               <option value="deposit">ودیعه قابل بازگشت</option>
@@ -247,7 +358,7 @@ export const BudgetPage: React.FC<BudgetPageProps> = ({
               value={newAmount}
               onChange={(e) => setNewAmount(e.target.value)}
               placeholder="0"
-              className="w-full min-h-[44px] px-3 rounded-xl border border-[#DDD6C8] dark:border-[#2C3330] bg-[#FAF8F4] dark:bg-[#121614] text-sm tabular-nums"
+              className="w-full min-h-[44px] px-3 rounded-xl jk-field text-sm tabular-nums"
             />
           </div>
           <div className="sm:col-span-3 flex items-center gap-2">
@@ -256,13 +367,13 @@ export const BudgetPage: React.FC<BudgetPageProps> = ({
                 type="checkbox"
                 checked={newPerMember}
                 onChange={(e) => setNewPerMember(e.target.checked)}
-                className="w-4 h-4 accent-[#0F5C5C]"
+                className="w-4 h-4 accent-[var(--ink)]"
               />
               <span>به‌ازای هر نفر</span>
             </label>
             <button
               type="submit"
-              className="flex-1 min-h-[44px] px-3 rounded-xl bg-[#0F5C5C] text-white dark:bg-[#2DD4BF] dark:text-[#0B1716] text-xs font-semibold inline-flex items-center justify-center gap-1 cursor-pointer"
+              className="flex-1 min-h-[44px] px-3 rounded-xl bg-[var(--ink)] text-[var(--paper)] border border-[var(--ink)] shadow-[var(--sh-sm)] jk-press text-xs font-semibold inline-flex items-center justify-center gap-1 cursor-pointer"
             >
               <Plus className="w-4 h-4" />
               <span>افزودن</span>
@@ -272,10 +383,10 @@ export const BudgetPage: React.FC<BudgetPageProps> = ({
       </section>
 
       {/* Two-House Comparison */}
-      <section className="rounded-2xl border border-[#E7E2D8] dark:border-[#262B29] bg-white dark:bg-[#171B19] p-4 sm:p-5 space-y-4">
+      <section className="jk-card p-4 sm:p-5 space-y-4">
         <div>
           <h2 className="text-base font-bold">مقایسه دو گزینه منزل (با لحاظ واسطه، رفت‌وآمد، مولّده و خدمات)</h2>
-          <p className="text-xs text-[#57534E] dark:text-[#A8A29E] mt-0.5">
+          <p className="text-xs text-[var(--ink-2)] mt-0.5">
             گاهی خانه ارزان‌تر در محله دورتر به دلیل هزینه رفت‌وآمد یا آمپر مولّده در طول سال گران‌تر تمام می‌شود.
           </p>
         </div>
@@ -289,13 +400,13 @@ export const BudgetPage: React.FC<BudgetPageProps> = ({
           ).map(({ key, data, metrics }) => (
             <div
               key={key}
-              className="rounded-xl border border-[#E7E2D8] dark:border-[#262B29] bg-[#FAF8F4] dark:bg-[#121614] p-4 space-y-3"
+              className="rounded-[var(--r)] border border-[var(--edge)] bg-[var(--paper-2)] p-4 space-y-3"
             >
               <input
                 type="text"
                 value={data.name}
                 onChange={(e) => updateHouseField(key, 'name', e.target.value)}
-                className="w-full min-h-[40px] px-3 rounded-xl border border-[#DDD6C8] dark:border-[#2C3330] bg-white dark:bg-[#171B19] text-sm font-bold"
+                className="w-full min-h-[40px] px-3 rounded-xl jk-field text-sm font-bold"
               />
               <div className="grid grid-cols-2 gap-2.5 text-xs">
                 {(
@@ -316,13 +427,13 @@ export const BudgetPage: React.FC<BudgetPageProps> = ({
                       dir="ltr"
                       value={String(data[item.f])}
                       onChange={(e) => updateHouseField(key, item.f, e.target.value)}
-                      className="w-full min-h-[40px] px-2.5 rounded-lg border border-[#DDD6C8] dark:border-[#2C3330] bg-white dark:bg-[#171B19] text-sm tabular-nums"
+                      className="w-full min-h-[40px] px-2.5 rounded-lg jk-field text-sm tabular-nums"
                     />
                   </label>
                 ))}
               </div>
 
-              <div className="pt-3 border-t border-[#E7E2D8] dark:border-[#262B29] space-y-1.5 text-xs sm:text-sm tabular-nums">
+              <div className="pt-3 border-t border-[var(--edge)] space-y-1.5 text-xs sm:text-sm tabular-nums">
                 <div className="flex justify-between">
                   <span>جمع هزینه واقعی ماهانه</span>
                   <strong>{formatFaNumber(metrics.monthlyTotal)} {unit}</strong>
@@ -331,7 +442,7 @@ export const BudgetPage: React.FC<BudgetPageProps> = ({
                   <span>نقدینگی ماه اول (ودیعه + دلال + ماه اول)</span>
                   <strong>{formatFaNumber(metrics.firstMonthTotal)} {unit}</strong>
                 </div>
-                <div className="flex justify-between font-bold text-[#0F5C5C] dark:text-[#2DD4BF]">
+                <div className="flex justify-between font-bold text-[var(--ink)] font-black">
                   <span>جمع ۱۲ ماه + حق واسطه</span>
                   <span>{formatFaNumber(metrics.annualTotalWithAgent)} {unit}</span>
                 </div>
@@ -340,7 +451,7 @@ export const BudgetPage: React.FC<BudgetPageProps> = ({
           ))}
         </div>
 
-        <div className="p-3.5 rounded-xl bg-[#F0F7F6] dark:bg-[#142624] text-sm font-semibold text-[#0F5C5C] dark:text-[#2DD4BF] tabular-nums">
+        <div className="p-3.5 rounded-xl bg-[var(--cat-tint)] text-sm font-semibold text-[var(--ink)] font-black tabular-nums">
           {evalA.annualTotalWithAgent < evalB.annualTotalWithAgent
             ? `در افق یک‌ساله، «${houseA.name}» به میزان ${formatFaNumber(evalB.annualTotalWithAgent - evalA.annualTotalWithAgent)} ${unit} به‌صرفه‌تر است.`
             : evalB.annualTotalWithAgent < evalA.annualTotalWithAgent

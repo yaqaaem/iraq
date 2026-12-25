@@ -48,7 +48,7 @@ export const NewcomerPage: React.FC<NewcomerPageProps> = ({
           <button
             type="button"
             onClick={() => window.print()}
-            className="min-h-[44px] px-3.5 rounded-xl border border-[#DDD6C8] dark:border-[#2C3330] bg-white dark:bg-[#171B19] text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer"
+            className="min-h-[44px] px-3.5 rounded-xl jk-field text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer"
           >
             <Printer className="w-4 h-4" />
             <span>چاپ چک‌لیست</span>
@@ -57,19 +57,19 @@ export const NewcomerPage: React.FC<NewcomerPageProps> = ({
       />
 
       {/* Optional profile filters */}
-      <section className="no-print rounded-2xl border border-[#E7E2D8] dark:border-[#262B29] bg-white dark:bg-[#171B19] p-4 sm:p-5 space-y-4">
+      <section className="no-print jk-card p-4 sm:p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-sm sm:text-base font-bold">
             تنظیمات اختیاری وضعیت شما (برای نمایش کارهای مرتبط‌تر)
           </h2>
-          <span className="text-xs font-semibold text-[#0F5C5C] dark:text-[#2DD4BF] tabular-nums">
+          <span className="text-xs font-semibold text-[var(--ink)] font-black tabular-nums">
             پیشرفت: {formatFaNumber(completedCount)} از {formatFaNumber(activeTasks.length)} ({formatFaNumber(progressPercent)}٪)
           </span>
         </div>
 
         <div className="w-full h-2 rounded-full bg-[#EFECE5] dark:bg-[#242A28] overflow-hidden">
           <div
-            className="h-full bg-[#0F5C5C] dark:bg-[#2DD4BF] transition-all"
+            className="h-full bg-[var(--ink)] transition-all"
             style={{ width: `${progressPercent}%` }}
           />
         </div>
@@ -83,7 +83,7 @@ export const NewcomerPage: React.FC<NewcomerPageProps> = ({
               id="nc-city"
               value={profile.city}
               onChange={(e) => onUpdateProfile({ ...profile, city: e.target.value as CityId })}
-              className="w-full min-h-[44px] px-3 rounded-xl border border-[#DDD6C8] dark:border-[#2C3330] bg-[#FAF8F4] dark:bg-[#121614] text-sm cursor-pointer"
+              className="w-full min-h-[44px] px-3 rounded-xl jk-field text-sm cursor-pointer"
             >
               {CITIES.map((c) => (
                 <option key={c} value={c}>
@@ -106,7 +106,7 @@ export const NewcomerPage: React.FC<NewcomerPageProps> = ({
                   household: e.target.value as NewcomerProfile['household'],
                 })
               }
-              className="w-full min-h-[44px] px-3 rounded-xl border border-[#DDD6C8] dark:border-[#2C3330] bg-[#FAF8F4] dark:bg-[#121614] text-sm cursor-pointer"
+              className="w-full min-h-[44px] px-3 rounded-xl jk-field text-sm cursor-pointer"
             >
               <option value="">همه موارد</option>
               <option value="family">خانواده (متاهل)</option>
@@ -127,7 +127,7 @@ export const NewcomerPage: React.FC<NewcomerPageProps> = ({
                   hasChildren: e.target.value as NewcomerProfile['hasChildren'],
                 })
               }
-              className="w-full min-h-[44px] px-3 rounded-xl border border-[#DDD6C8] dark:border-[#2C3330] bg-[#FAF8F4] dark:bg-[#121614] text-sm cursor-pointer"
+              className="w-full min-h-[44px] px-3 rounded-xl jk-field text-sm cursor-pointer"
             >
               <option value="">نمایش همه</option>
               <option value="yes">بله، همراه کودک</option>
@@ -148,7 +148,7 @@ export const NewcomerPage: React.FC<NewcomerPageProps> = ({
                   applicantType: e.target.value as NewcomerProfile['applicantType'],
                 })
               }
-              className="w-full min-h-[44px] px-3 rounded-xl border border-[#DDD6C8] dark:border-[#2C3330] bg-[#FAF8F4] dark:bg-[#121614] text-sm cursor-pointer"
+              className="w-full min-h-[44px] px-3 rounded-xl jk-field text-sm cursor-pointer"
             >
               <option value="">نمایش همه</option>
               <option value="talabeh">طلبه / خانواده حوزوی</option>
@@ -167,14 +167,14 @@ export const NewcomerPage: React.FC<NewcomerPageProps> = ({
           return (
             <section
               key={stage.id}
-              className="rounded-2xl border border-[#E7E2D8] dark:border-[#262B29] bg-white dark:bg-[#171B19] p-4 sm:p-5 space-y-3"
+              className="jk-card p-4 sm:p-5 space-y-3"
             >
-              <div className="pb-3 border-b border-[#F0ECE4] dark:border-[#232927]">
+              <div className="pb-3 border-b border-[var(--line-soft)]">
                 <h2 className="text-base sm:text-lg font-bold">{stage.title}</h2>
-                <p className="text-xs text-[#57534E] dark:text-[#A8A29E] mt-0.5">{stage.subtitle}</p>
+                <p className="text-xs text-[var(--ink-2)] mt-0.5">{stage.subtitle}</p>
               </div>
 
-              <div className="divide-y divide-[#F0ECE4] dark:divide-[#232927]">
+              <div className="divide-y divide-[var(--line-soft)]">
                 {stageTasks.map((task) => {
                   const status: TaskStatus = tasksState[task.id] ?? 'pending';
                   const reviewedCity = cityReviews[task.id];
@@ -196,14 +196,14 @@ export const NewcomerPage: React.FC<NewcomerPageProps> = ({
                           <h3
                             className={`text-sm sm:text-base font-semibold ${
                               status === 'done'
-                                ? 'line-through text-[#57534E] dark:text-[#A8A29E]'
+                                ? 'line-through text-[var(--ink-2)]'
                                 : ''
                             }`}
                           >
                             {task.title}
                           </h3>
                         </div>
-                        <p className="text-xs sm:text-sm text-[#57534E] dark:text-[#A8A29E]">
+                        <p className="text-xs sm:text-sm text-[var(--ink-2)]">
                           {task.description}
                         </p>
                         <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[#78716C] dark:text-[#9CA3AF]">
@@ -230,7 +230,7 @@ export const NewcomerPage: React.FC<NewcomerPageProps> = ({
                           className={`min-h-[44px] px-3 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer ${
                             status === 'done'
                               ? 'bg-emerald-700 text-white dark:bg-emerald-500 dark:text-[#071410]'
-                              : 'border border-[#DDD6C8] dark:border-[#2C3330] hover:border-[#0F5C5C]'
+                              : 'border border-[var(--edge)] bg-[var(--surface)] hover:border-[var(--edge-strong)]'
                           }`}
                         >
                           <Check className="w-4 h-4" />
@@ -245,7 +245,7 @@ export const NewcomerPage: React.FC<NewcomerPageProps> = ({
                               status === 'irrelevant' ? 'pending' : 'irrelevant'
                             )
                           }
-                          className="min-h-[44px] px-3 rounded-xl border border-[#DDD6C8] dark:border-[#2C3330] text-xs font-medium text-[#57534E] dark:text-[#A8A29E] hover:text-[#1C1917] dark:hover:text-[#F5F3EE] inline-flex items-center gap-1 cursor-pointer"
+                          className="min-h-[44px] px-3 rounded-xl border border-[var(--edge)] bg-[var(--surface)] text-xs font-medium text-[var(--ink-2)] hover:text-[#1C1917] dark:hover:text-[#F5F3EE] inline-flex items-center gap-1 cursor-pointer"
                         >
                           {status === 'irrelevant' ? (
                             <>
@@ -260,7 +260,7 @@ export const NewcomerPage: React.FC<NewcomerPageProps> = ({
                         <button
                           type="button"
                           onClick={() => onNavigate(task.relatedRoute)}
-                          className="min-h-[44px] px-3 rounded-xl bg-[#F2F8F7] dark:bg-[#162624] text-[#0F5C5C] dark:text-[#2DD4BF] text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
+                          className="min-h-[44px] px-3 rounded-xl bg-[#F2F8F7] dark:bg-[#162624] text-[var(--ink)] font-black text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
                         >
                           <span>{task.relatedLabel}</span>
                           <ArrowLeft className="w-3.5 h-3.5" />

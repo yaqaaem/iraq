@@ -85,7 +85,7 @@ export const HousingChecklistsPage: React.FC<HousingChecklistsPageProps> = ({
           <button
             type="button"
             onClick={() => window.print()}
-            className="min-h-[44px] px-3.5 rounded-xl border border-[#DDD6C8] dark:border-[#2C3330] bg-white dark:bg-[#171B19] text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer"
+            className="min-h-[44px] px-3.5 rounded-xl jk-field text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer"
           >
             <Printer className="w-4 h-4" />
             <span>چاپ</span>
@@ -100,8 +100,8 @@ export const HousingChecklistsPage: React.FC<HousingChecklistsPageProps> = ({
           onClick={() => onNavigate('#/tool/26')}
           className={`min-h-[44px] px-4 rounded-xl text-xs sm:text-sm font-medium cursor-pointer ${
             toolId === 26
-              ? 'bg-[#0F5C5C] text-white dark:bg-[#2DD4BF] dark:text-[#0B1716]'
-              : 'bg-white dark:bg-[#171B19] border border-[#E7E2D8] dark:border-[#262B29]'
+              ? 'bg-[var(--ink)] text-[var(--paper)] border border-[var(--ink)] shadow-[var(--sh-sm)] jk-press'
+              : 'bg-[var(--surface)] border border-[var(--edge)] text-[var(--ink)] jk-press'
           }`}
         >
           ۲۶. راهنمای اجاره و چک‌لیست تحویل
@@ -111,8 +111,8 @@ export const HousingChecklistsPage: React.FC<HousingChecklistsPageProps> = ({
           onClick={() => onNavigate('#/tool/27')}
           className={`min-h-[44px] px-4 rounded-xl text-xs sm:text-sm font-medium cursor-pointer ${
             toolId === 27
-              ? 'bg-[#0F5C5C] text-white dark:bg-[#2DD4BF] dark:text-[#0B1716]'
-              : 'bg-white dark:bg-[#171B19] border border-[#E7E2D8] dark:border-[#262B29]'
+              ? 'bg-[var(--ink)] text-[var(--paper)] border border-[var(--ink)] shadow-[var(--sh-sm)] jk-press'
+              : 'bg-[var(--surface)] border border-[var(--edge)] text-[var(--ink)] jk-press'
           }`}
         >
           ۲۷. ضروریات تشکیل خانه و هزینه واقعی
@@ -123,9 +123,9 @@ export const HousingChecklistsPage: React.FC<HousingChecklistsPageProps> = ({
       {toolId === 26 && (
         <div className="space-y-5">
           {/* Interactive handover checklist */}
-          <section className="rounded-2xl border border-[#E7E2D8] dark:border-[#262B29] bg-white dark:bg-[#171B19] p-4 sm:p-5 space-y-4">
+          <section className="jk-card p-4 sm:p-5 space-y-4">
             <h2 className="text-base font-bold">چک‌لیست بازدید و تحویل منزل (ذخیره محلی)</h2>
-            <div className="divide-y divide-[#F0ECE4] dark:divide-[#232927]">
+            <div className="divide-y divide-[var(--line-soft)]">
               {HANDOVER_ITEMS.map((item) => {
                 const st = handoverChecks[item.id] ?? { checked: false, note: '' };
                 return (
@@ -140,7 +140,7 @@ export const HousingChecklistsPage: React.FC<HousingChecklistsPageProps> = ({
                             [item.id]: { ...st, checked: e.target.checked },
                           })
                         }
-                        className="mt-1 w-5 h-5 accent-[#0F5C5C] shrink-0"
+                        className="mt-1 w-5 h-5 accent-[var(--ink)] shrink-0"
                       />
                       <span className="text-sm font-semibold">{item.label}</span>
                     </label>
@@ -154,7 +154,7 @@ export const HousingChecklistsPage: React.FC<HousingChecklistsPageProps> = ({
                         })
                       }
                       placeholder="یادداشت بازدید (مثلاً عدد کنتور، نقص مشاهده‌شده یا توافق تعمیر)..."
-                      className="w-full min-h-[40px] px-3 rounded-xl border border-[#E7E2D8] dark:border-[#262B29] bg-[#FAF8F4] dark:bg-[#121614] text-xs sm:text-sm"
+                      className="w-full min-h-[40px] px-3 rounded-[var(--r)] border border-[var(--edge)] bg-[var(--paper-2)] text-xs sm:text-sm"
                     />
                   </div>
                 );
@@ -164,33 +164,33 @@ export const HousingChecklistsPage: React.FC<HousingChecklistsPageProps> = ({
 
           {/* Practical rental guide */}
           {rentalGuide && (
-            <section className="rounded-2xl border border-[#E7E2D8] dark:border-[#262B29] bg-white dark:bg-[#171B19] p-4 sm:p-5 space-y-4">
+            <section className="jk-card p-4 sm:p-5 space-y-4">
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <h2 className="text-base font-bold">نکات کلیدی اجاره منزل</h2>
-                <span className="text-xs text-[#0F5C5C] dark:text-[#2DD4BF]">
+                <span className="text-xs text-[var(--ink)] font-black">
                   نام عربی: {rentalGuide.arabicServiceName}
                 </span>
               </div>
               <ol className="space-y-3">
                 {rentalGuide.steps.map((s, idx) => (
-                  <li key={idx} className="p-3.5 rounded-xl bg-[#FAF8F4] dark:bg-[#121614]">
+                  <li key={idx} className="p-3.5 rounded-xl bg-[var(--paper-2)]">
                     <div className="text-sm font-bold">{s.title}</div>
-                    <p className="text-xs sm:text-sm text-[#57534E] dark:text-[#A8A29E] mt-1">
+                    <p className="text-xs sm:text-sm text-[var(--ink-2)] mt-1">
                       {s.detail}
                     </p>
                   </li>
                 ))}
               </ol>
 
-              <div className="pt-3 border-t border-[#F0ECE4] dark:border-[#232927] space-y-2.5">
+              <div className="pt-3 border-t border-[var(--line-soft)] space-y-2.5">
                 <h3 className="text-sm font-bold">پرسش‌های آماده فارسی و عربی برای مالک یا دلال</h3>
                 {rentalGuide.inquiryQuestions.map((q, idx) => (
                   <div
                     key={idx}
-                    className="p-3.5 rounded-xl border border-[#E7E2D8] dark:border-[#262B29] space-y-1 text-xs sm:text-sm"
+                    className="p-3.5 rounded-xl border border-[var(--edge)] space-y-1 text-xs sm:text-sm"
                   >
                     <p className="font-medium">{q.fa}</p>
-                    <p className="text-[#0F5C5C] dark:text-[#2DD4BF]">{q.ar}</p>
+                    <p className="text-[var(--ink)] font-black">{q.ar}</p>
                   </div>
                 ))}
               </div>
@@ -201,17 +201,17 @@ export const HousingChecklistsPage: React.FC<HousingChecklistsPageProps> = ({
 
       {/* TOOL 27 */}
       {toolId === 27 && (
-        <section className="rounded-2xl border border-[#E7E2D8] dark:border-[#262B29] bg-white dark:bg-[#171B19] p-4 sm:p-5 space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#F0ECE4] dark:border-[#232927]">
+        <section className="jk-card p-4 sm:p-5 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[var(--line-soft)]">
             <div className="text-sm font-semibold tabular-nums">
               تهیه‌شده: {formatFaNumber(acquiredCount)} از {formatFaNumber(setupEssentials.length)} مورد
             </div>
-            <div className="text-sm font-bold text-[#0F5C5C] dark:text-[#2DD4BF] tabular-nums">
+            <div className="text-sm font-bold text-[var(--ink)] font-black tabular-nums">
               جمع هزینه واقعی ثبت‌شده: {formatFaNumber(totalSetupSpent)} دینار
             </div>
           </div>
 
-          <div className="divide-y divide-[#F0ECE4] dark:divide-[#232927]">
+          <div className="divide-y divide-[var(--line-soft)]">
             {setupEssentials.map((item) => (
               <div
                 key={item.id}
@@ -239,7 +239,7 @@ export const HousingChecklistsPage: React.FC<HousingChecklistsPageProps> = ({
                   <div>
                     <div
                       className={`text-sm font-semibold ${
-                        item.acquired ? 'line-through text-[#57534E] dark:text-[#A8A29E]' : ''
+                        item.acquired ? 'line-through text-[var(--ink-2)]' : ''
                       }`}
                     >
                       {item.label}
@@ -264,7 +264,7 @@ export const HousingChecklistsPage: React.FC<HousingChecklistsPageProps> = ({
                       );
                     }}
                     placeholder="هزینه (دینار)"
-                    className="w-32 min-h-[42px] px-3 rounded-xl border border-[#DDD6C8] dark:border-[#2C3330] bg-[#FAF8F4] dark:bg-[#121614] text-sm tabular-nums"
+                    className="w-32 min-h-[42px] px-3 rounded-xl jk-field text-sm tabular-nums"
                   />
                   <button
                     type="button"
@@ -281,25 +281,25 @@ export const HousingChecklistsPage: React.FC<HousingChecklistsPageProps> = ({
 
           <form
             onSubmit={handleAddEssential}
-            className="no-print pt-3 border-t border-[#E7E2D8] dark:border-[#262B29] grid grid-cols-1 sm:grid-cols-12 gap-2.5"
+            className="no-print pt-3 border-t border-[var(--edge)] grid grid-cols-1 sm:grid-cols-12 gap-2.5"
           >
             <input
               type="text"
               value={newGroup}
               onChange={(e) => setNewGroup(e.target.value)}
               placeholder="گروه (مثلاً آشپزی)"
-              className="sm:col-span-3 min-h-[44px] px-3 rounded-xl border border-[#DDD6C8] dark:border-[#2C3330] bg-[#FAF8F4] dark:bg-[#121614] text-sm"
+              className="sm:col-span-3 min-h-[44px] px-3 rounded-xl jk-field text-sm"
             />
             <input
               type="text"
               value={newLabel}
               onChange={(e) => setNewLabel(e.target.value)}
               placeholder="مورد جدید ضروریات خانه..."
-              className="sm:col-span-7 min-h-[44px] px-3 rounded-xl border border-[#DDD6C8] dark:border-[#2C3330] bg-[#FAF8F4] dark:bg-[#121614] text-sm"
+              className="sm:col-span-7 min-h-[44px] px-3 rounded-xl jk-field text-sm"
             />
             <button
               type="submit"
-              className="sm:col-span-2 min-h-[44px] px-3 rounded-xl bg-[#0F5C5C] text-white dark:bg-[#2DD4BF] dark:text-[#0B1716] text-xs font-semibold inline-flex items-center justify-center gap-1 cursor-pointer"
+              className="sm:col-span-2 min-h-[44px] px-3 rounded-xl bg-[var(--ink)] text-[var(--paper)] border border-[var(--ink)] shadow-[var(--sh-sm)] jk-press text-xs font-semibold inline-flex items-center justify-center gap-1 cursor-pointer"
             >
               <Plus className="w-4 h-4" />
               <span>افزودن</span>

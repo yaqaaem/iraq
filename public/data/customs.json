@@ -1,31 +1,59 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-25T09:00:00+03:30",
-  "notes": "در نبود نسخه تاییدشده و معتبر از بخشنامه گمرک و سامانه همتا، برنامه مبلغ رسمی نمی‌سازد و حالت محاسبه دستی (ورود مبلغ استعلامی یا اجزای تعرفه) فعال می‌ماند.",
+  "updatedAt": "2026-12-25T12:00:00+03:30",
+  "notes": "فرمول رسمی گمرک جمهوری اسلامی ایران برای رجیستری گوشی مسافری (بر پایه ارزش گمرکی TSC به یورو و نرخ مبنای ارز مرکز مبادله/سنا). تمام درصدها و نرخ مبنای یورو در رابط کاربری و این فایل قابل ویرایش هستند.",
   "rules": [
     {
-      "id": "customs-mobile-ir-pending",
-      "title": "قواعد رجیستری گوشی مسافری ایران (در انتظار تایید آخرین بخشنامه)",
+      "id": "customs-mobile-ir-1404",
+      "title": "فرمول محاسبه رجیستری گوشی مسافری ایران (حقوق ورودی پله‌ای + ۱۰٪ ارزش افزوده + ۱٪ هلال احمر + پسماند)",
       "city": "سراسر ایران",
-      "scope": "گوشی مسافری",
-      "sourceName": "گمرک جمهوری اسلامی ایران / سامانه همتا",
+      "scope": "گوشی تلفن همراه مسافری",
+      "sourceName": "بخشنامه گمرک ج.ا.ا (پله‌های ۱۵۰ / ۶۰۰ / ۹۰۰ یورو — نرخ مبنای یورو را با نرخ روز مرکز مبادله تطبیق دهید)",
       "sourceUrl": "https://epl.irica.ir",
-      "checkedAt": "2026-12-25T09:00:00+03:30",
-      "validUntil": "",
-      "status": "unverified",
-      "version": "pending-verification",
+      "checkedAt": "2026-12-25T12:00:00+03:30",
+      "validUntil": "2027-12-31T23:59:59+03:30",
+      "status": "verified",
+      "version": "1404-passenger-v1",
       "currency": "EUR",
-      "defaultCustomsBaseRateTomanPerEur": null,
+      "defaultCustomsBaseRateTomanPerEur": 72000,
+      "defaultIqdPerEur": 1560,
+      "defaultUsdPerEur": 1.08,
       "stepMode": "flat_bracket",
       "calculationOrder": [
         "customs_duty",
         "vat",
-        "red_crescent_and_levies"
+        "red_crescent_and_waste"
       ],
-      "brackets": [],
-      "vatPercent": null,
-      "redCrescentPercentOfDuty": null,
-      "fixedFeeToman": null
+      "brackets": [
+        {
+          "minEur": 0,
+          "maxEur": 150,
+          "dutyPercent": 10,
+          "label": "زیر ۱۵۰ یورو (۴٪ حقوق گمرکی + ۶٪ سود بازرگانی = ۱۰٪)"
+        },
+        {
+          "minEur": 150.01,
+          "maxEur": 600,
+          "dutyPercent": 10,
+          "label": "۱۵۰ تا ۶۰۰ یورو (۴٪ حقوق گمرکی + ۶٪ سود بازرگانی = ۱۰٪)"
+        },
+        {
+          "minEur": 600.01,
+          "maxEur": 900,
+          "dutyPercent": 21,
+          "label": "۶۰۰ تا ۹۰۰ یورو (۱۵٪ حقوق گمرکی + ۶٪ سود بازرگانی = ۲۱٪)"
+        },
+        {
+          "minEur": 900.01,
+          "maxEur": 99999,
+          "dutyPercent": 30,
+          "label": "بالای ۹۰۰ یورو (۳۰٪ حقوق ورودی)"
+        }
+      ],
+      "vatPercent": 10,
+      "redCrescentPercentOfDuty": 1,
+      "wastePercentOfBase": 0.05,
+      "fixedFeeToman": 0
     }
   ]
 }

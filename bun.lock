@@ -5,6 +5,7 @@
     "": {
       "name": "emam-my",
       "dependencies": {
+        "@fontsource/amiri": "^5.3.1",
         "@fontsource/vazirmatn": "^5.2.5",
         "lucide-react": "^0.511.0",
         "pdf-lib": "^1.17.1",
@@ -115,6 +116,8 @@
     "@esbuild/win32-ia32": ["@esbuild/win32-ia32@0.25.12", "", { "os": "win32", "cpu": "ia32" }, "sha512-HkqnmmBoCbCwxUKKNPBixiWDGCpQGVsrQfJoVGYLPT41XWF8lHuE5N6WhVia2n4o5QK5M4tYr21827fNhi4byQ=="],
 
     "@esbuild/win32-x64": ["@esbuild/win32-x64@0.25.12", "", { "os": "win32", "cpu": "x64" }, "sha512-alJC0uCZpTFrSL0CCDjcgleBXPnCrEAhTBILpeAp7M/OFgoqtAetfBzX0xM00MUsVVPpVjlPuMbREqnZCXaTnA=="],
+
+    "@fontsource/amiri": ["@fontsource/amiri@5.3.1", "", {}, "sha512-WJyNWpCMseN5D6Mazjw+4uomW6pf5dceZ4s+O8Rgpx1a1wrUxphOltmY9PYvuQWULWPKu5bswfmcX+vD5uRKVQ=="],
 
     "@fontsource/vazirmatn": ["@fontsource/vazirmatn@5.3.1", "", {}, "sha512-FLDgsKsNRbybRT36LLUfHra3EOWqMM5ZFhnjEdZSmWmXtGq6k/ZtHqUhxQHu2ZajjSiQK9x/XGmtmk45dDkHqA=="],
 

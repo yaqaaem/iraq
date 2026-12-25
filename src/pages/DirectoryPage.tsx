@@ -133,8 +133,8 @@ export const DirectoryPage: React.FC<DirectoryPageProps> = ({
             onClick={() => onNavigate(`#/directory/${tab.id}`)}
             className={`min-h-[44px] px-3.5 rounded-xl text-xs sm:text-sm font-medium whitespace-nowrap shrink-0 cursor-pointer ${
               itemNumber === tab.id
-                ? 'bg-[#0F5C5C] text-white dark:bg-[#2DD4BF] dark:text-[#0B1716]'
-                : 'bg-white dark:bg-[#171B19] border border-[#E7E2D8] dark:border-[#262B29]'
+                ? 'bg-[var(--ink)] text-[var(--paper)] border border-[var(--ink)] shadow-[var(--sh-sm)] jk-press'
+                : 'bg-[var(--surface)] border border-[var(--edge)] text-[var(--ink)] jk-press'
             }`}
           >
             {tab.label}
@@ -143,19 +143,19 @@ export const DirectoryPage: React.FC<DirectoryPageProps> = ({
       </div>
 
       {/* Filters */}
-      <div className="rounded-2xl border border-[#E7E2D8] dark:border-[#262B29] bg-white dark:bg-[#171B19] p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+      <div className="jk-card p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
         <input
           type="text"
           value={searchText}
           onChange={(e) => setSearchText(e.target.value)}
           placeholder="جست‌وجوی نام، تخصص، وابستگی..."
-          className="min-h-[44px] px-3 rounded-xl border border-[#DDD6C8] dark:border-[#2C3330] bg-[#FAF8F4] dark:bg-[#121614] text-sm"
+          className="min-h-[44px] px-3 rounded-xl jk-field text-sm"
         />
         <select
           value={cityFilter}
           onChange={(e) => setCityFilter(e.target.value)}
           aria-label="فیلتر شهر"
-          className="min-h-[44px] px-3 rounded-xl border border-[#DDD6C8] dark:border-[#2C3330] bg-[#FAF8F4] dark:bg-[#121614] text-sm cursor-pointer"
+          className="min-h-[44px] px-3 rounded-xl jk-field text-sm cursor-pointer"
         >
           <option value="همه">همه شهرها (پیش‌فرض شما: {defaultCity})</option>
           {CITIES.map((c) => (
@@ -171,7 +171,7 @@ export const DirectoryPage: React.FC<DirectoryPageProps> = ({
               value={schoolTypeFilter}
               onChange={(e) => setSchoolTypeFilter(e.target.value as 'all' | 'iranian' | 'iraqi')}
               aria-label="نوع مدرسه"
-              className="min-h-[44px] px-3 rounded-xl border border-[#DDD6C8] dark:border-[#2C3330] bg-[#FAF8F4] dark:bg-[#121614] text-sm cursor-pointer"
+              className="min-h-[44px] px-3 rounded-xl jk-field text-sm cursor-pointer"
             >
               <option value="all">مدارس ایرانی و عراقی</option>
               <option value="iranian">فقط مدارس ایرانی</option>
@@ -181,7 +181,7 @@ export const DirectoryPage: React.FC<DirectoryPageProps> = ({
               value={gradeFilter}
               onChange={(e) => setGradeFilter(e.target.value)}
               aria-label="پایه تحصیلی"
-              className="min-h-[44px] px-3 rounded-xl border border-[#DDD6C8] dark:border-[#2C3330] bg-[#FAF8F4] dark:bg-[#121614] text-sm cursor-pointer"
+              className="min-h-[44px] px-3 rounded-xl jk-field text-sm cursor-pointer"
             >
               <option value="همه">همه مقاطع تحصیلی</option>
               <option value="ابتدایی">ابتدایی</option>
@@ -196,7 +196,7 @@ export const DirectoryPage: React.FC<DirectoryPageProps> = ({
             value={langFilter}
             onChange={(e) => setLangFilter(e.target.value)}
             aria-label="زبان خدمات"
-            className="min-h-[44px] px-3 rounded-xl border border-[#DDD6C8] dark:border-[#2C3330] bg-[#FAF8F4] dark:bg-[#121614] text-sm cursor-pointer"
+            className="min-h-[44px] px-3 rounded-xl jk-field text-sm cursor-pointer"
           >
             <option value="همه">همه زبان‌ها (فارسی / عربی)</option>
             <option value="فارسی">فارسی</option>
@@ -208,7 +208,7 @@ export const DirectoryPage: React.FC<DirectoryPageProps> = ({
       {/* Cards */}
       <div className="space-y-3.5">
         {filtered.length === 0 ? (
-          <div className="rounded-2xl border border-[#E7E2D8] dark:border-[#262B29] bg-white dark:bg-[#171B19] p-5 text-sm text-[#57534E] dark:text-[#A8A29E]">
+          <div className="jk-card p-5 text-sm text-[var(--ink-2)]">
             موردی مطابق این فیلترها پیدا نشد. می‌توانید فیلتر شهر را روی «همه شهرها» قرار دهید.
           </div>
         ) : (
@@ -220,10 +220,10 @@ export const DirectoryPage: React.FC<DirectoryPageProps> = ({
             return (
               <article
                 key={item.id}
-                className="rounded-2xl border border-[#E7E2D8] dark:border-[#262B29] bg-white dark:bg-[#171B19] p-4 sm:p-5 space-y-3"
+                className="jk-card p-4 sm:p-5 space-y-3"
               >
                 <div>
-                  <div className="text-xs text-[#0F5C5C] dark:text-[#2DD4BF] font-medium">
+                  <div className="text-xs text-[var(--ink)] font-black font-medium">
                     {item.arabicName}
                   </div>
                   <h2 className="text-base font-bold mt-0.5">{item.title}</h2>
@@ -238,7 +238,7 @@ export const DirectoryPage: React.FC<DirectoryPageProps> = ({
                       مقاطع: {item.grades?.join('، ')} · جنسیت: {item.gender} · زبان: {item.language} · سال تحصیلی:{' '}
                       {item.academicYear}
                     </p>
-                    <p className="text-[#57534E] dark:text-[#A8A29E]">{item.admissionNotes}</p>
+                    <p className="text-[var(--ink-2)]">{item.admissionNotes}</p>
                   </div>
                 )}
 
@@ -246,7 +246,7 @@ export const DirectoryPage: React.FC<DirectoryPageProps> = ({
                 {item.group === 'hawzas' && (
                   <div className="text-xs sm:text-sm space-y-1 text-[#292524] dark:text-[#E7E5E4]">
                     <p>پذیرش: {item.audience} · دوره: {item.levels}</p>
-                    <p className="text-[#57534E] dark:text-[#A8A29E]">
+                    <p className="text-[var(--ink-2)]">
                       راه ثبت‌نام: {item.registrationPath}
                     </p>
                   </div>
@@ -267,35 +267,35 @@ export const DirectoryPage: React.FC<DirectoryPageProps> = ({
                       {item.specialties?.length ? ` · تخصص‌ها: ${item.specialties.join('، ')}` : ''}
                       {item.languages?.length ? ` · زبان: ${item.languages.join('، ')}` : ''}
                     </p>
-                    {item.notes && <p className="text-[#57534E] dark:text-[#A8A29E]">{item.notes}</p>}
+                    {item.notes && <p className="text-[var(--ink-2)]">{item.notes}</p>}
                   </div>
                 )}
 
                 {/* Atabat Medical Facilities structured plan */}
                 {item.facilityPlan && (
-                  <div className="p-3.5 rounded-xl bg-[#FAF8F4] dark:bg-[#121614] border border-[#E7E2D8] dark:border-[#262B29] grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+                  <div className="p-3.5 rounded-[var(--r)] bg-[var(--paper-2)] border border-[var(--edge)] grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
                     <div>
-                      <span className="text-[#57534E] dark:text-[#A8A29E] block">مشمولان طرح</span>
+                      <span className="text-[var(--ink-2)] block">مشمولان طرح</span>
                       <strong>{item.facilityPlan.eligible}</strong>
                     </div>
                     <div>
-                      <span className="text-[#57534E] dark:text-[#A8A29E] block">وضعیت خانواده</span>
+                      <span className="text-[var(--ink-2)] block">وضعیت خانواده</span>
                       <strong>{item.facilityPlan.familyCoverage}</strong>
                     </div>
                     <div>
-                      <span className="text-[#57534E] dark:text-[#A8A29E] block">نیاز به معرفی‌نامه</span>
+                      <span className="text-[var(--ink-2)] block">نیاز به معرفی‌نامه</span>
                       <strong>{item.facilityPlan.referralRequired}</strong>
                     </div>
                     <div>
-                      <span className="text-[#57534E] dark:text-[#A8A29E] block">خدمات تحت پوشش</span>
+                      <span className="text-[var(--ink-2)] block">خدمات تحت پوشش</span>
                       <strong>{item.facilityPlan.coveredServices}</strong>
                     </div>
                     <div>
-                      <span className="text-[#57534E] dark:text-[#A8A29E] block">سهم پرداخت / تخفیف</span>
+                      <span className="text-[var(--ink-2)] block">سهم پرداخت / تخفیف</span>
                       <strong>{item.facilityPlan.copay}</strong>
                     </div>
                     <div>
-                      <span className="text-[#57534E] dark:text-[#A8A29E] block">اعتبار و مسیر استعلام</span>
+                      <span className="text-[var(--ink-2)] block">اعتبار و مسیر استعلام</span>
                       <strong>
                         {item.facilityPlan.validUntil} · {item.facilityPlan.inquiryPath}
                       </strong>
@@ -304,11 +304,11 @@ export const DirectoryPage: React.FC<DirectoryPageProps> = ({
                 )}
 
                 {/* Verified-only actions */}
-                <div className="pt-2 border-t border-[#F0ECE4] dark:border-[#232927] flex flex-wrap items-center gap-2 text-xs">
+                <div className="pt-2 border-t border-[var(--line-soft)] flex flex-wrap items-center gap-2 text-xs">
                   {canCall ? (
                     <a
                       href={`tel:${item.phone}`}
-                      className="min-h-[40px] px-3 rounded-xl bg-[#0F5C5C] text-white inline-flex items-center gap-1.5 font-medium"
+                      className="min-h-[40px] px-3 rounded-xl bg-[var(--ink)] text-[var(--paper)] border border-[var(--ink)] shadow-[var(--sh-sm)] jk-press inline-flex items-center gap-1.5 font-medium"
                     >
                       <Phone className="w-3.5 h-3.5" />
                       <span className="ltr-inline">{item.phone}</span>
@@ -324,7 +324,7 @@ export const DirectoryPage: React.FC<DirectoryPageProps> = ({
                       href={item.mapUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="min-h-[40px] px-3 rounded-xl border border-[#DDD6C8] dark:border-[#2C3330] inline-flex items-center gap-1.5 font-medium"
+                      className="min-h-[40px] px-3 rounded-xl border border-[var(--edge)] bg-[var(--surface)] inline-flex items-center gap-1.5 font-medium"
                     >
                       <MapPin className="w-3.5 h-3.5" />
                       <span>نقشه</span>
@@ -336,7 +336,7 @@ export const DirectoryPage: React.FC<DirectoryPageProps> = ({
                       href={item.sourceUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="min-h-[40px] px-3 rounded-xl border border-[#DDD6C8] dark:border-[#2C3330] text-[#0F5C5C] dark:text-[#2DD4BF] inline-flex items-center gap-1.5 font-medium"
+                      className="min-h-[40px] px-3 rounded-xl border border-[var(--edge)] bg-[var(--surface)] text-[var(--ink)] font-black inline-flex items-center gap-1.5 font-medium"
                     >
                       <span>وب‌سایت رسمی</span>
                       <ExternalLink className="w-3.5 h-3.5" />

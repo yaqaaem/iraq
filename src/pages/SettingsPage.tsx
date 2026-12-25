@@ -74,19 +74,19 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
       {statusMessage && (
         <div
           role="status"
-          className="p-3.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-900 text-sm font-medium text-emerald-900 dark:text-emerald-200"
+          className="jk-card anim-pop p-3.5 bg-[var(--mint)]/35 border-[var(--edge-strong)] text-sm font-bold text-[var(--ink)]"
         >
           {statusMessage}
         </div>
       )}
 
       {/* General preferences */}
-      <section className="rounded-2xl border border-[#E7E2D8] dark:border-[#262B29] bg-white dark:bg-[#171B19] p-4 sm:p-5 space-y-4">
-        <h2 className="text-base font-bold">ظاهر و شهر پیش‌فرض</h2>
+      <section className="jk-card p-5 space-y-4">
+        <h3 className="text-[16px] font-black text-[var(--ink)]">ظاهر و شهر پیش‌فرض</h3>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label htmlFor="set-city" className="block text-xs font-semibold mb-1.5">
+            <label htmlFor="set-city" className="block jk-label mb-1.5">
               شهر پیش‌فرض
             </label>
             <select
@@ -99,7 +99,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                   newcomerProfile: { ...prev.newcomerProfile, city: e.target.value as CityId },
                 }))
               }
-              className="w-full min-h-[44px] px-3 rounded-xl border border-[#DDD6C8] dark:border-[#2C3330] bg-[#FAF8F4] dark:bg-[#121614] text-sm cursor-pointer"
+              className="jk-field w-full min-h-[44px] px-3 text-sm font-bold cursor-pointer"
             >
               {CITIES.map((c) => (
                 <option key={c} value={c}>
@@ -110,30 +110,22 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
           </div>
 
           <div>
-            <span className="block text-xs font-semibold mb-1.5">پوسته نمایش</span>
+            <span className="block jk-label mb-1.5">پوسته نمایش</span>
             <div className="grid grid-cols-2 gap-2">
               <button
                 type="button"
                 onClick={() => onUpdateState((prev) => ({ ...prev, theme: 'light' }))}
-                className={`min-h-[44px] px-3 rounded-xl text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer ${
-                  state.theme === 'light'
-                    ? 'bg-[#0F5C5C] text-white'
-                    : 'border border-[#DDD6C8] dark:border-[#2C3330]'
-                }`}
+                className={`jk-btn ${state.theme === 'light' ? 'jk-btn-yellow' : ''}`}
               >
-                <Sun className="w-4 h-4" />
-                <span>روشن گرم</span>
+                <Sun className="size-4" />
+                <span>روشن کاغذی</span>
               </button>
               <button
                 type="button"
                 onClick={() => onUpdateState((prev) => ({ ...prev, theme: 'dark' }))}
-                className={`min-h-[44px] px-3 rounded-xl text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer ${
-                  state.theme === 'dark'
-                    ? 'bg-[#2DD4BF] text-[#0B1716]'
-                    : 'border border-[#DDD6C8] dark:border-[#2C3330]'
-                }`}
+                className={`jk-btn ${state.theme === 'dark' ? 'jk-btn-primary' : ''}`}
               >
-                <Moon className="w-4 h-4" />
+                <Moon className="size-4" />
                 <span>حالت تاریک</span>
               </button>
             </div>
@@ -141,10 +133,10 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
         </div>
 
         {/* Fixture toggle */}
-        <div className="pt-4 border-t border-[#F0ECE4] dark:border-[#232927] flex items-start justify-between gap-4">
+        <div className="pt-4 border-t border-[var(--line-soft)] flex items-start justify-between gap-4">
           <div>
-            <div className="text-sm font-semibold">نمایش داده‌های آزمایشی (Fixtures)</div>
-            <p className="text-xs text-[#57534E] dark:text-[#A8A29E] mt-0.5">
+            <div className="text-[14px] font-black text-[var(--ink)]">نمایش داده‌های آزمایشی (Fixtures)</div>
+            <p className="text-[12.5px] text-[var(--ink-2)] mt-0.5 leading-relaxed">
               پیش‌فرض خاموش است. با روشن کردن این گزینه، نمونه آزمایشی دو تاریخ قمری متفاوت، تعطیلی تک‌کشوری، اطلاعیه منقضی و نرخ فرضی با نشان «آزمایشی» بارگذاری می‌شود.
             </p>
           </div>
@@ -156,17 +148,17 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                 onUpdateState((prev) => ({ ...prev, useFixtures: e.target.checked }))
               }
               aria-label="فعال‌سازی داده‌های آزمایشی"
-              className="w-5 h-5 accent-[#0F5C5C]"
+              className="size-5 accent-[var(--ink)]"
             />
           </label>
         </div>
       </section>
 
       {/* Backup & Restore */}
-      <section className="rounded-2xl border border-[#E7E2D8] dark:border-[#262B29] bg-white dark:bg-[#171B19] p-4 sm:p-5 space-y-4">
+      <section className="jk-card p-5 space-y-4">
         <div>
-          <h2 className="text-base font-bold">پشتیبان‌گیری و بازیابی نسخه‌دار (JSON)</h2>
-          <p className="text-xs text-[#57534E] dark:text-[#A8A29E] mt-0.5">
+          <h3 className="text-[16px] font-black text-[var(--ink)]">پشتیبان‌گیری و بازیابی نسخه‌دار (JSON)</h3>
+          <p className="text-[12.5px] text-[var(--ink-2)] mt-0.5">
             پیش از جایگزینی فایل پشتیبان، ساختار فایل بررسی و خلاصه محتوای آن به شما نمایش داده می‌شود.
           </p>
         </div>
@@ -175,14 +167,14 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
           <button
             type="button"
             onClick={handleExportBackup}
-            className="min-h-[44px] px-4 rounded-xl bg-[#0F5C5C] text-white dark:bg-[#2DD4BF] dark:text-[#0B1716] text-xs sm:text-sm font-semibold inline-flex items-center gap-2 cursor-pointer"
+            className="jk-btn jk-btn-primary"
           >
-            <Download className="w-4 h-4" />
+            <Download className="size-4" />
             <span>دریافت فایل پشتیبان JSON</span>
           </button>
 
-          <label className="min-h-[44px] px-4 rounded-xl border border-[#DDD6C8] dark:border-[#2C3330] text-xs sm:text-sm font-semibold inline-flex items-center gap-2 cursor-pointer hover:border-[#0F5C5C]">
-            <Upload className="w-4 h-4" />
+          <label className="jk-btn">
+            <Upload className="size-4" />
             <span>انتخاب فایل برای بازیابی</span>
             <input
               type="file"
@@ -195,18 +187,18 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
 
         {importPreview && (
           <div
-            className={`p-4 rounded-xl border text-sm space-y-3 ${
+            className={`p-4 rounded-[var(--r)] border text-sm space-y-3 ${
               importPreview.valid
-                ? 'border-[#0F5C5C]/40 bg-[#F0F7F6] dark:bg-[#142624]'
-                : 'border-rose-300 dark:border-rose-900 bg-rose-50 dark:bg-rose-950/40 text-rose-800 dark:text-rose-200'
+                ? 'border-[var(--edge-strong)] bg-[var(--mint)]/25'
+                : 'border-[var(--danger)] bg-[var(--danger-soft)] text-[var(--danger)]'
             }`}
           >
             {!importPreview.valid ? (
-              <p className="font-medium">{importPreview.error}</p>
+              <p className="font-bold">{importPreview.error}</p>
             ) : (
               <>
-                <div className="font-bold">پیش‌نمایش فایل پشتیبان معتبر (نسخه ۱)</div>
-                <ul className="text-xs space-y-1">
+                <div className="font-black">پیش‌نمایش فایل پشتیبان معتبر (نسخه ۱)</div>
+                <ul className="text-[12.5px] space-y-1 font-medium">
                   <li>شهر انتخابی: {importPreview.summary?.city}</li>
                   <li>
                     تعداد نشان‌شده‌ها: {formatFaNumber(importPreview.summary?.bookmarksCount ?? 0)}
@@ -228,14 +220,14 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                   <button
                     type="button"
                     onClick={handleConfirmImport}
-                    className="min-h-[44px] px-4 rounded-xl bg-[#0F5C5C] text-white dark:bg-[#2DD4BF] dark:text-[#0B1716] text-xs font-semibold cursor-pointer"
+                    className="jk-btn jk-btn-primary"
                   >
                     تایید و جایگزینی با داده‌های فعلی
                   </button>
                   <button
                     type="button"
                     onClick={() => setImportPreview(null)}
-                    className="min-h-[44px] px-4 rounded-xl border border-[#DDD6C8] dark:border-[#2C3330] text-xs font-medium cursor-pointer"
+                    className="jk-btn"
                   >
                     انصراف
                   </button>
@@ -247,9 +239,9 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
       </section>
 
       {/* Clear Personal Data */}
-      <section className="rounded-2xl border border-rose-200 dark:border-rose-900/60 bg-white dark:bg-[#171B19] p-4 sm:p-5 space-y-3">
-        <h2 className="text-base font-bold text-rose-800 dark:text-rose-300">حذف داده‌های شخصی</h2>
-        <p className="text-xs text-[#57534E] dark:text-[#A8A29E]">
+      <section className="jk-card p-5 space-y-3 border-[var(--danger)]/40">
+        <h3 className="text-[16px] font-black text-[var(--danger)]">حذف داده‌های شخصی</h3>
+        <p className="text-[12.5px] text-[var(--ink-2)]">
           با این کار تمام نشان‌شده‌ها، نرخ‌های دستی، چک‌لیست تازه‌وارد، بودجه، چک‌لیست خانه و یادآورهای محلی از این مرورگر پاک و به حالت پیش‌فرض برگردانده می‌شوند.
         </p>
 
@@ -257,9 +249,9 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
           <button
             type="button"
             onClick={() => setConfirmClear(true)}
-            className="min-h-[44px] px-4 rounded-xl border border-rose-300 dark:border-rose-800 text-rose-700 dark:text-rose-300 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+            className="jk-btn !border-[var(--danger)] !text-[var(--danger)]"
           >
-            <Trash2 className="w-4 h-4" />
+            <Trash2 className="size-4" />
             <span>پاک‌کردن همه داده‌های محلی</span>
           </button>
         ) : (
@@ -271,14 +263,14 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                 setConfirmClear(false);
                 setStatusMessage('تمامی داده‌های شخصی از مرورگر پاک شدند.');
               }}
-              className="min-h-[44px] px-4 rounded-xl bg-rose-700 text-white text-xs font-semibold cursor-pointer"
+              className="jk-btn !bg-[var(--danger)] !border-[var(--danger)] !text-white"
             >
               تایید نهایی حذف داده‌ها
             </button>
             <button
               type="button"
               onClick={() => setConfirmClear(false)}
-              className="min-h-[44px] px-4 rounded-xl border border-[#DDD6C8] dark:border-[#2C3330] text-xs font-medium cursor-pointer"
+              className="jk-btn"
             >
               انصراف
             </button>

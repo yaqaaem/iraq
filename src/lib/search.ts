@@ -24,7 +24,7 @@ export function runInstantSearch(
 
   // Special route: Newcomer journey
   const newcomerHaystack = normalizeSearchText(
-    'تازه وارد عراق شده ام مسیر خانواده تازه وارد اسکان نجف چک لیست ورود اقامت خانه مدرسه درمان قادم جديد إلى العراق'
+    'عراقیار عراقيار عراق یار عراق يار iraqyar eraqyar همه چیز برای زندگی در عراق تازه وارد عراق شده ام مسیر خانواده تازه وارد اسکان نجف چک لیست ورود اقامت خانه مدرسه درمان قادم جديد إلى العراق'
   );
   if (!q || newcomerHaystack.includes(q)) {
     results.push({

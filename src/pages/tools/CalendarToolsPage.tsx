@@ -1,6 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { Compass, Copy, RotateCcw } from 'lucide-react';
 import { PageHeader } from '../../components/PageHeader';
 import { RecordMetaLine } from '../../components/RecordMetaLine';
+import { useToast } from '../../components/Toast';
 import {
   GREGORIAN_MONTHS_FA,
   HIJRI_MONTHS,
@@ -37,6 +39,7 @@ export const CalendarToolsPage: React.FC<CalendarToolsPageProps> = ({
   onBack,
 }) => {
   const [now, setNow] = useState(() => new Date());
+  const { showToast } = useToast();
   useEffect(() => {
     const t = window.setInterval(() => setNow(new Date()), 1000);
     return () => window.clearInterval(t);
@@ -167,6 +170,47 @@ export const CalendarToolsPage: React.FC<CalendarToolsPageProps> = ({
     return { cityA, cityB, method, timesA, timesB };
   }, [cities, methods, cityAId, cityBId, methodId, baghdad.year, baghdad.month, baghdad.day]);
 
+  const nextPrayerCityA = useMemo(() => {
+    if (!prayerComparison) return null;
+    const t = prayerComparison.timesA;
+    const [hh = '0', mm = '0'] = baghdad.timeText.split(':');
+    const nowH = Number(hh) + Number(mm) / 60;
+    const list = [
+      { key: 'fajr', label: 'اذان صبح', hour: t.fajr },
+      { key: 'sunrise', label: 'طلوع آفتاب', hour: t.sunrise },
+      { key: 'dhuhr', label: 'اذان ظهر', hour: t.dhuhr },
+      { key: 'sunset', label: 'غروب آفتاب', hour: t.sunset },
+      { key: 'maghrib', label: 'اذان مغرب', hour: t.maghrib },
+      { key: 'midnight', label: 'نیمه‌شب شرعی', hour: t.midnight },
+    ];
+    let next = list.find((item) => item.hour > nowH);
+    let diffMins = 0;
+    if (next) {
+      diffMins = Math.max(1, Math.round((next.hour - nowH) * 60));
+    } else {
+      next = list[0];
+      diffMins = Math.max(1, Math.round((24 - nowH + next.hour) * 60));
+    }
+    const h = Math.floor(diffMins / 60);
+    const m = diffMins % 60;
+    return {
+      ...next,
+      remaining:
+        h > 0
+          ? `${formatFaNumber(h)} ساعت و ${formatFaNumber(m)} دقیقه دیگر`
+          : `${formatFaNumber(m)} دقیقه دیگر`,
+    };
+  }, [prayerComparison, baghdad.timeText]);
+
+  const copyText = async (text: string, msg: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      showToast(msg);
+    } catch {
+      showToast('کپی در حافظه میسر نشد');
+    }
+  };
+
   return (
     <div>
       <PageHeader
@@ -186,8 +230,8 @@ export const CalendarToolsPage: React.FC<CalendarToolsPageProps> = ({
             onClick={() => onNavigate(`#/tool/${tab.id}`)}
             className={`min-h-[44px] px-3.5 rounded-xl text-xs sm:text-sm font-medium whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
               toolId === tab.id
-                ? 'bg-[#0F5C5C] text-white dark:bg-[#2DD4BF] dark:text-[#0B1716]'
-                : 'bg-white dark:bg-[#171B19] border border-[#E7E2D8] dark:border-[#262B29] text-[#44403C] dark:text-[#D6D3D1] hover:border-[#0F5C5C]'
+                ? 'bg-[var(--ink)] text-[var(--paper)] border border-[var(--ink)] shadow-[var(--sh-sm)] jk-press'
+                : 'bg-[var(--surface)] border border-[var(--edge)] text-[var(--ink)] jk-press hover:border-[var(--edge-strong)]'
             }`}
           >
             {tab.label}
@@ -199,11 +243,11 @@ export const CalendarToolsPage: React.FC<CalendarToolsPageProps> = ({
       {toolId === 10 && (
         <div className="space-y-5">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="rounded-2xl border border-[#E7E2D8] dark:border-[#262B29] bg-white dark:bg-[#171B19] p-5">
-              <div className="text-xs text-[#57534E] dark:text-[#A8A29E]">
+            <div className="jk-card p-5">
+              <div className="text-xs text-[var(--ink-2)]">
                 عراق (نجف / بغداد · <span className="ltr-inline">Asia/Baghdad</span>)
               </div>
-              <div className="mt-2 text-3xl sm:text-4xl font-bold tabular-nums ltr-inline text-right text-[#0F5C5C] dark:text-[#2DD4BF]">
+              <div className="mt-2 text-3xl sm:text-4xl font-bold tabular-nums ltr-inline text-right text-[var(--ink)] font-black">
                 {baghdad.timeText}
               </div>
               <div className="mt-2 text-sm text-[#44403C] dark:text-[#D6D3D1]">
@@ -211,11 +255,11 @@ export const CalendarToolsPage: React.FC<CalendarToolsPageProps> = ({
               </div>
             </div>
 
-            <div className="rounded-2xl border border-[#E7E2D8] dark:border-[#262B29] bg-white dark:bg-[#171B19] p-5">
-              <div className="text-xs text-[#57534E] dark:text-[#A8A29E]">
+            <div className="jk-card p-5">
+              <div className="text-xs text-[var(--ink-2)]">
                 ایران (تهران / قم · <span className="ltr-inline">Asia/Tehran</span>)
               </div>
-              <div className="mt-2 text-3xl sm:text-4xl font-bold tabular-nums ltr-inline text-right text-[#1C1917] dark:text-[#F5F3EE]">
+              <div className="mt-2 text-3xl sm:text-4xl font-bold tabular-nums ltr-inline text-right text-[var(--ink)]">
                 {tehran.timeText}
               </div>
               <div className="mt-2 text-sm text-[#44403C] dark:text-[#D6D3D1]">
@@ -225,22 +269,22 @@ export const CalendarToolsPage: React.FC<CalendarToolsPageProps> = ({
             </div>
           </div>
 
-          <div className="rounded-2xl border border-[#E7E2D8] dark:border-[#262B29] bg-white dark:bg-[#171B19] p-5 space-y-4">
+          <div className="jk-card p-5 space-y-4">
             <div>
               <h2 className="text-base font-bold">تاریخ قمری با برچسب مستقل (بدون پیش‌فرض اختلاف یک‌روزه)</h2>
-              <p className="text-xs text-[#57534E] dark:text-[#A8A29E] mt-1">
+              <p className="text-xs text-[var(--ink-2)] mt-1">
                 تاریخ محاسباتی، تقویم رسمی ایران، اعلام دفتر حضرت آیت‌الله سیستانی و مدخل مستقل مبنای امام خمینی (ره) جداگانه نمایش داده می‌شوند.
               </p>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
               {/* Calculated */}
-              <div className="p-4 rounded-xl bg-[#FAF8F4] dark:bg-[#121614] border border-[#E7E2D8] dark:border-[#262B29] space-y-1.5">
-                <div className="text-xs font-semibold text-[#0F5C5C] dark:text-[#2DD4BF]">
+              <div className="p-4 rounded-[var(--r)] bg-[var(--paper-2)] border border-[var(--edge)] space-y-1.5">
+                <div className="text-xs font-semibold text-[var(--ink)] font-black">
                   تاریخ قمری محاسباتی (الگوریتمی)
                 </div>
                 <div className="text-lg font-bold">{formatHijriDateFa(calcHijriToday)}</div>
-                <p className="text-xs text-[#57534E] dark:text-[#A8A29E]">
+                <p className="text-xs text-[var(--ink-2)]">
                   بر پایه تقویم محاسباتی استاندارد؛ برای مناسبت‌ها و تکالیف شرعی به اعلام استهلال معتبر مراجعه شود.
                 </p>
               </div>
@@ -250,9 +294,9 @@ export const CalendarToolsPage: React.FC<CalendarToolsPageProps> = ({
                 return (
                   <div
                     key={ann.id}
-                    className="p-4 rounded-xl bg-[#FAF8F4] dark:bg-[#121614] border border-[#E7E2D8] dark:border-[#262B29] space-y-1.5"
+                    className="p-4 rounded-[var(--r)] bg-[var(--paper-2)] border border-[var(--edge)] space-y-1.5"
                   >
-                    <div className="text-xs font-semibold text-[#1C1917] dark:text-[#F5F3EE]">
+                    <div className="text-xs font-semibold text-[var(--ink)]">
                       {ann.title}
                     </div>
                     <div className="text-lg font-bold">
@@ -260,7 +304,7 @@ export const CalendarToolsPage: React.FC<CalendarToolsPageProps> = ({
                         ? `${ann.hijriDay} ${HIJRI_MONTHS[ann.hijriMonth - 1] ?? ''} ${ann.hijriYear}`
                         : 'اطلاعات تازه تأیید نشده'}
                     </div>
-                    <p className="text-xs text-[#57534E] dark:text-[#A8A29E]">{ann.summary}</p>
+                    <p className="text-xs text-[var(--ink-2)]">{ann.summary}</p>
                     <RecordMetaLine record={ann} compact />
                   </div>
                 );
@@ -273,7 +317,7 @@ export const CalendarToolsPage: React.FC<CalendarToolsPageProps> = ({
       {/* TOOL 11: Shared Monthly Holiday Calendar */}
       {toolId === 11 && (
         <div className="space-y-4">
-          <div className="rounded-2xl border border-[#E7E2D8] dark:border-[#262B29] bg-white dark:bg-[#171B19] p-4 sm:p-5">
+          <div className="jk-card p-4 sm:p-5">
             <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
               <div className="flex items-center gap-2">
                 <button
@@ -286,7 +330,7 @@ export const CalendarToolsPage: React.FC<CalendarToolsPageProps> = ({
                       setCalMonth((m) => m - 1);
                     }
                   }}
-                  className="min-h-[44px] px-3 rounded-xl border border-[#DDD6C8] dark:border-[#2C3330] text-xs font-medium cursor-pointer"
+                  className="min-h-[44px] px-3 rounded-xl border border-[var(--edge)] bg-[var(--surface)] text-xs font-medium cursor-pointer"
                 >
                   ماه قبل
                 </button>
@@ -303,12 +347,25 @@ export const CalendarToolsPage: React.FC<CalendarToolsPageProps> = ({
                       setCalMonth((m) => m + 1);
                     }
                   }}
-                  className="min-h-[44px] px-3 rounded-xl border border-[#DDD6C8] dark:border-[#2C3330] text-xs font-medium cursor-pointer"
+                  className="min-h-[44px] px-3 rounded-xl border border-[var(--edge)] bg-[var(--surface)] text-xs font-medium cursor-pointer"
                 >
                   ماه بعد
                 </button>
+                {(calYear !== baghdad.year || calMonth !== baghdad.month) && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCalYear(baghdad.year);
+                      setCalMonth(baghdad.month);
+                    }}
+                    className="jk-btn !min-h-[44px] !px-3 !text-xs"
+                  >
+                    <RotateCcw className="size-3.5" />
+                    <span>امروز</span>
+                  </button>
+                )}
               </div>
-              <div className="text-xs text-[#57534E] dark:text-[#A8A29E]">
+              <div className="text-xs text-[var(--ink-2)]">
                 تعطیلی آخر هفته ایران: جمعه · عراق: جمعه و شنبه
               </div>
             </div>
@@ -316,13 +373,13 @@ export const CalendarToolsPage: React.FC<CalendarToolsPageProps> = ({
             <div className="overflow-x-auto">
               <table className="w-full text-xs sm:text-sm border-collapse">
                 <thead>
-                  <tr className="border-b border-[#E7E2D8] dark:border-[#262B29] text-[#57534E] dark:text-[#A8A29E]">
+                  <tr className="border-b border-[var(--edge)] text-[var(--ink-2)]">
                     <th className="py-2.5 px-2 text-right font-semibold">تاریخ</th>
                     <th className="py-2.5 px-2 text-right font-semibold">وضعیت ایران</th>
                     <th className="py-2.5 px-2 text-right font-semibold">وضعیت عراق / نجف / حوزه</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#F0ECE4] dark:divide-[#232927]">
+                <tbody className="divide-y divide-[var(--line-soft)]">
                   {monthDays.map((row) => {
                     const isToday = row.iso === baghdad.isoDate;
                     return (
@@ -330,8 +387,8 @@ export const CalendarToolsPage: React.FC<CalendarToolsPageProps> = ({
                         key={row.iso}
                         className={
                           isToday
-                            ? 'bg-[#F0F7F6] dark:bg-[#142624]'
-                            : 'hover:bg-[#FAF8F4] dark:hover:bg-[#1B201E]'
+                            ? 'bg-[var(--cat-tint)]'
+                            : 'hover:bg-[var(--surface-2)]'
                         }
                       >
                         <td className="py-2.5 px-2 whitespace-nowrap tabular-nums">
@@ -352,7 +409,7 @@ export const CalendarToolsPage: React.FC<CalendarToolsPageProps> = ({
                           ) : row.irWeekend ? (
                             <span className="text-amber-700 dark:text-amber-400">تعطیل آخر هفته (جمعه)</span>
                           ) : (
-                            <span className="text-[#57534E] dark:text-[#A8A29E]">روز کاری</span>
+                            <span className="text-[var(--ink-2)]">روز کاری</span>
                           )}
                         </td>
                         <td className="py-2.5 px-2">
@@ -373,7 +430,7 @@ export const CalendarToolsPage: React.FC<CalendarToolsPageProps> = ({
                               تعطیل آخر هفته عراق ({row.dow === 5 ? 'جمعه' : 'شنبه'})
                             </span>
                           ) : (
-                            <span className="text-[#57534E] dark:text-[#A8A29E]">روز کاری</span>
+                            <span className="text-[var(--ink-2)]">روز کاری</span>
                           )}
                         </td>
                       </tr>
@@ -388,7 +445,7 @@ export const CalendarToolsPage: React.FC<CalendarToolsPageProps> = ({
 
       {/* TOOL 12: Tri-date converter */}
       {toolId === 12 && (
-        <div className="max-w-3xl rounded-2xl border border-[#E7E2D8] dark:border-[#262B29] bg-white dark:bg-[#171B19] p-4 sm:p-5 space-y-5">
+        <div className="max-w-3xl jk-card p-4 sm:p-5 space-y-5">
           <div className="flex flex-wrap gap-2">
             {(
               [
@@ -408,7 +465,7 @@ export const CalendarToolsPage: React.FC<CalendarToolsPageProps> = ({
                 }}
                 className={`min-h-[44px] px-3.5 rounded-xl text-xs sm:text-sm font-medium cursor-pointer ${
                   convSource === opt.id
-                    ? 'bg-[#0F5C5C] text-white dark:bg-[#2DD4BF] dark:text-[#0B1716]'
+                    ? 'bg-[var(--ink)] text-[var(--paper)] border border-[var(--ink)] shadow-[var(--sh-sm)] jk-press'
                     : 'bg-[#F3EFE8] dark:bg-[#222826]'
                 }`}
               >
@@ -426,7 +483,7 @@ export const CalendarToolsPage: React.FC<CalendarToolsPageProps> = ({
                 dir="ltr"
                 value={cYear}
                 onChange={(e) => setCYear(e.target.value)}
-                className="w-full min-h-[44px] px-3 rounded-xl border border-[#DDD6C8] dark:border-[#2C3330] bg-[#FAF8F4] dark:bg-[#121614] text-sm tabular-nums"
+                className="w-full min-h-[44px] px-3 rounded-xl jk-field text-sm tabular-nums"
               />
             </div>
             <div>
@@ -439,7 +496,7 @@ export const CalendarToolsPage: React.FC<CalendarToolsPageProps> = ({
                 dir="ltr"
                 value={cMonth}
                 onChange={(e) => setCMonth(e.target.value)}
-                className="w-full min-h-[44px] px-3 rounded-xl border border-[#DDD6C8] dark:border-[#2C3330] bg-[#FAF8F4] dark:bg-[#121614] text-sm tabular-nums"
+                className="w-full min-h-[44px] px-3 rounded-xl jk-field text-sm tabular-nums"
               />
             </div>
             <div>
@@ -452,34 +509,64 @@ export const CalendarToolsPage: React.FC<CalendarToolsPageProps> = ({
                 dir="ltr"
                 value={cDay}
                 onChange={(e) => setCDay(e.target.value)}
-                className="w-full min-h-[44px] px-3 rounded-xl border border-[#DDD6C8] dark:border-[#2C3330] bg-[#FAF8F4] dark:bg-[#121614] text-sm tabular-nums"
+                className="w-full min-h-[44px] px-3 rounded-xl jk-field text-sm tabular-nums"
               />
             </div>
           </div>
 
           {convertedDates && (
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <div className="p-4 rounded-xl bg-[#FAF8F4] dark:bg-[#121614] border border-[#E7E2D8] dark:border-[#262B29]">
-                <div className="text-xs text-[#57534E] dark:text-[#A8A29E]">هجری شمسی</div>
-                <div className="mt-1 text-base font-bold">
-                  {formatJalaaliDateFa(convertedDates.jalaali)}
+            <div className="space-y-3">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div className="p-4 rounded-[var(--r)] bg-[var(--paper-2)] border border-[var(--edge)]">
+                  <div className="text-xs text-[var(--ink-2)]">هجری شمسی</div>
+                  <div className="mt-1 text-base font-bold">
+                    {formatJalaaliDateFa(convertedDates.jalaali)}
+                  </div>
+                </div>
+                <div className="p-4 rounded-[var(--r)] bg-[var(--paper-2)] border border-[var(--edge)]">
+                  <div className="text-xs text-[var(--ink-2)]">میلادی (ISO)</div>
+                  <div className="mt-1 text-base font-bold ltr-inline text-right tabular-nums">
+                    {convertedDates.greg.year}-{String(convertedDates.greg.month).padStart(2, '0')}-
+                    {String(convertedDates.greg.day).padStart(2, '0')}
+                  </div>
+                </div>
+                <div className="p-4 rounded-xl bg-[var(--cat-tint)] border border-[var(--edge-strong)]">
+                  <div className="text-xs text-[var(--ink)] font-black">قمری محاسباتی</div>
+                  <div className="mt-1 text-base font-bold">
+                    {formatHijriDateFa(convertedDates.hijri)}
+                  </div>
+                  <div className="text-[11px] text-[var(--ink-2)] mt-1">
+                    محاسباتی — جدا از اعلام رسمی استهلال
+                  </div>
                 </div>
               </div>
-              <div className="p-4 rounded-xl bg-[#FAF8F4] dark:bg-[#121614] border border-[#E7E2D8] dark:border-[#262B29]">
-                <div className="text-xs text-[#57534E] dark:text-[#A8A29E]">میلادی (ISO)</div>
-                <div className="mt-1 text-base font-bold ltr-inline text-right tabular-nums">
-                  {convertedDates.greg.year}-{String(convertedDates.greg.month).padStart(2, '0')}-
-                  {String(convertedDates.greg.day).padStart(2, '0')}
-                </div>
-              </div>
-              <div className="p-4 rounded-xl bg-[#F0F7F6] dark:bg-[#142624] border border-[#0F5C5C]/30">
-                <div className="text-xs text-[#0F5C5C] dark:text-[#2DD4BF]">قمری محاسباتی</div>
-                <div className="mt-1 text-base font-bold">
-                  {formatHijriDateFa(convertedDates.hijri)}
-                </div>
-                <div className="text-[11px] text-[#57534E] dark:text-[#A8A29E] mt-1">
-                  محاسباتی — جدا از اعلام رسمی استهلال
-                </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() =>
+                    copyText(
+                      `شمسی: ${formatJalaaliDateFa(convertedDates.jalaali)} | میلادی: ${convertedDates.greg.year}-${String(convertedDates.greg.month).padStart(2, '0')}-${String(convertedDates.greg.day).padStart(2, '0')} | قمری محاسباتی: ${formatHijriDateFa(convertedDates.hijri)}`,
+                      'هر سه تاریخ در حافظه کپی شد'
+                    )
+                  }
+                  className="jk-btn jk-btn-primary !min-h-[40px] !text-xs"
+                >
+                  <Copy className="size-3.5" />
+                  <span>کپی هر سه تاریخ</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setConvSource('jalaali');
+                    setCYear(String(jalaaliToday.year));
+                    setCMonth(String(jalaaliToday.month));
+                    setCDay(String(jalaaliToday.day));
+                  }}
+                  className="jk-btn !min-h-[40px] !text-xs"
+                >
+                  <RotateCcw className="size-3.5" />
+                  <span>بازگشت به امروز</span>
+                </button>
               </div>
             </div>
           )}
@@ -494,20 +581,20 @@ export const CalendarToolsPage: React.FC<CalendarToolsPageProps> = ({
             return (
               <div
                 key={occ.id}
-                className="rounded-2xl border border-[#E7E2D8] dark:border-[#262B29] bg-white dark:bg-[#171B19] p-4 sm:p-5 flex flex-col justify-between gap-3"
+                className="jk-card p-4 sm:p-5 flex flex-col justify-between gap-3"
               >
                 <div>
-                  <div className="text-xs text-[#57534E] dark:text-[#A8A29E]">
+                  <div className="text-xs text-[var(--ink-2)]">
                     {occ.certainty === 'confirmed' ? 'قطعی' : 'احتمالی · وابسته به استهلال'} ·{' '}
                     <span className="ltr-inline">{occ.targetDate}</span>
                   </div>
                   <h2 className="mt-1 text-base font-bold">{occ.title}</h2>
-                  <p className="mt-1 text-xs text-[#57534E] dark:text-[#A8A29E]">{occ.certaintyNote}</p>
+                  <p className="mt-1 text-xs text-[var(--ink-2)]">{occ.certaintyNote}</p>
                 </div>
 
-                <div className="pt-3 border-t border-[#F0ECE4] dark:border-[#232927] flex items-baseline justify-between">
-                  <span className="text-xs text-[#57534E] dark:text-[#A8A29E]">فاصله زمانی</span>
-                  <span className="text-lg font-bold tabular-nums text-[#0F5C5C] dark:text-[#2DD4BF]">
+                <div className="pt-3 border-t border-[var(--line-soft)] flex items-baseline justify-between">
+                  <span className="text-xs text-[var(--ink-2)]">فاصله زمانی</span>
+                  <span className="text-lg font-bold tabular-nums text-[var(--ink)] font-black">
                     {diff > 0
                       ? `${formatFaNumber(diff)} روز مانده`
                       : diff === 0
@@ -524,7 +611,7 @@ export const CalendarToolsPage: React.FC<CalendarToolsPageProps> = ({
       {/* TOOL 14: Prayer Times & 2-City Horizon Diff */}
       {toolId === 14 && (
         <div className="space-y-4">
-          <div className="rounded-2xl border border-[#E7E2D8] dark:border-[#262B29] bg-white dark:bg-[#171B19] p-4 sm:p-5 space-y-4">
+          <div className="jk-card p-4 sm:p-5 space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
                 <label htmlFor="city-a" className="block text-xs font-semibold mb-1.5">شهر اول</label>
@@ -532,7 +619,7 @@ export const CalendarToolsPage: React.FC<CalendarToolsPageProps> = ({
                   id="city-a"
                   value={cityAId}
                   onChange={(e) => setCityAId(e.target.value)}
-                  className="w-full min-h-[44px] px-3 rounded-xl border border-[#DDD6C8] dark:border-[#2C3330] bg-[#FAF8F4] dark:bg-[#121614] text-sm cursor-pointer"
+                  className="w-full min-h-[44px] px-3 rounded-xl jk-field text-sm cursor-pointer"
                 >
                   {cities.map((c) => (
                     <option key={c.id} value={c.id}>
@@ -547,7 +634,7 @@ export const CalendarToolsPage: React.FC<CalendarToolsPageProps> = ({
                   id="city-b"
                   value={cityBId}
                   onChange={(e) => setCityBId(e.target.value)}
-                  className="w-full min-h-[44px] px-3 rounded-xl border border-[#DDD6C8] dark:border-[#2C3330] bg-[#FAF8F4] dark:bg-[#121614] text-sm cursor-pointer"
+                  className="w-full min-h-[44px] px-3 rounded-xl jk-field text-sm cursor-pointer"
                 >
                   {cities.map((c) => (
                     <option key={c.id} value={c.id}>
@@ -562,7 +649,7 @@ export const CalendarToolsPage: React.FC<CalendarToolsPageProps> = ({
                   id="prayer-method"
                   value={methodId}
                   onChange={(e) => setMethodId(e.target.value)}
-                  className="w-full min-h-[44px] px-3 rounded-xl border border-[#DDD6C8] dark:border-[#2C3330] bg-[#FAF8F4] dark:bg-[#121614] text-sm cursor-pointer"
+                  className="w-full min-h-[44px] px-3 rounded-xl jk-field text-sm cursor-pointer"
                 >
                   {methods.map((m) => (
                     <option key={m.id} value={m.id}>
@@ -575,15 +662,50 @@ export const CalendarToolsPage: React.FC<CalendarToolsPageProps> = ({
 
             {prayerComparison && (
               <>
+                {nextPrayerCityA && (
+                  <div className="jk-card-ink p-4 flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex items-center gap-2.5">
+                      <Compass className="size-5 text-[var(--turq)] shrink-0" />
+                      <div>
+                        <div className="text-xs opacity-80">
+                          وقت شرعی بعدی به افق {prayerComparison.cityA.nameFa}
+                        </div>
+                        <div className="text-base sm:text-lg font-black">
+                          {nextPrayerCityA.label}:{' '}
+                          <span className="font-mono ltr-inline text-[var(--gold)]">
+                            {formatHourMinute(nextPrayerCityA.hour)}
+                          </span>
+                          <span className="text-xs font-semibold opacity-85 mr-2">
+                            ({nextPrayerCityA.remaining})
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        copyText(
+                          `اوقات شرعی امروز ${prayerComparison.cityA.nameFa} (${baghdad.isoDate}):\nصبح: ${formatHourMinute(prayerComparison.timesA.fajr)} | طلوع: ${formatHourMinute(prayerComparison.timesA.sunrise)} | ظهر: ${formatHourMinute(prayerComparison.timesA.dhuhr)} | مغرب: ${formatHourMinute(prayerComparison.timesA.maghrib)} | نیمه‌شب: ${formatHourMinute(prayerComparison.timesA.midnight)}`,
+                          'جدول اوقات شرعی کپی شد'
+                        )
+                      }
+                      className="jk-btn jk-btn-gold !min-h-[38px] !px-3.5 !text-xs"
+                    >
+                      <Copy className="size-3.5" />
+                      <span>کپی اوقات امروز</span>
+                    </button>
+                  </div>
+                )}
+
                 <RecordMetaLine record={prayerComparison.method} />
-                <p className="text-xs text-[#57534E] dark:text-[#A8A29E]">
+                <p className="text-xs text-[var(--ink-2)]">
                   {prayerComparison.method.note}
                 </p>
 
                 <div className="overflow-x-auto">
                   <table className="w-full text-sm border-collapse tabular-nums">
                     <thead>
-                      <tr className="border-b border-[#E7E2D8] dark:border-[#262B29] text-xs text-[#57534E] dark:text-[#A8A29E]">
+                      <tr className="border-b border-[var(--edge)] text-xs text-[var(--ink-2)]">
                         <th className="py-2.5 px-2 text-right">وقت شرعی</th>
                         <th className="py-2.5 px-2 text-right">
                           {prayerComparison.cityA.nameFa} (وقت محلی)
@@ -594,7 +716,7 @@ export const CalendarToolsPage: React.FC<CalendarToolsPageProps> = ({
                         <th className="py-2.5 px-2 text-right">اختلاف ساعت محلی</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-[#F0ECE4] dark:divide-[#232927]">
+                    <tbody className="divide-y divide-[var(--line-soft)]">
                       {(
                         [
                           { key: 'fajr', label: 'اذان صبح' },
@@ -612,13 +734,13 @@ export const CalendarToolsPage: React.FC<CalendarToolsPageProps> = ({
                         return (
                           <tr key={row.key}>
                             <td className="py-2.5 px-2 font-semibold">{row.label}</td>
-                            <td className="py-2.5 px-2 ltr-inline text-right font-bold text-[#0F5C5C] dark:text-[#2DD4BF]">
+                            <td className="py-2.5 px-2 ltr-inline text-right font-bold text-[var(--ink)] font-black">
                               {formatHourMinute(a)}
                             </td>
                             <td className="py-2.5 px-2 ltr-inline text-right font-semibold">
                               {formatHourMinute(b)}
                             </td>
-                            <td className="py-2.5 px-2 text-xs text-[#57534E] dark:text-[#A8A29E]">
+                            <td className="py-2.5 px-2 text-xs text-[var(--ink-2)]">
                               {diffMin === 0
                                 ? 'هم‌زمان'
                                 : `${formatFaNumber(Math.abs(diffMin))} دقیقه ${

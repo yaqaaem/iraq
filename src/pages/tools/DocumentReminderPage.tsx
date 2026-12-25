@@ -1,7 +1,9 @@
 import React, { useState } from 'react';
-import { Plus, Trash2 } from 'lucide-react';
+import { CalendarPlus, Plus, Trash2 } from 'lucide-react';
 import { PageHeader } from '../../components/PageHeader';
+import { useToast } from '../../components/Toast';
 import { daysBetweenIso, getZonedParts } from '../../lib/calendar';
+import { buildReminderIcs } from '../../lib/iraqExtras';
 import { formatFaNumber } from '../../lib/text';
 import type { DocumentReminder } from '../../types/data';
 
@@ -32,8 +34,32 @@ export const DocumentReminderPage: React.FC<DocumentReminderPageProps> = ({
   const [expiryDate, setExpiryDate] = useState('');
   const [note, setNote] = useState('');
   const [error, setError] = useState('');
+  const { showToast } = useToast();
 
   const todayIso = getZonedParts(new Date(), 'Asia/Baghdad').isoDate;
+
+  const setPresetMonths = (monthsAhead: number) => {
+    const d = new Date();
+    d.setMonth(d.getMonth() + monthsAhead);
+    const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(
+      d.getDate()
+    ).padStart(2, '0')}`;
+    setExpiryDate(iso);
+  };
+
+  const handleDownloadIcs = (r: DocumentReminder) => {
+    const ics = buildReminderIcs(r, DOC_TYPES[r.docType]);
+    const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `iraqyar-${r.docType}-${r.expiryDate}.ics`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+    showToast('فایل یادآور تقویم (.ics) با هشدار ۳۰ و ۷ روزه ذخیره شد');
+  };
 
   const handleAdd = (e: React.FormEvent) => {
     e.preventDefault();
@@ -57,6 +83,7 @@ export const DocumentReminderPage: React.FC<DocumentReminderPageProps> = ({
     setAlias('');
     setExpiryDate('');
     setNote('');
+    showToast('سررسید مدرک در مرورگر ثبت شد');
   };
 
   return (
@@ -71,7 +98,7 @@ export const DocumentReminderPage: React.FC<DocumentReminderPageProps> = ({
 
       <form
         onSubmit={handleAdd}
-        className="rounded-2xl border border-[#E7E2D8] dark:border-[#262B29] bg-white dark:bg-[#171B19] p-4 sm:p-5 space-y-4"
+        className="jk-card p-4 sm:p-5 space-y-4"
       >
         <h2 className="text-base font-bold">افزودن تاریخ سررسید جدید</h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
@@ -85,7 +112,7 @@ export const DocumentReminderPage: React.FC<DocumentReminderPageProps> = ({
               value={alias}
               onChange={(e) => setAlias(e.target.value)}
               placeholder="مثلاً: سرپرست یا فرزند اول"
-              className="w-full min-h-[44px] px-3 rounded-xl border border-[#DDD6C8] dark:border-[#2C3330] bg-[#FAF8F4] dark:bg-[#121614] text-sm"
+              className="w-full min-h-[44px] px-3 rounded-xl jk-field text-sm"
             />
           </div>
           <div>
@@ -96,7 +123,7 @@ export const DocumentReminderPage: React.FC<DocumentReminderPageProps> = ({
               id="rem-type"
               value={docType}
               onChange={(e) => setDocType(e.target.value as DocumentReminder['docType'])}
-              className="w-full min-h-[44px] px-3 rounded-xl border border-[#DDD6C8] dark:border-[#2C3330] bg-[#FAF8F4] dark:bg-[#121614] text-sm cursor-pointer"
+              className="w-full min-h-[44px] px-3 rounded-xl jk-field text-sm cursor-pointer"
             >
               {Object.entries(DOC_TYPES).map(([k, v]) => (
                 <option key={k} value={k}>
@@ -115,8 +142,24 @@ export const DocumentReminderPage: React.FC<DocumentReminderPageProps> = ({
               dir="ltr"
               value={expiryDate}
               onChange={(e) => setExpiryDate(e.target.value)}
-              className="w-full min-h-[44px] px-3 rounded-xl border border-[#DDD6C8] dark:border-[#2C3330] bg-[#FAF8F4] dark:bg-[#121614] text-sm tabular-nums"
+              className="w-full min-h-[44px] px-3 rounded-xl jk-field text-sm tabular-nums"
             />
+            <div className="flex flex-wrap gap-1 mt-1.5">
+              {[
+                { label: '+۳ ماه', m: 3 },
+                { label: '+۶ ماه', m: 6 },
+                { label: '+۱ سال', m: 12 },
+              ].map((p) => (
+                <button
+                  key={p.m}
+                  type="button"
+                  onClick={() => setPresetMonths(p.m)}
+                  className="text-[11px] font-bold px-2 py-0.5 rounded-md border border-[var(--edge)] bg-[var(--paper-2)] hover:border-[var(--edge-strong)] cursor-pointer"
+                >
+                  {p.label}
+                </button>
+              ))}
+            </div>
           </div>
           <div>
             <label htmlFor="rem-note" className="block text-xs font-semibold mb-1.5">
@@ -128,7 +171,7 @@ export const DocumentReminderPage: React.FC<DocumentReminderPageProps> = ({
               value={note}
               onChange={(e) => setNote(e.target.value)}
               placeholder="بدون درج شماره گذرنامه"
-              className="w-full min-h-[44px] px-3 rounded-xl border border-[#DDD6C8] dark:border-[#2C3330] bg-[#FAF8F4] dark:bg-[#121614] text-sm"
+              className="w-full min-h-[44px] px-3 rounded-xl jk-field text-sm"
             />
           </div>
         </div>
@@ -137,32 +180,32 @@ export const DocumentReminderPage: React.FC<DocumentReminderPageProps> = ({
 
         <button
           type="submit"
-          className="min-h-[44px] px-5 rounded-xl bg-[#0F5C5C] text-white dark:bg-[#2DD4BF] dark:text-[#0B1716] text-sm font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+          className="min-h-[44px] px-5 rounded-xl bg-[var(--ink)] text-[var(--paper)] border border-[var(--ink)] shadow-[var(--sh-sm)] jk-press text-sm font-semibold inline-flex items-center gap-1.5 cursor-pointer"
         >
           <Plus className="w-4 h-4" />
           <span>ثبت در یادآور محلی</span>
         </button>
       </form>
 
-      <div className="rounded-2xl border border-[#E7E2D8] dark:border-[#262B29] bg-white dark:bg-[#171B19] p-4 sm:p-5">
+      <div className="jk-card p-4 sm:p-5">
         <h2 className="text-base font-bold mb-3">فهرست سررسیدهای ثبت‌شده</h2>
         {reminders.length === 0 ? (
-          <p className="text-sm text-[#57534E] dark:text-[#A8A29E]">
+          <p className="text-sm text-[var(--ink-2)]">
             هنوز سررسیدی ثبت نشده است. با افزودن تاریخ انقضای اقامت یا گذرنامه، وضعیت هشدار رنگی و متنی اینجا نمایش داده می‌شود.
           </p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm border-collapse">
               <thead>
-                <tr className="border-b border-[#E7E2D8] dark:border-[#262B29] text-xs text-[#57534E] dark:text-[#A8A29E]">
+                <tr className="border-b border-[var(--edge)] text-xs text-[var(--ink-2)]">
                   <th className="py-2.5 px-2 text-right">نام مستعار</th>
                   <th className="py-2.5 px-2 text-right">مدرک</th>
                   <th className="py-2.5 px-2 text-right">تاریخ انقضا</th>
                   <th className="py-2.5 px-2 text-right">وضعیت</th>
-                  <th className="py-2.5 px-2 text-right">حذف</th>
+                  <th className="py-2.5 px-2 text-right">عملیات</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#F0ECE4] dark:divide-[#232927]">
+              <tbody className="divide-y divide-[var(--line-soft)]">
                 {reminders
                   .slice()
                   .sort((a, b) => a.expiryDate.localeCompare(b.expiryDate))
@@ -186,7 +229,7 @@ export const DocumentReminderPage: React.FC<DocumentReminderPageProps> = ({
                         <td className="py-3 px-2 font-semibold">
                           <div>{r.alias}</div>
                           {r.note && (
-                            <div className="text-xs font-normal text-[#57534E] dark:text-[#A8A29E]">
+                            <div className="text-xs font-normal text-[var(--ink-2)]">
                               {r.note}
                             </div>
                           )}
@@ -197,14 +240,28 @@ export const DocumentReminderPage: React.FC<DocumentReminderPageProps> = ({
                         </td>
                         <td className={`py-3 px-2 tabular-nums ${statusClass}`}>{statusText}</td>
                         <td className="py-3 px-2">
-                          <button
-                            type="button"
-                            onClick={() => onChange(reminders.filter((x) => x.id !== r.id))}
-                            aria-label={`حذف یادآور ${r.alias}`}
-                            className="min-h-[40px] min-w-[40px] inline-flex items-center justify-center rounded-lg text-rose-700 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 cursor-pointer"
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </button>
+                          <div className="flex items-center gap-1">
+                            <button
+                              type="button"
+                              onClick={() => handleDownloadIcs(r)}
+                              title="خروجی تقویم موبایل (.ics) با هشدار ۳۰ و ۷ روزه"
+                              className="jk-btn !min-h-[36px] !px-2.5 !text-xs"
+                            >
+                              <CalendarPlus className="w-3.5 h-3.5" />
+                              <span className="hidden sm:inline">تقویم</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                onChange(reminders.filter((x) => x.id !== r.id));
+                                showToast('یادآور حذف شد');
+                              }}
+                              aria-label={`حذف یادآور ${r.alias}`}
+                              className="min-h-[36px] min-w-[36px] inline-flex items-center justify-center rounded-lg text-rose-700 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 cursor-pointer"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          </div>
                         </td>
                       </tr>
                     );

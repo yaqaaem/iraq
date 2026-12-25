@@ -10,6 +10,7 @@ import type {
   PrayerFile,
   RatesFile,
 } from '../types/data';
+import { fetchExternalRatesFeed, parseExternalRatesFeed } from './ratesFeed';
 
 async function fetchJsonSafe<T>(path: string): Promise<{ data: T | null; error?: string }> {
   try {
@@ -35,7 +36,10 @@ interface FixtureBundle {
   };
 }
 
-export async function loadAllData(useFixtures: boolean): Promise<LoadedDataset> {
+export async function loadAllData(
+  useFixtures: boolean,
+  customRatesFeedUrl = ''
+): Promise<LoadedDataset> {
   const base = './data';
   const [ratesR, customsR, holidaysR, lunarR, prayerR, noticesR, directoryR, guidesR, linksR, fixtureR] =
     await Promise.all([
@@ -67,6 +71,51 @@ export async function loadAllData(useFixtures: boolean): Promise<LoadedDataset> 
   let holidays = holidaysR.data;
   let lunar = lunarR.data;
   let notices = noticesR.data;
+
+  // Normalize local ./data/rates.json (emam.my daily Cron JSON with tomanPerDinar, tomanPerDollar, tomanPerEuro, updatedAt, note)
+  if (!useFixtures && rates) {
+    const rawRates = rates as RatesFile & { note?: string };
+    const localParsed = parseExternalRatesFeed(rawRates, './data/rates.json');
+    if (localParsed.ok && localParsed.records.length > 0) {
+      const existing = Array.isArray(rawRates.records) ? rawRates.records : [];
+      const parsedCurrencies = new Set(localParsed.records.map((r) => r.currency));
+      rates = {
+        schemaVersion: rawRates.schemaVersion ?? 1,
+        updatedAt: rawRates.updatedAt ?? localParsed.records[0].checkedAt,
+        externalFeedUrl: rawRates.externalFeedUrl ?? '',
+        notes: rawRates.notes || rawRates.note || '',
+        records: [
+          ...localParsed.records,
+          ...existing.filter((r) => !parsedCurrencies.has(r.currency)),
+        ],
+      };
+    }
+  }
+
+  // Optional external rates JSON feed (priority: user URL > VITE_RATES_FEED_URL > rates.json externalFeedUrl)
+  const envFeedUrl =
+    typeof import.meta !== 'undefined' && import.meta.env?.VITE_RATES_FEED_URL
+      ? String(import.meta.env.VITE_RATES_FEED_URL)
+      : '';
+  const activeFeedUrl =
+    customRatesFeedUrl.trim() || envFeedUrl.trim() || rates?.externalFeedUrl?.trim() || '';
+
+  if (!useFixtures && activeFeedUrl) {
+    const ext = await fetchExternalRatesFeed(activeFeedUrl);
+    if (ext.ok && ext.records.length > 0) {
+      const existing = rates?.records ?? [];
+      const extCurrencies = new Set(ext.records.map((r) => r.currency));
+      rates = {
+        schemaVersion: rates?.schemaVersion ?? 1,
+        updatedAt: ext.records[0].checkedAt,
+        externalFeedUrl: activeFeedUrl,
+        notes: rates?.notes ?? '',
+        records: [...ext.records, ...existing.filter((r) => !extCurrencies.has(r.currency))],
+      };
+    } else if (ext.error) {
+      errors.ratesFeed = ext.error;
+    }
+  }
 
   const fx = useFixtures ? fixtureR.data : null;
   if (fx) {

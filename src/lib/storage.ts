@@ -32,6 +32,7 @@ export function createDefaultState(): AppUserState {
     useFixtures: false,
     bookmarks: ['1', '11', '18', '25'],
     recentIds: [],
+    ratesFeedUrl: '',
     manualRates: {
       iqdToman: null,
       usdToman: null,
@@ -159,6 +160,7 @@ export function validateBackupPayload(input: unknown): BackupValidationResult {
     recentIds: Array.isArray(obj.recentIds)
       ? obj.recentIds.filter((x): x is string => typeof x === 'string').slice(0, 12)
       : [],
+    ratesFeedUrl: typeof obj.ratesFeedUrl === 'string' ? obj.ratesFeedUrl.trim() : '',
     manualRates:
       obj.manualRates && typeof obj.manualRates === 'object'
         ? {

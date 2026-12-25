@@ -25,13 +25,13 @@ export const RecordMetaLine: React.FC<RecordMetaLineProps> = ({ record, compact 
     verified: 'text-emerald-700 dark:text-emerald-400',
     unverified: 'text-amber-700 dark:text-amber-400',
     expired: 'text-rose-700 dark:text-rose-400',
-    editorial_pending: 'text-[#78716C] dark:text-[#A8A29E]',
+    editorial_pending: 'text-[var(--ink-3)]',
   };
 
   const safeLink = isSafeHttpUrl(record.sourceUrl);
 
   return (
-    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[#57534E] dark:text-[#A8A29E]">
+    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[var(--ink-2)]">
       {record.isFixture && (
         <>
           <span className="font-semibold text-amber-800 dark:text-amber-300">آزمایشی</span>
@@ -64,7 +64,7 @@ export const RecordMetaLine: React.FC<RecordMetaLineProps> = ({ record, compact 
             href={record.sourceUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 text-[#0F5C5C] dark:text-[#2DD4BF] hover:underline"
+            className="inline-flex items-center gap-1 text-[var(--ink)] font-black hover:underline"
           >
             <span>منبع اصلی</span>
             <ExternalLink className="w-3 h-3" aria-hidden="true" />

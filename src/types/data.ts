@@ -37,11 +37,14 @@ export interface CustomsRule extends BaseRecord {
   version: string;
   currency: 'EUR';
   defaultCustomsBaseRateTomanPerEur: number | null;
+  defaultIqdPerEur?: number;
+  defaultUsdPerEur?: number;
   stepMode: 'flat_bracket' | 'progressive';
   calculationOrder: string[];
   brackets: CustomsBracket[];
   vatPercent: number | null;
   redCrescentPercentOfDuty: number | null;
+  wastePercentOfBase?: number | null;
   fixedFeeToman: number | null;
 }
 
@@ -327,6 +330,7 @@ export interface AppUserState {
   useFixtures: boolean;
   bookmarks: string[];
   recentIds: string[];
+  ratesFeedUrl: string;
   manualRates: ManualRates;
   newcomerProfile: NewcomerProfile;
   newcomerTasks: Record<string, TaskStatus>;

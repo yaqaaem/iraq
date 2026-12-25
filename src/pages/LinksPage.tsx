@@ -78,8 +78,8 @@ export const LinksPage: React.FC<LinksPageProps> = ({
               onClick={() => onNavigate(`#/links/${tab.id}`)}
               className={`min-h-[44px] px-3.5 rounded-xl text-xs sm:text-sm font-medium whitespace-nowrap shrink-0 cursor-pointer ${
                 itemNumber === tab.id
-                  ? 'bg-[#0F5C5C] text-white dark:bg-[#2DD4BF] dark:text-[#0B1716]'
-                  : 'bg-white dark:bg-[#171B19] border border-[#E7E2D8] dark:border-[#262B29]'
+                  ? 'bg-[var(--ink)] text-[var(--paper)] border border-[var(--ink)] shadow-[var(--sh-sm)] jk-press'
+                  : 'bg-[var(--surface)] border border-[var(--edge)] text-[var(--ink)] jk-press'
               }`}
             >
               {tab.label}
@@ -91,7 +91,7 @@ export const LinksPage: React.FC<LinksPageProps> = ({
           value={cityFilter}
           onChange={(e) => setCityFilter(e.target.value)}
           aria-label="فیلتر شهر"
-          className="min-h-[44px] px-3 rounded-xl border border-[#DDD6C8] dark:border-[#2C3330] bg-white dark:bg-[#171B19] text-sm cursor-pointer"
+          className="min-h-[44px] px-3 rounded-xl jk-field text-sm cursor-pointer"
         >
           <option value="همه">همه شهرها</option>
           {CITIES.map((c) => (
@@ -108,10 +108,10 @@ export const LinksPage: React.FC<LinksPageProps> = ({
           return (
             <article
               key={link.id}
-              className="rounded-2xl border border-[#E7E2D8] dark:border-[#262B29] bg-white dark:bg-[#171B19] p-4 sm:p-5 flex flex-col justify-between gap-3"
+              className="jk-card p-4 sm:p-5 flex flex-col justify-between gap-3"
             >
               <div className="space-y-2">
-                <div className="text-xs text-[#57534E] dark:text-[#A8A29E]">
+                <div className="text-xs text-[var(--ink-2)]">
                   {link.topic} · {link.city}
                 </div>
                 <h2 className="text-base font-bold">{link.title}</h2>
@@ -121,13 +121,13 @@ export const LinksPage: React.FC<LinksPageProps> = ({
                 <RecordMetaLine record={link} compact />
               </div>
 
-              <div className="pt-2 border-t border-[#F0ECE4] dark:border-[#232927]">
+              <div className="pt-2 border-t border-[var(--line-soft)]">
                 {validUrl ? (
                   <a
                     href={link.sourceUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="min-h-[44px] px-4 rounded-xl bg-[#0F5C5C] text-white dark:bg-[#2DD4BF] dark:text-[#0B1716] text-xs font-semibold inline-flex items-center gap-2"
+                    className="min-h-[44px] px-4 rounded-xl bg-[var(--ink)] text-[var(--paper)] border border-[var(--ink)] shadow-[var(--sh-sm)] jk-press text-xs font-semibold inline-flex items-center gap-2"
                   >
                     <ShieldCheck className="w-4 h-4" />
                     <span className="ltr-inline">{new URL(link.sourceUrl).hostname}</span>
@@ -145,7 +145,7 @@ export const LinksPage: React.FC<LinksPageProps> = ({
       </div>
 
       {itemNumber === 46 && (linksData?.emergencyNumbers?.length ?? 0) > 0 && (
-        <section className="rounded-2xl border border-[#E7E2D8] dark:border-[#262B29] bg-white dark:bg-[#171B19] p-4 sm:p-5 space-y-2">
+        <section className="jk-card p-4 sm:p-5 space-y-2">
           <h2 className="text-base font-bold">شماره‌های ضروری</h2>
           {linksData?.emergencyNumbers.map((emg) => (
             <div key={emg.id} className="text-sm space-y-1">
