@@ -6,6 +6,7 @@ import {
   ChevronDown,
   ChevronLeft,
   Compass,
+  FileCheck2,
   Home,
   KeyRound,
   Layers,
@@ -30,6 +31,7 @@ import { ACTIVE_ITEMS, CATEGORIES, CITIES } from '../data/catalog';
 import buildMeta from '../build-meta.json';
 import { getCategoryTheme, getItemIcon, resolveRouteMeta } from '../lib/catTheme';
 import { resolveRouteDataInfo, type FeedbackContextTarget } from '../lib/feedback';
+import { SectionDossierBanner } from './SectionDossierBanner';
 import { SectionFeedbackBar } from './SectionFeedbackBar';
 import type { CityId } from '../types/data';
 
@@ -87,6 +89,7 @@ export const Layout: React.FC<LayoutProps> = ({
   const isNewcomer = currentRoute === '#/newcomer';
   const isFeedbackPage = currentRoute === '#/feedback';
   const isPopularPage = currentRoute === '#/popular';
+  const isDossiersPage = currentRoute === '#/dossiers' || currentRoute.startsWith('#/dossier/');
   const currentDataInfo = resolveRouteDataInfo(currentRoute, routeMeta.title);
 
   const sidebarCategories = CATEGORIES.map((c) => ({
@@ -283,6 +286,27 @@ export const Layout: React.FC<LayoutProps> = ({
             >
               <BookOpen className="size-4 shrink-0" aria-hidden="true" />
               {!compact && <span className="min-w-0 flex-1 truncate text-right">راهنماها</span>}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => onNavigate('#/dossiers')}
+              title="پرونده‌های پژوهشی مستند (۲۳ واحد)"
+              className={`flex h-9 items-center gap-2.5 rounded-md border-2 text-[13.5px] font-bold transition-[background,border-color,transform] duration-[var(--dur-fast)] cursor-pointer ${
+                compact ? 'justify-center px-0' : 'px-2'
+              } ${
+                isDossiersPage
+                  ? 'border-[var(--edge-strong)] bg-[var(--surface)] text-[var(--ink)] shadow-[var(--sh-sm)]'
+                  : 'border-transparent text-[var(--ink-2)] hover:border-[var(--edge)] hover:bg-[var(--surface)] hover:text-[var(--ink)]'
+              }`}
+            >
+              <FileCheck2 className="size-4 shrink-0" aria-hidden="true" />
+              {!compact && (
+                <>
+                  <span className="min-w-0 flex-1 truncate text-right">پرونده‌های مستند</span>
+                  <span className="font-mono text-[11px] font-bold opacity-70 tabular-nums">۲۳</span>
+                </>
+              )}
             </button>
 
             <button
@@ -812,6 +836,10 @@ export const Layout: React.FC<LayoutProps> = ({
             }`}
           >
             {children}
+
+            {!isHome && !isDossiersPage && (
+              <SectionDossierBanner route={currentRoute} onNavigate={onNavigate} />
+            )}
 
             {!isHome && !isFeedbackPage && (
               <SectionFeedbackBar

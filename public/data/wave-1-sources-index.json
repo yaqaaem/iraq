@@ -1,0 +1,57 @@
+{
+  "schemaVersion": "2.0",
+  "wave": 1,
+  "checkedAt": "2026-12-25",
+  "primaryPortals": [
+    {
+      "id": "ur_wafideen_service",
+      "title": "بوابة أور — التقديم الإلكتروني لفحص الوافدين للعوز المناعي",
+      "url": "https://ur.gov.iq/index/show-eservice/50897/10035/cat"
+    },
+    {
+      "id": "ur_signup",
+      "title": "بوابة أور — تسجيل الدخول وإنشاء الحساب",
+      "url": "https://ur.gov.iq/sign-up"
+    },
+    {
+      "id": "phd_centers_dir",
+      "title": "دائرة الصحة العامة العراقية — مراكز فحص الوافدين",
+      "url": "https://www.phd.iq/?page=56"
+    },
+    {
+      "id": "epl_irica_register",
+      "title": "سامانه ثبت و پرداخت مسافری گمرک ایران",
+      "url": "https://epl.irica.gov.ir/ImeiRegister"
+    },
+    {
+      "id": "hamta_portal",
+      "title": "سامانه همتا",
+      "url": "https://hamta.ntsw.ir/"
+    },
+    {
+      "id": "sadad_tollpayment",
+      "title": "سامانه سداد — عوارض خروج",
+      "url": "https://sadadpsp.ir/tollpayment"
+    },
+    {
+      "id": "evat_refund",
+      "title": "سامانه استرداد الکترونیکی",
+      "url": "https://www.evat.ir/"
+    },
+    {
+      "id": "evisa_iq_portal",
+      "title": "سامانه ویزای الکترونیک عراق",
+      "url": "https://evisa.iq/en"
+    },
+    {
+      "id": "cabinet_iq_law12",
+      "title": "قانون العطلات الرسمية رقم 12 لسنة 2024",
+      "url": "https://cabinet.iq/ar/static/mFTR4SIxc!iRMmQ"
+    },
+    {
+      "id": "ut_calendar_pdf_1405",
+      "title": "تقویم رسمی ۱۴۰۵ دانشگاه تهران (PDF)",
+      "url": "https://calendar.ut.ac.ir/documents/2139738/7092644/Calendar-1405.pdf/64228cbb-f4de-dc32-4d2b-57db3c8e322f?t=1761972997587"
+    }
+  ]
+}

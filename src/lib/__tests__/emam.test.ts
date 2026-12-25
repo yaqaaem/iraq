@@ -603,5 +603,44 @@ describe('emam.my end-of-turn verification suite', () => {
       expect(activeIds.has(id)).toBe(true);
     }
   });
+
+  it('14. verifies synced Google Drive dossier pack (23 units + wave-1 zip manifests) and route mappings', async () => {
+    const { existsSync } = await import('node:fs');
+    const { getDossiersForRoute, stripYamlFrontmatter } = await import('../dossiers');
+
+    const index = readDataJson<import('../dossiers').DossierIndexFile>('dossiers-index.json');
+    const manifest = readDataJson<{ unitsCount: number; preservesLiveRatesJson: boolean }>('wave-1-manifest.json');
+    const sources = readDataJson<import('../dossiers').Wave1SourcesFile>('wave-1-sources-index.json');
+
+    expect(index.unitsCount).toBe(23);
+    expect(index.units.length).toBe(23);
+    expect(manifest.unitsCount).toBe(8);
+    expect(manifest.preservesLiveRatesJson).toBe(true);
+    expect(sources.primaryPortals.length).toBeGreaterThanOrEqual(10);
+
+    // Every referenced dossier markdown file + checklist + roadmap exists on disk
+    for (const unit of index.units) {
+      expect(existsSync(resolve(process.cwd(), 'public', unit.file))).toBe(true);
+    }
+    expect(existsSync(resolve(process.cwd(), 'public', index.fieldChecklistFile))).toBe(true);
+    expect(existsSync(resolve(process.cwd(), 'public', index.roadmapFile))).toBe(true);
+
+    // Route mapping connects tools & guides to their verified dossiers
+    const regDossiers = getDossiersForRoute(index, '#/tool/2');
+    expect(regDossiers.some((d) => d.id === '01-01-phone-registry-1405')).toBe(true);
+    expect(regDossiers.some((d) => d.id === '01-02-exit-tax-customs-1405')).toBe(true);
+
+    const wafDossiers = getDossiersForRoute(index, '#/guide/28');
+    expect(wafDossiers.some((d) => d.id === '05-02-wafideen')).toBe(true);
+
+    // Frontmatter stripping works cleanly on a real dossier
+    const rawWaf = readFileSync(
+      resolve(process.cwd(), 'public', wafDossiers[0].file),
+      'utf-8'
+    );
+    const stripped = stripYamlFrontmatter(rawWaf);
+    expect(stripped.body.length).toBeGreaterThan(1000);
+  });
 });
+
 

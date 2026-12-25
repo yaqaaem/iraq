@@ -18,6 +18,7 @@ import { TalabehBoardPage } from './pages/community/TalabehBoardPage';
 import { TranslatorsPage } from './pages/community/TranslatorsPage';
 import { ZiyaratCarpoolPage } from './pages/community/ZiyaratCarpoolPage';
 import { DirectoryPage } from './pages/DirectoryPage';
+import { DossiersPage } from './pages/DossiersPage';
 import { FeedbackPage } from './pages/FeedbackPage';
 import { GuidePage } from './pages/GuidePage';
 import { HomePage } from './pages/HomePage';
@@ -387,6 +388,21 @@ const AppShell: React.FC = () => {
           onNavigate={navigate}
           onBack={goBack}
           onOpenFeedback={openFeedback}
+        />
+      );
+    }
+
+    if (route === '#/dossiers') {
+      return <DossiersPage onNavigate={navigate} onBack={goBack} />;
+    }
+
+    const dossierMatch = route.match(/^#\/dossier\/([a-zA-Z0-9_-]+)$/);
+    if (dossierMatch) {
+      return (
+        <DossiersPage
+          dossierId={dossierMatch[1]}
+          onNavigate={navigate}
+          onBack={goBack}
         />
       );
     }

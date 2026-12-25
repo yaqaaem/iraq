@@ -82,6 +82,39 @@
             "checkedAt": "2026-12-25",
             "status": "verified"
           }
+        },
+        {
+          "title": "سامانه ثبت و پرداخت مسافری گمرک ایران (EPL)",
+          "url": "https://epl.irica.gov.ir/ImeiRegister",
+          "desc": "ثبت IMEI و پرداخت الکترونیک حقوق ورودی گوشی مسافری ۱۴۰۵",
+          "source": {
+            "title": "epl.irica.gov.ir",
+            "url": "https://epl.irica.gov.ir/ImeiRegister",
+            "checkedAt": "2026-12-25",
+            "status": "verified"
+          }
+        },
+        {
+          "title": "سامانه استرداد الکترونیکی عوارض خروج (EVAT)",
+          "url": "https://www.evat.ir/",
+          "desc": "استرداد مبلغ عوارض خروج از کشور در صورت لغو سفر",
+          "source": {
+            "title": "evat.ir",
+            "url": "https://www.evat.ir/",
+            "checkedAt": "2026-12-25",
+            "status": "verified"
+          }
+        },
+        {
+          "title": "تقویم رسمی ۱۴۰۵ دانشگاه تهران (PDF رسمی)",
+          "url": "https://calendar.ut.ac.ir/documents/2139738/7092644/Calendar-1405.pdf/64228cbb-f4de-dc32-4d2b-57db3c8e322f?t=1761972997587",
+          "desc": "مرجع رسمی تعطیلات و مناسبت‌های سال ۱۴۰۵ ایران",
+          "source": {
+            "title": "calendar.ut.ac.ir",
+            "url": "https://calendar.ut.ac.ir/documents/2139738/7092644/Calendar-1405.pdf/64228cbb-f4de-dc32-4d2b-57db3c8e322f?t=1761972997587",
+            "checkedAt": "2026-12-25",
+            "status": "verified"
+          }
         }
       ]
     },
@@ -125,10 +158,32 @@
         {
           "title": "دبیرخانه هیئت وزیران عراق (تعطیلات رسمی)",
           "url": "https://cabinet.iq/ar/static/mFTR4SIxc!iRMmQ",
-          "desc": "متن قانون تعطیلات رسمی و ابلاغ‌های فوری",
+          "desc": "متن قانون تعطیلات رسمی شماره ۱۲ سال ۲۰۲۴ و ابلاغ‌های فوری",
           "source": {
             "title": "cabinet.iq",
             "url": "https://cabinet.iq/ar/static/mFTR4SIxc!iRMmQ",
+            "checkedAt": "2026-12-25",
+            "status": "verified"
+          }
+        },
+        {
+          "title": "سرویس آنلاین فحص الوافدین در بوابة أور (آزمایش اقامت)",
+          "url": "https://ur.gov.iq/index/show-eservice/50897/10035/cat",
+          "desc": "درخواست الکترونیکی آزمایش بدو اقامت برای اتباع خارجی در عراق",
+          "source": {
+            "title": "ur.gov.iq",
+            "url": "https://ur.gov.iq/index/show-eservice/50897/10035/cat",
+            "checkedAt": "2026-12-25",
+            "status": "verified"
+          }
+        },
+        {
+          "title": "اداره بهداشت عمومی عراق — فهرست مراکز فحص الوافدین",
+          "url": "https://www.phd.iq/?page=56",
+          "desc": "نشانی و فهرست رسمی مراکز آزمایش بهداشتی بدو اقامت در استان‌های عراق",
+          "source": {
+            "title": "phd.iq",
+            "url": "https://www.phd.iq/?page=56",
             "checkedAt": "2026-12-25",
             "status": "verified"
           }

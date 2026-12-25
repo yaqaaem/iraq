@@ -1,0 +1,76 @@
+{
+  "schemaVersion": "2.0",
+  "project": "عراقیار (IraqYar — emam.my)",
+  "wave": 1,
+  "waveTitle": "هسته پرتردد و حیاتی",
+  "checkedAt": "2026-12-25",
+  "checkedAtJalali": "1405-10-04",
+  "preservesLiveRatesJson": true,
+  "unitsCount": 8,
+  "units": [
+    {
+      "id": "05-02-wafideen",
+      "file": "05-02-wafideen-v1.3-FINAL.md",
+      "menu": "05-entry-travel",
+      "status": "ready_with_field_gaps",
+      "confidence": "official_plus_cross_checked",
+      "revision": "1.3"
+    },
+    {
+      "id": "01-01-phone-registry-1405",
+      "file": "01-01-phone-registry-1405-v1.1-FINAL.md",
+      "menu": "01-finance",
+      "status": "ready_with_field_gaps",
+      "confidence": "official_plus_cross_checked",
+      "revision": "1.1"
+    },
+    {
+      "id": "01-02-exit-tax-customs-1405",
+      "file": "01-02-exit-tax-customs-1405-v1.0-FINAL.md",
+      "menu": "01-finance",
+      "status": "ready_with_field_gaps",
+      "confidence": "official_plus_cross_checked",
+      "revision": "1.0"
+    },
+    {
+      "id": "02-01-calendar-1405-official",
+      "file": "02-01-calendar-1405-official-v1.0-FINAL.md",
+      "menu": "02-calendar",
+      "status": "ready_with_field_gaps",
+      "confidence": "official_plus_cross_checked",
+      "revision": "1.0"
+    },
+    {
+      "id": "05-01-entry-visa-residency",
+      "file": "05-01-entry-visa-residency-v1.0-FINAL.md",
+      "menu": "05-entry-travel",
+      "status": "ready_with_field_gaps",
+      "confidence": "official_plus_cross_checked",
+      "revision": "1.0"
+    },
+    {
+      "id": "05-03-housing-setup",
+      "file": "05-03-housing-setup-v1.0-FINAL.md",
+      "menu": "05-entry-travel",
+      "status": "ready_with_field_gaps",
+      "confidence": "official_plus_cross_checked",
+      "revision": "1.0"
+    },
+    {
+      "id": "12-03-sakan-card",
+      "file": "12-03-sakan-card-v1.0-FINAL.md",
+      "menu": "12-admin-cards",
+      "status": "ready_with_field_gaps",
+      "confidence": "official_plus_cross_checked",
+      "revision": "1.0"
+    },
+    {
+      "id": "06-01-telecom-internet",
+      "file": "06-01-telecom-internet-v1.0-FINAL.md",
+      "menu": "06-life-telecom",
+      "status": "ready_with_field_gaps",
+      "confidence": "official_plus_cross_checked",
+      "revision": "1.0"
+    }
+  ]
+}

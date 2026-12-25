@@ -1,0 +1,138 @@
+export interface DossierUnit {
+  id: string;
+  title: string;
+  summary: string;
+  file: string;
+  filename: string;
+  revision: string;
+  wave: number;
+  category: string;
+  routes: string[];
+  checkedAt: string;
+  confidence: string;
+  sizeBytes: number;
+  fieldGapIds: string[];
+}
+
+export interface DossierIndexFile {
+  schemaVersion: string;
+  project: string;
+  updatedAt: string;
+  updatedAtJalali: string;
+  preservesLiveRatesJson: boolean;
+  unitsCount: number;
+  wave1ManifestFile: string;
+  wave1SourcesFile: string;
+  fieldChecklistFile: string;
+  roadmapFile: string;
+  units: DossierUnit[];
+}
+
+export interface Wave1SourcePortal {
+  id: string;
+  title: string;
+  url: string;
+}
+
+export interface Wave1SourcesFile {
+  schemaVersion: string;
+  wave: number;
+  checkedAt: string;
+  primaryPortals: Wave1SourcePortal[];
+}
+
+let cachedIndex: DossierIndexFile | null = null;
+let cachedSources: Wave1SourcesFile | null = null;
+const markdownCache = new Map<string, string>();
+
+export async function loadDossiersIndex(bustCache = false): Promise<DossierIndexFile | null> {
+  if (!bustCache && cachedIndex) return cachedIndex;
+  try {
+    const suffix = bustCache ? `?t=${Date.now()}` : '';
+    const res = await fetch(`./data/dossiers-index.json${suffix}`, { cache: 'no-cache' });
+    if (!res.ok) return cachedIndex;
+    const json = (await res.json()) as DossierIndexFile;
+    if (json && Array.isArray(json.units)) {
+      cachedIndex = json;
+      return json;
+    }
+    return cachedIndex;
+  } catch {
+    return cachedIndex;
+  }
+}
+
+export async function loadWave1Sources(bustCache = false): Promise<Wave1SourcesFile | null> {
+  if (!bustCache && cachedSources) return cachedSources;
+  try {
+    const suffix = bustCache ? `?t=${Date.now()}` : '';
+    const res = await fetch(`./data/wave-1-sources-index.json${suffix}`, { cache: 'no-cache' });
+    if (!res.ok) return cachedSources;
+    const json = (await res.json()) as Wave1SourcesFile;
+    if (json && Array.isArray(json.primaryPortals)) {
+      cachedSources = json;
+      return json;
+    }
+    return cachedSources;
+  } catch {
+    return cachedSources;
+  }
+}
+
+export async function loadDossierMarkdown(
+  relativeFilePath: string,
+  bustCache = false
+): Promise<string | null> {
+  const cleanPath = relativeFilePath.replace(/^\/+/, '');
+  if (!cleanPath.startsWith('data/dossiers/')) return null;
+  if (!bustCache && markdownCache.has(cleanPath)) {
+    return markdownCache.get(cleanPath) ?? null;
+  }
+  try {
+    const suffix = bustCache ? `?t=${Date.now()}` : '';
+    const res = await fetch(`./${cleanPath}${suffix}`, { cache: 'no-cache' });
+    if (!res.ok) return null;
+    const text = await res.text();
+    markdownCache.set(cleanPath, text);
+    return text;
+  } catch {
+    return null;
+  }
+}
+
+export function getDossiersForRoute(
+  index: DossierIndexFile | null,
+  route: string
+): DossierUnit[] {
+  if (!index || !route) return [];
+  return index.units.filter((u) => u.routes.includes(route));
+}
+
+export function stripYamlFrontmatter(raw: string): {
+  meta: Record<string, string>;
+  body: string;
+} {
+  const normalized = raw.replace(/\r\n/g, '\n');
+  if (!normalized.startsWith('---\n')) {
+    return { meta: {}, body: normalized };
+  }
+  const endIdx = normalized.indexOf('\n---\n', 4);
+  if (endIdx === -1) {
+    return { meta: {}, body: normalized };
+  }
+  const header = normalized.slice(4, endIdx);
+  const body = normalized.slice(endIdx + 5).trim();
+  const meta: Record<string, string> = {};
+  for (const line of header.split('\n')) {
+    const colon = line.indexOf(':');
+    if (colon > 0) {
+      const key = line.slice(0, colon).trim();
+      const val = line
+        .slice(colon + 1)
+        .trim()
+        .replace(/^["']|["']$/g, '');
+      if (key && val) meta[key] = val;
+    }
+  }
+  return { meta, body };
+}

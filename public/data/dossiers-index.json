@@ -1,0 +1,517 @@
+{
+  "schemaVersion": "2.0",
+  "project": "عراقیار (IraqYar — emam.my)",
+  "updatedAt": "2026-12-25",
+  "updatedAtJalali": "1405-10-04",
+  "preservesLiveRatesJson": true,
+  "unitsCount": 23,
+  "wave1ManifestFile": "data/wave-1-manifest.json",
+  "wave1SourcesFile": "data/wave-1-sources-index.json",
+  "fieldChecklistFile": "data/dossiers/FIELD-CHECKLIST-WAVE-1.md",
+  "roadmapFile": "data/dossiers/00-ACTIVE-ROADMAP-r3.md",
+  "units": [
+    {
+      "id": "01-01-phone-registry-1405",
+      "title": "رجیستری گوشی مسافری ایران (سال ۱۴۰۵) — تعرفه، بخشنامه، فهرست ممنوعه و محاسبه واقعی",
+      "summary": "برچسب اعتماد پرونده: official_plus_cross_checked (مستند به ۲۰ منبع بررسی‌شده تا 1405-10-04 / 2026-12-25 شامل بازنشر بخشنامه ۱۴۰۵/۲۳۶۸۴۶، گزارش نرخ سنا ۱ دی ۱۴۰۵، فرنا آبان ۱۴۰۵، زومیت، ترنجی، دیجی‌کالا مگ، آیکسپورت و قوا…",
+      "file": "data/dossiers/01-01-phone-registry-1405-v1.1-FINAL.md",
+      "filename": "01-01-phone-registry-1405-v1.1-FINAL.md",
+      "revision": "1.1",
+      "wave": 1,
+      "category": "مالی و گمرک",
+      "routes": [
+        "#/tool/2",
+        "#/tool/3"
+      ],
+      "checkedAt": "2026-12-25",
+      "confidence": "official_plus_cross_checked",
+      "sizeBytes": 61835,
+      "fieldGapIds": [
+        "FQ-REG-01",
+        "FQ-REG-02",
+        "FQ-REG-03",
+        "FQ-REG-04",
+        "FQ-REG-05",
+        "FQ-REG-06"
+      ]
+    },
+    {
+      "id": "01-02-exit-tax-customs-1405",
+      "title": "عوارض خروج از کشور ۱۴۰۵، معافیت‌ها و قوانین حمل ارز، طلا و کالا",
+      "summary": "برچسب اعتماد پرونده: official_plus_cross_checked (مستند به منابع معتبر سفر و گزارش‌های رسمی ۱۴۰۵ تا 1405-10-04 / 2026-12-25 شامل علی‌بابا، اقامت ۲۴، مستر بلیط، اسنپ، دنیای اقتصاد/ایسنا و فلای‌تودی. تنها دو جزئیات میدانی …",
+      "file": "data/dossiers/01-02-exit-tax-customs-1405-v1.0-FINAL.md",
+      "filename": "01-02-exit-tax-customs-1405-v1.0-FINAL.md",
+      "revision": "1.0",
+      "wave": 1,
+      "category": "مالی و گمرک",
+      "routes": [
+        "#/tool/2",
+        "#/guide/23",
+        "#/tool/63"
+      ],
+      "checkedAt": "2026-12-25",
+      "confidence": "official_plus_cross_checked",
+      "sizeBytes": 23263,
+      "fieldGapIds": [
+        "FQ-EXT-01",
+        "FQ-EXT-02",
+        "FQ-EXT-03"
+      ]
+    },
+    {
+      "id": "02-01-calendar-1405-official",
+      "title": "تقویم رسمی ۱۴۰۵ ایران، تعطیلات ۲۰۲۶–۲۰۲۷ عراق و اوقات شرعی مشترک",
+      "summary": "برچسب اعتماد پرونده: official_plus_cross_checked (مستند به قانون تعطیلات رسمی عراق، اطلاعیه‌های رسمی و منابع تقویمی ۱۴۰۵–۱۴۰۶ تا 1405-10-04 / 2026-12-25.)",
+      "file": "data/dossiers/02-01-calendar-1405-official-v1.0-FINAL.md",
+      "filename": "02-01-calendar-1405-official-v1.0-FINAL.md",
+      "revision": "1.0",
+      "wave": 1,
+      "category": "تقویم و اوقات",
+      "routes": [
+        "#/tool/10",
+        "#/tool/11",
+        "#/tool/12",
+        "#/tool/13",
+        "#/tool/14"
+      ],
+      "checkedAt": "2026-12-25",
+      "confidence": "official_plus_cross_checked",
+      "sizeBytes": 18391,
+      "fieldGapIds": [
+        "FQ-CAL-01",
+        "FQ-CAL-02"
+      ]
+    },
+    {
+      "id": "03-01-hawza-seminaries",
+      "title": "ساختار حوزه علمیه نجف اشرف، حوزه‌های ایرانی و مدارس مهم",
+      "summary": "برچسب اعتماد پرونده: secondary_cross_checked (فاقد ادعای قطعی درباره ظرفیت یا شهریه/شهریه تحصیلی؛ نیازمند استعلام مستقیم از دفاتر حوزوی.)",
+      "file": "data/dossiers/03-01-hawza-seminaries-v1.0-FINAL.md",
+      "filename": "03-01-hawza-seminaries-v1.0-FINAL.md",
+      "revision": "1.0",
+      "wave": 3,
+      "category": "حوزه و پژوهش",
+      "routes": [
+        "#/directory/30",
+        "#/tool/17",
+        "#/community/talabeh"
+      ],
+      "checkedAt": "2026-12-25",
+      "confidence": "secondary_cross_checked",
+      "sizeBytes": 8022,
+      "fieldGapIds": [
+        "FQ-HWZ-01",
+        "FQ-HWZ-02"
+      ]
+    },
+    {
+      "id": "03-02-maraji-libraries",
+      "title": "دفاتر مراجع عظام، کتابخانه‌های حوزوی و منابع پژوهش در عراق",
+      "summary": "برچسب اعتماد پرونده: secondary_cross_checked (ساعات کاری و ضوابط امانت کتابخانه‌ها نیازمند تکمیل میدانی در WF-LIB-01 و FQ-LIB-01 است.)",
+      "file": "data/dossiers/03-02-maraji-libraries-v1.0-FINAL.md",
+      "filename": "03-02-maraji-libraries-v1.0-FINAL.md",
+      "revision": "1.0",
+      "wave": 3,
+      "category": "حوزه و پژوهش",
+      "routes": [
+        "#/links/45",
+        "#/tool/18",
+        "#/tool/19"
+      ],
+      "checkedAt": "2026-12-25",
+      "confidence": "secondary_cross_checked",
+      "sizeBytes": 7570,
+      "fieldGapIds": [
+        "FQ-LIB-01",
+        "FQ-LIB-02"
+      ]
+    },
+    {
+      "id": "05-01-entry-visa-residency",
+      "title": "ورود به عراق، انواع ویزا، اقامت حوزوی/تحصیلی و مدیریت Overstay",
+      "summary": "برچسب اعتماد پرونده: official_plus_cross_checked (مستند به درگاه‌های رسمی و راهنماهای دانشگاهی تا 1405-10-04 / 2026-12-25؛ نرخ جریمه روزانه Overstay در منابع عمومی تأییدنشده و در صف WF-VIS-01 قرار دارد.)",
+      "file": "data/dossiers/05-01-entry-visa-residency-v1.0-FINAL.md",
+      "filename": "05-01-entry-visa-residency-v1.0-FINAL.md",
+      "revision": "1.0",
+      "wave": 1,
+      "category": "ورود، اقامت و اسکان",
+      "routes": [
+        "#/guide/23",
+        "#/guide/24",
+        "#/tool/15",
+        "#/tool/39"
+      ],
+      "checkedAt": "2026-12-25",
+      "confidence": "official_plus_cross_checked",
+      "sizeBytes": 13278,
+      "fieldGapIds": [
+        "FQ-VIS-01",
+        "FQ-VIS-02"
+      ]
+    },
+    {
+      "id": "05-02-wafideen",
+      "title": "آزمایشات بهداشتی بدو اقامت در عراق (فحص الوافدين)",
+      "summary": "برچسب اعتماد پرونده: official_plus_cross_checked (مستند به صفحه رسمی خدمت ur.gov.iq، صفحه ثبت‌نام ur.gov.iq/sign-up، اطلاعیه کنسولگری عراق در سیدنی، فهرست WHO EMRO، بخشنامه ۲۰۰۲ و منابع تکمیلی ۲۰۲۵–۲۰۲۶. تنها تعرفه دقیق …",
+      "file": "data/dossiers/05-02-wafideen-v1.3-FINAL.md",
+      "filename": "05-02-wafideen-v1.3-FINAL.md",
+      "revision": "1.3",
+      "wave": 1,
+      "category": "ورود، اقامت و اسکان",
+      "routes": [
+        "#/guide/28",
+        "#/guide/24"
+      ],
+      "checkedAt": "2026-12-25",
+      "confidence": "local_classified_verify_official",
+      "sizeBytes": 79756,
+      "fieldGapIds": [
+        "FQ-WAF-01",
+        "FQ-WAF-02",
+        "FQ-WAF-03",
+        "FQ-WAF-04",
+        "FQ-WAF-05",
+        "FQ-WAF-06",
+        "FQ-WAF-07",
+        "FQ-WAF-08",
+        "FQ-WAF-09",
+        "FQ-WAF-10"
+      ]
+    },
+    {
+      "id": "05-03-housing-setup",
+      "title": "قرارداد اجاره منزل، طابو، پیشگیری از کلاهبرداری و چک‌لیست سکونت در عراق",
+      "summary": "برچسب اعتماد پرونده: official_plus_cross_checked (مستند به منابع حقوقی و راهنمای اجاره ۲۰۲۶ تا 1405-10-04 / 2026-12-25.)",
+      "file": "data/dossiers/05-03-housing-setup-v1.0-FINAL.md",
+      "filename": "05-03-housing-setup-v1.0-FINAL.md",
+      "revision": "1.0",
+      "wave": 1,
+      "category": "ورود، اقامت و اسکان",
+      "routes": [
+        "#/tool/26",
+        "#/tool/27",
+        "#/guide/26"
+      ],
+      "checkedAt": "2026-12-25",
+      "confidence": "official_plus_cross_checked",
+      "sizeBytes": 10511,
+      "fieldGapIds": [
+        "FQ-HSE-01",
+        "FQ-HSE-02"
+      ]
+    },
+    {
+      "id": "05-04-cost-of-living-2026",
+      "title": "سبد واقعی هزینه زندگی ۲۰۲۶ در نجف، کربلا و بغداد (اجاره، مولده، آب، گاز و خوراک)",
+      "summary": "برچسب اعتماد پرونده: secondary_cross_checked (بدون درج نرخ اجاره یا خوراک ساختگی؛ بر پایه چارچوب قراردادی ۲۰۲۶ و نرخ زنده rates.json تا 1405-10-04 / 2026-12-25.)",
+      "file": "data/dossiers/05-04-cost-of-living-2026-v1.0-FINAL.md",
+      "filename": "05-04-cost-of-living-2026-v1.0-FINAL.md",
+      "revision": "1.0",
+      "wave": 2,
+      "category": "ورود، اقامت و اسکان",
+      "routes": [
+        "#/tool/25",
+        "#/tool/6",
+        "#/tool/9"
+      ],
+      "checkedAt": "2026-12-25",
+      "confidence": "secondary_cross_checked",
+      "sizeBytes": 10050,
+      "fieldGapIds": [
+        "FQ-COL-01",
+        "FQ-COL-02"
+      ]
+    },
+    {
+      "id": "05-05-borders-airports",
+      "title": "مرزهای زمینی عراق (مهران، شلمچه، چذابه، خسروی)، فرودگاه‌ها، ترانسفر و اپ‌های حمل‌ونقل",
+      "summary": "برچسب اعتماد پرونده: official_plus_cross_checked (فاصله‌ها تقریبی‌اند؛ پیش از حرکت وضعیت زنده مرز بررسی شود.)",
+      "file": "data/dossiers/05-05-borders-airports-v1.0-FINAL.md",
+      "filename": "05-05-borders-airports-v1.0-FINAL.md",
+      "revision": "1.0",
+      "wave": 2,
+      "category": "سفر و مرزها",
+      "routes": [
+        "#/tool/41",
+        "#/tool/58",
+        "#/tool/62",
+        "#/tool/63"
+      ],
+      "checkedAt": "2026-12-25",
+      "confidence": "official_plus_cross_checked",
+      "sizeBytes": 8267,
+      "fieldGapIds": [
+        "FQ-BRD-01",
+        "FQ-BRD-02"
+      ]
+    },
+    {
+      "id": "06-01-telecom-internet",
+      "title": "اپراتورهای مخابراتی عراق (Zain، Asiacell، Korek)، کدهای USSD، بسته‌ها و اینترنت خانگی",
+      "summary": "برچسب اعتماد پرونده: official_plus_cross_checked (مستند به صفحات رسمی اپراتورها و راهنماهای بررسی‌شده تا 1405-10-04 / 2026-12-25.)",
+      "file": "data/dossiers/06-01-telecom-internet-v1.0-FINAL.md",
+      "filename": "06-01-telecom-internet-v1.0-FINAL.md",
+      "revision": "1.0",
+      "wave": 1,
+      "category": "ارتباطات و زندگی روزمره",
+      "routes": [
+        "#/tool/49",
+        "#/tool/64"
+      ],
+      "checkedAt": "2026-12-25",
+      "confidence": "official_plus_cross_checked",
+      "sizeBytes": 10049,
+      "fieldGapIds": [
+        "FQ-TEL-01",
+        "FQ-TEL-02"
+      ]
+    },
+    {
+      "id": "06-02-glossary-admin-housing",
+      "title": "واژه‌نامه جامع اداری، املاک، بانک و اقامت عراق (اصطلاحات و جملات کاربردی)",
+      "summary": "برچسب اعتماد پرونده: official_plus_cross_checked (تفکیک میان اصطلاحات رسمی، واژگان اداری و عبارات محاوره‌ای پیشنهادی.)",
+      "file": "data/dossiers/06-02-glossary-admin-housing-v1.0-FINAL.md",
+      "filename": "06-02-glossary-admin-housing-v1.0-FINAL.md",
+      "revision": "1.0",
+      "wave": 3,
+      "category": "واژه‌نامه و مکاتبات",
+      "routes": [
+        "#/tool/52",
+        "#/tool/26"
+      ],
+      "checkedAt": "2026-12-25",
+      "confidence": "official_plus_cross_checked",
+      "sizeBytes": 6694,
+      "fieldGapIds": [
+        "FQ-GLA-01"
+      ]
+    },
+    {
+      "id": "06-03-glossary-health-daily",
+      "title": "واژه‌نامه جامع درمان، داروخانه، بازار، مولده و حوزه عراق",
+      "summary": "برچسب اعتماد پرونده: secondary_cross_checked (مکمل 06-02-glossary-admin-housing با ارجاع به WF-GLH-01 و FQ-GLH-01.)",
+      "file": "data/dossiers/06-03-glossary-health-daily-v1.0-FINAL.md",
+      "filename": "06-03-glossary-health-daily-v1.0-FINAL.md",
+      "revision": "1.0",
+      "wave": 3,
+      "category": "واژه‌نامه و مکاتبات",
+      "routes": [
+        "#/tool/52",
+        "#/directory/33"
+      ],
+      "checkedAt": "2026-12-25",
+      "confidence": "secondary_cross_checked",
+      "sizeBytes": 5112,
+      "fieldGapIds": [
+        "FQ-GLH-01"
+      ]
+    },
+    {
+      "id": "07-01-letter-templates",
+      "title": "الگوهای آماده نامه‌های رسمی عربی و دوزبانه برای امور اداری و حوزوی عراق",
+      "summary": "برچسب اعتماد پرونده: secondary_cross_checked (الگوی هسته درخواست گواهی اشتغال به تحصیل و پیگیری اداری؛ توسعه تا ۱۰ الگو در WF-LTR-01 و FQ-LTR-01.)",
+      "file": "data/dossiers/07-01-letter-templates-v1.0-FINAL.md",
+      "filename": "07-01-letter-templates-v1.0-FINAL.md",
+      "revision": "1.0",
+      "wave": 3,
+      "category": "واژه‌نامه و مکاتبات",
+      "routes": [
+        "#/tool/56",
+        "#/guide/38"
+      ],
+      "checkedAt": "2026-12-25",
+      "confidence": "secondary_cross_checked",
+      "sizeBytes": 5455,
+      "fieldGapIds": [
+        "FQ-LTR-01"
+      ]
+    },
+    {
+      "id": "08-01-fiqh-units-verified",
+      "title": "اوزان و مقادیر فقهی مقایسه‌ای (درهم، مثقال، صاع، مد و فرسخ)",
+      "summary": "برچسب اعتماد پرونده: secondary_cross_checked (صرفاً مرجع مقایسه‌ای؛ ملاک عمل شرعی همواره نظر مرجع تقلید مکلف است.)",
+      "file": "data/dossiers/08-01-fiqh-units-verified-v1.0-FINAL.md",
+      "filename": "08-01-fiqh-units-verified-v1.0-FINAL.md",
+      "revision": "1.0",
+      "wave": 3,
+      "category": "ابزارهای شرعی و فقهی",
+      "routes": [
+        "#/tool/58",
+        "#/tool/59"
+      ],
+      "checkedAt": "2026-12-25",
+      "confidence": "secondary_cross_checked",
+      "sizeBytes": 4985,
+      "fieldGapIds": [
+        "FQ-FQH-01"
+      ]
+    },
+    {
+      "id": "09-01-iranian-schools",
+      "title": "مدارس رسمی ایرانی در عراق (علوی نجف، حسینی کربلا و سلیمانی بغداد)",
+      "summary": "برچسب اعتماد پرونده: official_plus_cross_checked (مستند به پرتال سرپرستی مدارس جمهوری اسلامی ایران تا 1405-10-04 / 2026-12-25.)",
+      "file": "data/dossiers/09-01-iranian-schools-v1.0-FINAL.md",
+      "filename": "09-01-iranian-schools-v1.0-FINAL.md",
+      "revision": "1.0",
+      "wave": 2,
+      "category": "مدارس و آموزش",
+      "routes": [
+        "#/directory/29"
+      ],
+      "checkedAt": "2026-12-25",
+      "confidence": "official_plus_cross_checked",
+      "sizeBytes": 10317,
+      "fieldGapIds": [
+        "FQ-SCH-01",
+        "FQ-SCH-02"
+      ]
+    },
+    {
+      "id": "09-02-iraqi-schools-eschool",
+      "title": "مدارس عراقی، سامانه E-School و معادل‌سازی کارنامه ایران و عراق",
+      "summary": "برچسب اعتماد پرونده: official_plus_cross_checked (مستند به eschool.iq و ur.gov.iq تا 1405-10-04 / 2026-12-25.)",
+      "file": "data/dossiers/09-02-iraqi-schools-eschool-v1.0-FINAL.md",
+      "filename": "09-02-iraqi-schools-eschool-v1.0-FINAL.md",
+      "revision": "1.0",
+      "wave": 2,
+      "category": "مدارس و آموزش",
+      "routes": [
+        "#/directory/29"
+      ],
+      "checkedAt": "2026-12-25",
+      "confidence": "official_plus_cross_checked",
+      "sizeBytes": 8245,
+      "fieldGapIds": [
+        "FQ-ESQ-01",
+        "FQ-ESQ-02"
+      ]
+    },
+    {
+      "id": "10-01-diplomatic-missions",
+      "title": "نمایندگی‌های دیپلماتیک ایران در عراق، سامانه میخک و نوبت‌دهی کنسولی",
+      "summary": "برچسب اعتماد پرونده: official_plus_cross_checked (مستند به درگاه رسمی mikhak.mfa.ir و mfa.ir تا 1405-10-04 / 2026-12-25.)",
+      "file": "data/dossiers/10-01-diplomatic-missions-v1.0-FINAL.md",
+      "filename": "10-01-diplomatic-missions-v1.0-FINAL.md",
+      "revision": "1.0",
+      "wave": 2,
+      "category": "نمایندگی‌ها و نهادها",
+      "routes": [
+        "#/directory/31",
+        "#/links/46"
+      ],
+      "checkedAt": "2026-12-25",
+      "confidence": "official_plus_cross_checked",
+      "sizeBytes": 8820,
+      "fieldGapIds": [
+        "FQ-MSN-01",
+        "FQ-MSN-02"
+      ]
+    },
+    {
+      "id": "10-02-iranian-institutions",
+      "title": "نهادها و مراکز ایرانی فعال در عراق (بعثه، بیت امام، المصطفی، ستاد عتبات و هلال احمر)",
+      "summary": "برچسب اعتماد پرونده: secondary_cross_checked (برای جلوگیری از خطای نشانی یا شماره منسوخ، جزئیات تماس به WF-INS-01 و FQ-INS-01 ارجاع شده‌اند.)",
+      "file": "data/dossiers/10-02-iranian-institutions-v1.0-FINAL.md",
+      "filename": "10-02-iranian-institutions-v1.0-FINAL.md",
+      "revision": "1.0",
+      "wave": 2,
+      "category": "نمایندگی‌ها و نهادها",
+      "routes": [
+        "#/directory/31",
+        "#/links/45"
+      ],
+      "checkedAt": "2026-12-25",
+      "confidence": "secondary_cross_checked",
+      "sizeBytes": 7032,
+      "fieldGapIds": [
+        "FQ-INS-01"
+      ]
+    },
+    {
+      "id": "11-01-healthcare-directory",
+      "title": "مراکز درمانی، بیمارستان‌ها، داروخانه‌ها و تسهیلات درمانی طلاب در عراق",
+      "summary": "برچسب اعتماد پرونده: official_plus_cross_checked (صرفاً جهت اطلاع‌رسانی نشانی و راه‌های ارتباطی؛ هیچ‌گونه توصیه پزشکی محسوب نمی‌شود.)",
+      "file": "data/dossiers/11-01-healthcare-directory-v1.0-FINAL.md",
+      "filename": "11-01-healthcare-directory-v1.0-FINAL.md",
+      "revision": "1.0",
+      "wave": 2,
+      "category": "بهداشت و درمان",
+      "routes": [
+        "#/directory/32",
+        "#/directory/33",
+        "#/directory/34",
+        "#/directory/35"
+      ],
+      "checkedAt": "2026-12-25",
+      "confidence": "official_plus_cross_checked",
+      "sizeBytes": 10440,
+      "fieldGapIds": [
+        "FQ-HLC-01",
+        "FQ-HLC-02"
+      ]
+    },
+    {
+      "id": "12-01-driving-license-idp",
+      "title": "گواهینامه رانندگی عراق (إجازة السوق)، وضعیت اتباع خارجی و گواهینامه بین‌المللی (IDP)",
+      "summary": "برچسب اعتماد پرونده: official_plus_cross_checked (مستند به صفحات رسمی بوابة أور، traffic.moi.gov.iq، taci.ir و منابع ۱۴۰۵/۲۰۲۶ تا 1405-10-04 / 2026-12-25.)",
+      "file": "data/dossiers/12-01-driving-license-idp-v1.0-FINAL.md",
+      "filename": "12-01-driving-license-idp-v1.0-FINAL.md",
+      "revision": "1.0",
+      "wave": 2,
+      "category": "مدارک، رانندگی و بانک",
+      "routes": [
+        "#/guide/36",
+        "#/tool/63"
+      ],
+      "checkedAt": "2026-12-25",
+      "confidence": "official_plus_cross_checked",
+      "sizeBytes": 17810,
+      "fieldGapIds": [
+        "FQ-DRV-01",
+        "FQ-DRV-02"
+      ]
+    },
+    {
+      "id": "12-02-banking-cards",
+      "title": "افتتاح حساب بانکی در عراق (TBI، VakifBank)، کیف پول ZainCash و کارت‌های بین‌المللی (Qi Card)",
+      "summary": "برچسب اعتماد پرونده: official_plus_cross_checked (مستند به صفحات رسمی ur.gov.iq، tbi.com.iq، vakifbank.com.iq، zaincash.iq و qi.iq تا 1405-10-04 / 2026-12-25.)",
+      "file": "data/dossiers/12-02-banking-cards-v1.0-FINAL.md",
+      "filename": "12-02-banking-cards-v1.0-FINAL.md",
+      "revision": "1.0",
+      "wave": 2,
+      "category": "مدارک، رانندگی و بانک",
+      "routes": [
+        "#/guide/37",
+        "#/tool/64"
+      ],
+      "checkedAt": "2026-12-25",
+      "confidence": "official_plus_cross_checked",
+      "sizeBytes": 15772,
+      "fieldGapIds": [
+        "FQ-BNK-01",
+        "FQ-BNK-02"
+      ]
+    },
+    {
+      "id": "12-03-sakan-card",
+      "title": "تفاوت بطاقة السكن و تأييد السكن + الگوی آماده نامه مختار محله",
+      "summary": "برچسب اعتماد پرونده: official_plus_cross_checked (مستند به راهنماهای رسمی، مدارک بانک و اطلاعیه ۲۲ نوامبر ۲۰۲۶ وزارت کشور عراق تا 1405-10-04 / 2026-12-25.)",
+      "file": "data/dossiers/12-03-sakan-card-v1.0-FINAL.md",
+      "filename": "12-03-sakan-card-v1.0-FINAL.md",
+      "revision": "1.0",
+      "wave": 1,
+      "category": "مدارک، رانندگی و بانک",
+      "routes": [
+        "#/guide/38",
+        "#/tool/56"
+      ],
+      "checkedAt": "2026-12-25",
+      "confidence": "official_plus_cross_checked",
+      "sizeBytes": 13349,
+      "fieldGapIds": [
+        "FQ-SAK-01",
+        "FQ-SAK-02"
+      ]
+    }
+  ]
+}

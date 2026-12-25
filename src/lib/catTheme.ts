@@ -157,6 +157,16 @@ export function resolveRouteMeta(route: string): {
       icon: IdCard,
     };
   }
+  if (route === '#/dossiers' || route.startsWith('#/dossier/')) {
+    return {
+      isHome: false,
+      title: route === '#/dossiers' ? 'آرشیو ۲۳ پرونده پژوهشی مستند' : 'مطالعه پرونده پژوهشی مستند',
+      categoryTitle: 'بسته پژوهشی IraqYar-Dossier-v2',
+      categoryId: 'all',
+      catKey: 'mint',
+      icon: FileText,
+    };
+  }
   if (route === '#/feedback') {
     return {
       isHome: false,
