@@ -31,6 +31,8 @@ import { ACTIVE_ITEMS, CATEGORIES, CITIES } from '../data/catalog';
 import buildMeta from '../build-meta.json';
 import { getCategoryTheme, getItemIcon, resolveRouteMeta } from '../lib/catTheme';
 import { resolveRouteDataInfo, type FeedbackContextTarget } from '../lib/feedback';
+import { OfflineIndicator } from './OfflineIndicator';
+import { PWAInstallButton } from './PWAInstallButton';
 import { SectionDossierBanner } from './SectionDossierBanner';
 import { SectionFeedbackBar } from './SectionFeedbackBar';
 import type { CityId } from '../types/data';
@@ -90,6 +92,7 @@ export const Layout: React.FC<LayoutProps> = ({
   const isFeedbackPage = currentRoute === '#/feedback';
   const isPopularPage = currentRoute === '#/popular';
   const isDossiersPage = currentRoute === '#/dossiers' || currentRoute.startsWith('#/dossier/');
+  const isAdminPage = currentRoute === '#/admin';
   const currentDataInfo = resolveRouteDataInfo(currentRoute, routeMeta.title);
 
   const sidebarCategories = CATEGORIES.map((c) => ({
@@ -526,7 +529,7 @@ export const Layout: React.FC<LayoutProps> = ({
           {/* Left/Start Context: Dashboard Header OR Active Tool Breadcrumb */}
           {isHome ? (
             <div className="flex items-center gap-3 min-w-0">
-              <span className="jk-label whitespace-nowrap">داشبورد</span>
+              <span className="hidden sm:inline jk-label whitespace-nowrap">داشبورد</span>
               <span className="hidden sm:inline-block h-4 w-px bg-[var(--edge-strong)]" aria-hidden="true" />
               <button
                 type="button"
@@ -539,7 +542,7 @@ export const Layout: React.FC<LayoutProps> = ({
                 </span>
                 <span>جست‌وجوی سریع</span>
               </button>
-              <span className="sm:hidden text-[15px] font-black truncate">عراقیار</span>
+              <span className="sm:hidden text-[15px] font-black whitespace-nowrap">عراقیار</span>
             </div>
           ) : (
             <div className="flex min-w-0 items-center gap-2.5">
@@ -693,14 +696,17 @@ export const Layout: React.FC<LayoutProps> = ({
                 <div className="jk-card anim-pop absolute end-0 top-full mt-2 w-72 p-4 z-50 space-y-2 text-[12.5px]">
                   <div className="flex items-center gap-2 font-extrabold text-[var(--ink)]">
                     <ShieldCheck className="size-4 text-[var(--success)]" />
-                    <span>اجرا کاملاً روی مرورگر شما</span>
+                    <span>شفافیت حریم خصوصی</span>
                   </div>
                   <p className="text-[var(--ink-2)] leading-relaxed">
-                    تمامی ابزارها، فایل‌های PDF، چک‌لیست‌ها و بودجه‌ها روی دستگاه خودتان پردازش می‌شوند و هیچ اطلاعاتی به سرور بیرونی ارسال نمی‌شود.
+                    ابزارهای محاسباتی، فایل‌های PDF، واترمارک، چک‌لیست‌ها و بودجه به‌صورت کامل روی دستگاه شما پردازش می‌شوند و جایی ذخیره نمی‌شوند. تنها در تابلوهای جامعه (با ورود اختیاری) و استعلام نرخ پروازها و آمار محبوبیت از سرویس آنلاین استفاده می‌شود.
                   </p>
                 </div>
               )}
             </div>
+
+            {/* In-App PWA Install Prompt */}
+            <PWAInstallButton />
 
             {/* Account / Sign-In Button */}
             <div className="relative">
@@ -807,6 +813,9 @@ export const Layout: React.FC<LayoutProps> = ({
           </div>
         </header>
 
+        {/* Honest Offline Connectivity Banner */}
+        <OfflineIndicator />
+
         {/* Fixture Mode Banner (only if explicitly enabled in Settings) */}
         {fixtureActive && (
           <div
@@ -837,11 +846,11 @@ export const Layout: React.FC<LayoutProps> = ({
           >
             {children}
 
-            {!isHome && !isDossiersPage && (
+            {!isHome && !isDossiersPage && !isAdminPage && (
               <SectionDossierBanner route={currentRoute} onNavigate={onNavigate} />
             )}
 
-            {!isHome && !isFeedbackPage && (
+            {!isHome && !isFeedbackPage && !isAdminPage && (
               <SectionFeedbackBar
                 route={currentRoute}
                 sectionTitle={routeMeta.title}
@@ -862,7 +871,7 @@ export const Layout: React.FC<LayoutProps> = ({
                     مشارکت در تکمیل و اصلاح محتوای عراقیار
                   </div>
                   <p className="text-xs text-[var(--ink-2)] leading-relaxed max-w-2xl">
-                    محتوای عراقیار به‌صورت مستمر در شاخه داده به‌روزرسانی می‌شود. اگر در بخش‌های فعلی خطا یا تغییری می‌بینید یا ایده بخش و ابزار تازه‌ای برای زندگی در عراق دارید، همین‌جا ثبت کنید.
+                    محتوای عراقیار به‌صورت مستمر بازبینی و به‌روزرسانی می‌شود. اگر در بخش‌های فعلی خطا یا تغییری می‌بینید یا ایده بخش و ابزار تازه‌ای برای زندگی در عراق دارید، همین‌جا ثبت کنید.
                   </p>
                 </div>
 
@@ -949,7 +958,14 @@ export const Layout: React.FC<LayoutProps> = ({
                     onClick={() => onNavigate('#/settings')}
                     className="hover:text-[var(--ink)] underline-offset-4 hover:underline cursor-pointer"
                   >
-                    پشتیبان و داده‌ها
+                    پشتیبان و تنظیمات
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onNavigate('#/admin')}
+                    className="hover:text-[var(--ink)] underline-offset-4 hover:underline cursor-pointer opacity-75"
+                  >
+                    بازبینی محتوا
                   </button>
                 </div>
               </div>
@@ -969,7 +985,7 @@ export const Layout: React.FC<LayoutProps> = ({
                   <span aria-hidden="true">·</span>
                   <span lang="ar">عراقيار</span>
                 </div>
-                <span>اجرا و پردازش محلی در مرورگر · بدون نیاز به حساب کاربری</span>
+                <span>ابزارهای محاسباتی و PDF کاملاً محلی در مرورگر · تابلوهای جامعه با حساب کاربری اختیاری</span>
               </div>
             </div>
           </footer>

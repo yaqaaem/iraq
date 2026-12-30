@@ -29,9 +29,7 @@ export const SectionFeedbackBar: React.FC<SectionFeedbackBarProps> = ({
           اطلاعات این بخش دقیق نبود یا تغییر کرده است؟
         </div>
         <p className="text-xs text-[var(--ink-2)] leading-relaxed">
-          محتوای عراقیار به‌طور مداوم در شاخه داده به‌روزرسانی می‌شود. اصلاحیه خود را برای بخش «{info.sectionTitle}»
-          {' '}
-          (<span className="ltr-inline font-mono text-[11px]">{info.dataFile}</span>) ثبت کنید یا قابلیت جدید پیشنهاد دهید.
+          اگر در بخش «{info.sectionTitle}» تغییر جدیدی دیده‌اید، اصلاحیه ثبت کنید یا ابزار تازه‌ای پیشنهاد دهید.
         </p>
       </div>
 
@@ -73,14 +71,14 @@ export const SectionFeedbackBar: React.FC<SectionFeedbackBarProps> = ({
             type="button"
             onClick={onReloadData}
             disabled={reloadingData}
-            title="بارگذاری مجدد فایل‌های JSON از سرور بدون کش"
+            title="دریافت تازه آخرین اطلاعات سامانه"
             className="jk-btn !min-h-[40px] !px-3 !text-xs whitespace-nowrap"
           >
             <RefreshCw
               className={`size-3.5 ${reloadingData ? 'animate-spin' : ''}`}
               aria-hidden="true"
             />
-            <span>بازخوانی داده‌ها</span>
+            <span>به‌روزرسانی اطلاعات</span>
           </button>
         )}
       </div>

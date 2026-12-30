@@ -1,0 +1,58 @@
+# ==============================================================================
+# IraqYar (emam.my) — DirectAdmin Apache 2.4 & LiteSpeed Configuration
+# ==============================================================================
+Options -Indexes
+ServerSignature Off
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteBase /
+
+    # Block direct HTTP access to hidden files (except .well-known for SSL) and private backend folders
+    RewriteRule ^\.well-known/ - [L]
+    RewriteRule (^|/)\.(?!well-known) - [F,L]
+    RewriteRule ^api/(lib|storage|_private)(/|$) - [F,L]
+
+    # Clean internal PHP API routes (keeps Frontend URLs identical without Node.js)
+    RewriteRule ^api/gold-live/?$ api/gold-live.php [L,QSA]
+    RewriteRule ^api/flight-deals/?$ api/flight-deals.php [L,QSA]
+    RewriteRule ^api/stats/click/?$ api/stats-click.php [L,QSA]
+    RewriteRule ^api/stats/popular/?$ api/stats-popular.php [L,QSA]
+    RewriteRule ^api/health/?$ api/health.php [L,QSA]
+</IfModule>
+
+# Block sensitive file extensions if accidentally uploaded
+<FilesMatch "(?i)(\.env|config\.php|composer\.(json|lock)|\.sqlite|\.sqlite3|\.db|\.log|\.bak|\.sql|\.sh)$">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order allow,deny
+        Deny from all
+    </IfModule>
+</FilesMatch>
+
+# Security & Cache Headers
+<IfModule mod_headers.c>
+    Header always set X-Content-Type-Options "nosniff"
+    Header always set Referrer-Policy "strict-origin-when-cross-origin"
+    Header always set Permissions-Policy "camera=(), microphone=(), geolocation=()"
+
+    # Always serve fresh index.html, PWA service worker, manifest, and live rates.json
+    <FilesMatch "^(index\.html|rates\.json|sw\.js|registerSW\.js|manifest\.webmanifest)$">
+        Header set Cache-Control "no-store, no-cache, must-revalidate, max-age=0"
+    </FilesMatch>
+</IfModule>
+
+# Long-term cache for fingerprinted Vite assets
+<IfModule mod_expires.c>
+    ExpiresActive On
+    ExpiresByType text/css "access plus 6 months"
+    ExpiresByType application/javascript "access plus 6 months"
+    ExpiresByType font/woff2 "access plus 1 year"
+    ExpiresByType font/woff "access plus 1 year"
+    ExpiresByType image/webp "access plus 6 months"
+    ExpiresByType image/png "access plus 6 months"
+    ExpiresByType image/svg+xml "access plus 6 months"
+    ExpiresByType application/json "access plus 0 seconds"
+</IfModule>

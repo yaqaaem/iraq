@@ -88,7 +88,7 @@ export const TravelCostComparePage: React.FC<TravelCostComparePageProps> = ({
     <div className="space-y-5">
       <PageHeader
         title="مقایسه هزینه سفر زمینی و هوایی + اضافه‌بار کتاب"
-        subtitle="محاسبه دقیق تمام هزینه‌های مسیر زمینی (مهران/شلمچه/خسروی) در برابر پرواز نجف با احتساب اضافه‌بار کتاب طلاب بر مبنای rates.json"
+        subtitle="محاسبه تمام هزینه‌های مسیر زمینی (مهران/شلمچه/خسروی) در برابر پرواز نجف با احتساب اضافه‌بار کتاب طلاب بر مبنای نرخ روز"
         isBookmarked={isBookmarked}
         onToggleBookmark={onToggleBookmark}
         onBack={onBack}

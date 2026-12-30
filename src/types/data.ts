@@ -1,4 +1,20 @@
-export type RecordStatus = 'verified' | 'unverified' | 'expired' | 'editorial_pending';
+export type RecordStatus =
+  | 'verified'
+  | 'unverified'
+  | 'needs_field_check'
+  | 'conflicting'
+  | 'estimated'
+  | 'expired'
+  | 'editorial_pending'
+  | 'unavailable';
+
+export type SourceOrigin =
+  | 'official_primary'
+  | 'official_plus_cross_checked'
+  | 'secondary_media'
+  | 'field_report'
+  | 'internal_estimate'
+  | 'unknown';
 
 export interface BaseRecord {
   id: string;
@@ -10,6 +26,8 @@ export interface BaseRecord {
   checkedAt: string;
   validUntil: string;
   status: RecordStatus;
+  sourceOrigin?: SourceOrigin;
+  verificationNote?: string;
   isFixture?: boolean;
 }
 
@@ -18,19 +36,37 @@ export interface RateRecord extends BaseRecord {
   tomanPerUnit: number | null;
 }
 
+export interface RatesGoldSnapshot {
+  tehran18kGramToman?: number;
+  tehranMesghalToman?: number;
+  tehranEmamiCoinToman?: number;
+  globalOunceUsd?: number;
+  iraq21kGramEstimatedIqd?: number;
+  iraq21kMithqalEstimatedIqd?: number;
+  updatedAt?: string;
+  updatedAtTime?: string;
+  source?: string;
+}
+
 export interface RatesFile {
   schemaVersion: number;
   updatedAt: string;
+  updatedAtTime?: string;
   externalFeedUrl: string;
   notes: string;
   records: RateRecord[];
+  gold?: RatesGoldSnapshot;
 }
 
 export interface CustomsBracket {
+  tier?: string;
   minEur: number;
   maxEur: number;
   dutyPercent: number;
   label: string;
+  deviceType?: 'any' | 'smartphone' | 'feature_phone';
+  inclusiveMin?: boolean;
+  inclusiveMax?: boolean;
 }
 
 export interface CustomsRule extends BaseRecord {
@@ -45,6 +81,9 @@ export interface CustomsRule extends BaseRecord {
   vatPercent: number | null;
   redCrescentPercentOfDuty: number | null;
   wastePercentOfBase?: number | null;
+  article28Percent?: number | null;
+  wasteTaxNote?: string;
+  exchangeRateBasisNote?: string;
   fixedFeeToman: number | null;
 }
 
@@ -139,7 +178,7 @@ export interface ShahriyehRecord extends BaseRecord {
 }
 
 export interface NoticeRecord extends BaseRecord {
-  category: 'shahriyeh' | 'holiday' | 'exams' | 'registration';
+  category: 'shahriyeh' | 'holiday' | 'exams' | 'registration' | 'travel';
   entityType: 'teacher' | 'school' | 'office';
   entityName: string;
   shortSummaryFa: string;
@@ -178,7 +217,13 @@ export interface DirectoryItem extends BaseRecord {
     | 'persian_doctors';
   arabicName: string;
   phone: string;
+  phoneNumbers?: string[];
+  email?: string;
+  website?: string;
   address: string;
+  addressFa?: string;
+  addressAr?: string;
+  cityOnlyAddress?: boolean;
   mapUrl: string;
   schoolType?: 'iranian' | 'iraqi';
   grades?: string[];
@@ -214,15 +259,26 @@ export interface GuideStep {
   detail: string;
 }
 
+export interface GuidePortalLink {
+  title: string;
+  url: string;
+}
+
 export interface GuideRecord extends BaseRecord {
   itemNumber: number;
   arabicServiceName: string;
   audience: string;
   authority: string;
+  /** Strictly physical/administrative documents required — never URLs or source names */
   verifiedDocuments: string[];
+  officialPortals?: GuidePortalLink[];
+  sources?: ContentPackSource[];
   steps: GuideStep[];
   costAndUnit: string;
   deadline: string;
+  discrepancyNotice?: string;
+  legacyNotes?: string[];
+  cityNotes?: { city: string; note: string }[];
   primaryLink: string;
   nextStep: string;
   inquiryQuestions: InquiryQuestion[];
@@ -273,7 +329,9 @@ export interface SiteConfigFile {
   brandNameEn?: string;
   domain?: string;
   tagline?: string;
+  appVersion?: string;
   contentVersion?: string;
+  schemaVersion?: number;
   updatedAt?: string;
   updatedAtJalali?: string;
   ratesFeedUrl?: string;
@@ -346,10 +404,20 @@ export interface EmergencyContactsFile {
   iranianAidNote?: string;
 }
 
+export interface TelecomUssdCodeItem {
+  action: string;
+  code: string;
+  notes?: string;
+  warning?: string;
+  confirmBeforeDial?: boolean;
+  status?: string;
+  source?: ContentPackSource;
+}
+
 export interface TelecomOperatorPack {
   id: string;
   name: string;
-  ussdCodes: { action: string; code: string; source?: ContentPackSource }[];
+  ussdCodes: TelecomUssdCodeItem[];
   smsShortcode?: string;
   sampleBundlesDec2026?: { name: string; iqd: number; sms?: string }[];
   sampleUnlimitedBundles?: { name: string; iqd: number }[];
@@ -377,6 +445,7 @@ export interface FiqhUnitsFile {
     unit: string;
     metric: string;
     basis: string;
+    category?: 'fiqh' | 'market';
     source?: ContentPackSource;
   }[];
 }

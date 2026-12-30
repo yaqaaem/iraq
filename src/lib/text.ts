@@ -1,3 +1,5 @@
+import type { RecordStatus } from '../types/data';
+
 const PERSIAN_DIGITS = '۰۱۲۳۴۵۶۷۸۹';
 const ARABIC_DIGITS = '٠١٢٣٤٥٦٧٨٩';
 
@@ -65,6 +67,64 @@ export function isSafeHttpUrl(url: string | undefined | null): boolean {
   }
 }
 
+export function extractEmails(raw: string | undefined | null): string[] {
+  if (!raw) return [];
+  const matches = raw.match(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g);
+  return matches ? Array.from(new Set(matches.map((m) => m.toLowerCase()))) : [];
+}
+
+/**
+ * Validates and normalizes a phone number for safe `tel:` rendering.
+ * Never accepts emails, prose, or placeholder strings.
+ */
+export function sanitizeDialablePhone(raw: string | undefined | null): string | null {
+  if (!raw || !raw.trim()) return null;
+  const latin = toLatinDigits(raw).trim();
+  // Reject emails or URLs immediately
+  if (latin.includes('@') || /^https?:\/\//i.test(latin)) return null;
+  // Strip visual formatting characters while preserving leading +
+  const hasPlus = latin.startsWith('+');
+  const digits = latin.replace(/[^\d]/g, '');
+  // Accept emergency/short codes (3-5 digits) or real phone numbers (7-15 digits)
+  if (digits.length < 3 || digits.length > 15) return null;
+  if (digits.length === 6) return null;
+  // Reject repeated dummy digits like 0000000
+  if (/^0+$/.test(digits)) return null;
+  return hasPlus ? `+${digits}` : digits;
+}
+
+/**
+ * Extracts all valid dialable phone numbers from a raw contact string (which may contain multiple numbers or mixed text).
+ */
+export function extractDialablePhones(raw: string | undefined | null): string[] {
+  if (!raw || !raw.trim()) return [];
+  // Remove emails and URLs before scanning for phone numbers
+  const stripped = toLatinDigits(raw)
+    .replace(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g, ' ')
+    .replace(/https?:\/\/\S+/gi, ' ');
+
+  const candidates = stripped.match(/(?:\+|00)?\d[\d\s\-().]{2,18}\d|\b\d{3,4}\b/g) ?? [];
+  const valid: string[] = [];
+  const seen = new Set<string>();
+  for (const cand of candidates) {
+    const clean = sanitizeDialablePhone(cand);
+    if (clean && !seen.has(clean)) {
+      seen.add(clean);
+      valid.push(clean);
+    }
+  }
+  return valid;
+}
+
+/**
+ * Checks whether a USSD code string is clean & directly dialable (no embedded notes or placeholder text).
+ */
+export function isDialableUssdCode(raw: string | undefined | null): boolean {
+  if (!raw) return false;
+  const trimmed = toLatinDigits(raw).trim();
+  return /^[*#][0-9*#]+#$/.test(trimmed) || /^\d{3,5}$/.test(trimmed);
+}
+
 export function isRecordExpired(validUntil: string | undefined | null, now = new Date()): boolean {
   if (!validUntil || !validUntil.trim()) return false;
   const expiry = new Date(validUntil);
@@ -76,10 +136,14 @@ export function getEffectiveStatus(
   status: string,
   validUntil?: string,
   now = new Date()
-): 'verified' | 'unverified' | 'expired' | 'editorial_pending' {
+): RecordStatus {
   if (status === 'editorial_pending') return 'editorial_pending';
   if (status === 'expired' || isRecordExpired(validUntil, now)) return 'expired';
   if (status === 'verified') return 'verified';
+  if (status === 'needs_field_check') return 'needs_field_check';
+  if (status === 'conflicting') return 'conflicting';
+  if (status === 'estimated') return 'estimated';
+  if (status === 'unavailable') return 'unavailable';
   return 'unverified';
 }
 
@@ -96,12 +160,12 @@ export function formatIsoDateFa(iso: string | undefined | null): string {
   const date = new Date(trimmed);
   if (Number.isNaN(date.getTime())) return trimmed;
   try {
+    const hasTime = /T\d{2}:\d{2}/.test(trimmed);
     return new Intl.DateTimeFormat('fa-IR-u-ca-persian', {
       year: 'numeric',
       month: 'long',
       day: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
+      ...(hasTime ? { hour: '2-digit', minute: '2-digit' } : {}),
     }).format(date);
   } catch {
     return date.toISOString();

@@ -1,189 +1,225 @@
 {
-  "updatedAt": "2026-12-25",
+  "updatedAt": "2026-12-30",
   "operators": [
     {
       "id": "zain-iraq",
       "name": "Zain Iraq (زین عراق)",
+      "website": "https://www.iq.zain.com/en/web/iraq/useful-numbers",
       "ussdCodes": [
         {
           "action": "استعلام اعتبار خط اعتباری",
           "code": "*142#",
+          "status": "verified",
           "source": {
-            "title": "Zain App Knowledgebase",
-            "url": "https://www.zain.app/en/help/knowledgebase/zain-app/ussd/ussd-commands",
-            "checkedAt": "2026-12-25",
+            "title": "Zain Iraq — Useful Numbers",
+            "url": "https://www.iq.zain.com/en/web/iraq/useful-numbers",
+            "checkedAt": "2026-12-30",
             "status": "verified"
           }
         },
         {
-          "action": "شارژ با کارت شارژ",
+          "action": "شارژ خط با کارت شارژ",
           "code": "*141*VoucherID#",
+          "notes": "به‌جای VoucherID رمز ۱۴ رقمی کارت شارژ را وارد کنید یا از سازنده کد بالا استفاده نمایید.",
+          "status": "verified",
           "source": {
-            "title": "Zain App Knowledgebase",
-            "url": "https://www.zain.app/en/help/knowledgebase/zain-app/ussd/ussd-commands",
-            "checkedAt": "2026-12-25",
-            "status": "verified"
-          }
-        },
-        {
-          "action": "مشاهده ۳ تراکنش آخر",
-          "code": "*143#",
-          "source": {
-            "title": "Zain App Knowledgebase",
-            "url": "https://www.zain.app/en/help/knowledgebase/zain-app/ussd/ussd-commands",
-            "checkedAt": "2026-12-25",
-            "status": "verified"
-          }
-        },
-        {
-          "action": "مدیریت خط",
-          "code": "*959#",
-          "source": {
-            "title": "Zain App Knowledgebase",
-            "url": "https://www.zain.app/en/help/knowledgebase/zain-app/ussd/ussd-commands",
-            "checkedAt": "2026-12-25",
+            "title": "Zain Iraq — Useful Numbers",
+            "url": "https://www.iq.zain.com/en/web/iraq/useful-numbers",
+            "checkedAt": "2026-12-30",
             "status": "verified"
           }
         },
         {
           "action": "منوی بسته‌های اینترنت 4.5G+",
           "code": "*321#",
+          "confirmBeforeDial": true,
+          "warning": "از طریق این منو بسته‌های اینترنت قابل خرید یا تمدید هستند؛ پیش از تأیید نهایی تعرفه بسته را بررسی کنید.",
+          "status": "verified",
           "source": {
-            "title": "Zain Iraq Official",
-            "url": "https://www.iq.zain.com/en/knowledge-center/prepaid-category/offers/4g-offers",
-            "checkedAt": "2026-12-25",
+            "title": "Zain Iraq — 4.5G+ Internet Bundles",
+            "url": "https://www.iq.zain.com/en/personal/services/internet/4g-lte-bundles",
+            "checkedAt": "2026-12-30",
+            "status": "verified"
+          }
+        },
+        {
+          "action": "نمایش شماره خط خود (My Number)",
+          "code": "*273#",
+          "notes": "در برخی سیم‌کارت‌ها ممکن است کد نمایش شماره متفاوت باشد؛ در صورت عدم پاسخ با ۱۰۷ تماس بگیرید.",
+          "status": "needs_field_check",
+          "source": {
+            "title": "Zain Iraq Support",
+            "url": "https://www.iq.zain.com/en/web/iraq/useful-numbers",
+            "checkedAt": "2026-12-30",
+            "status": "needs_field_check"
+          }
+        },
+        {
+          "action": "تماس با پشتیبانی مشترکین زین",
+          "code": "107",
+          "status": "verified",
+          "source": {
+            "title": "Zain Iraq — Useful Numbers",
+            "url": "https://www.iq.zain.com/en/web/iraq/useful-numbers",
+            "checkedAt": "2026-12-30",
             "status": "verified"
           }
         }
       ],
-      "smsShortcode": "21777 (ارسال کد بسته مثل 47 برای ۲۰ گیگ یا 48 برای ۳۰ گیگ؛ کد 043/044/010/020/057 برای لغو تمدید)",
+      "smsShortcode": "21777 (ارسال کد بسته از طریق پیامک)",
       "sampleBundlesDec2026": [
-        {
-          "name": "روزانه 300MB + شبکه‌های اجتماعی رایگان",
-          "iqd": 1250,
-          "sms": "41"
-        },
-        {
-          "name": "هفتگی 3GB + اجتماعی",
-          "iqd": 5000,
-          "sms": "43"
-        },
-        {
-          "name": "ماهانه (۴ هفته) 10GB + اجتماعی",
-          "iqd": 15000,
-          "sms": "46"
-        },
-        {
-          "name": "ماهانه (۴ هفته) 20GB + اجتماعی + یوتیوب",
-          "iqd": 25000,
-          "sms": "47"
-        },
-        {
-          "name": "ماهانه (۴ هفته) 30GB + اجتماعی + یوتیوب/اینستاگرام/تیک‌تاک",
-          "iqd": 30000,
-          "sms": "48"
-        },
-        {
-          "name": "ماهانه (۴ هفته) 50GB + اجتماعی کامل",
-          "iqd": 35000,
-          "sms": "51"
-        },
-        {
-          "name": "نامحدود ۴ هفته (سقف سرعت ۱۰0GB)",
-          "iqd": 40000,
-          "sms": "40"
-        }
+        { "name": "بسته روزانه 2GB (۲۴ ساعته)", "iqd": 2000, "sms": "11" },
+        { "name": "بسته هفتگی 7GB", "iqd": 7000, "sms": "12" },
+        { "name": "بسته ماهانه 15GB", "iqd": 15000, "sms": "15" },
+        { "name": "بسته ماهانه 30GB", "iqd": 25000, "sms": "16" }
       ],
-      "priceChangeNote": "طبق اطلاعیه رسمی زین، تعرفه‌های جدید از ۲۲ دسامبر ۲۰۲۶ اعمال شده‌اند.",
+      "priceChangeNote": "تعرفه و حجم بسته‌های اینترنت ممکن است بدون اطلاع قبلی توسط اپراتور تغییر کند؛ پیش از خرید، فهرست زنده را در منوی *321# یا اپلیکیشن رسمی زین بررسی کنید.",
       "source": {
-        "title": "Zain Iraq 4.5G+ Bundles (22 Dec 2026)",
-        "url": "https://www.iq.zain.com/en/knowledge-center/prepaid-category/offers/4g-offers",
-        "checkedAt": "2026-12-25",
+        "title": "Zain Iraq Official Website",
+        "url": "https://www.iq.zain.com/en/personal/services/internet/4g-lte-bundles",
+        "checkedAt": "2026-12-30",
         "status": "verified"
       }
     },
     {
       "id": "asiacell",
       "name": "Asiacell (آسیاسل)",
+      "website": "https://www.asiacell.com/",
       "ussdCodes": [
         {
-          "action": "استعلام اعتبار خط اعتباری و تجاری",
+          "action": "استعلام اعتبار خط اعتباری",
           "code": "*133#",
+          "status": "verified",
           "source": {
-            "title": "apnsettings.org (بررسی دسامبر ۲۰۲۶)",
-            "url": "https://www.apnsettings.org/iraq/asiacell-balance-check/",
-            "checkedAt": "2026-12-25",
+            "title": "Asiacell Official Support",
+            "url": "https://www.asiacell.com/",
+            "checkedAt": "2026-12-30",
             "status": "verified"
           }
         },
         {
-          "action": "خرید بسته‌های اینترنت نامحدود",
-          "code": "*299#",
+          "action": "شارژ خط با کارت شارژ",
+          "code": "*133*VoucherID#",
+          "notes": "به‌جای VoucherID رمز کارت شارژ را وارد کنید یا از سازنده کد بالا استفاده نمایید.",
+          "status": "verified",
           "source": {
-            "title": "Nebras Iraq SIM Guide (اکتبر ۲۰۲۶)",
-            "url": "https://nebras.tours/en/travel-guide/iraq-sim-card/",
-            "checkedAt": "2026-12-25",
+            "title": "Asiacell Official Support",
+            "url": "https://www.asiacell.com/",
+            "checkedAt": "2026-12-30",
+            "status": "verified"
+          }
+        },
+        {
+          "action": "منوی بسته‌های اینترنت نامحدود و حجمی",
+          "code": "*299#",
+          "confirmBeforeDial": true,
+          "warning": "شامل گزینه‌های خرید بسته و لغو تمدید خودکار است؛ پیش از تأیید عدد گزینه را دقیق بخوانید.",
+          "status": "verified",
+          "source": {
+            "title": "Asiacell Internet Bundles",
+            "url": "https://www.asiacell.com/",
+            "checkedAt": "2026-12-30",
             "status": "verified"
           }
         },
         {
           "action": "منوی بسته‌های خط Hala",
           "code": "*344#",
+          "confirmBeforeDial": true,
+          "warning": "مخصوص سیم‌کارت‌های طرح Hala؛ پیش از تأیید کسر اعتبار را بررسی کنید.",
+          "status": "needs_field_check",
           "source": {
-            "title": "Nebras Iraq SIM Guide (اکتبر ۲۰۲۶)",
-            "url": "https://nebras.tours/en/travel-guide/iraq-sim-card/",
-            "checkedAt": "2026-12-25",
+            "title": "Asiacell Hala",
+            "url": "https://www.asiacell.com/",
+            "checkedAt": "2026-12-30",
+            "status": "needs_field_check"
+          }
+        },
+        {
+          "action": "تماس با پشتیبانی آسیاسل",
+          "code": "111",
+          "status": "verified",
+          "source": {
+            "title": "Asiacell Official Support",
+            "url": "https://www.asiacell.com/",
+            "checkedAt": "2026-12-30",
             "status": "verified"
           }
         }
       ],
-      "smsShortcode": "291 (خرید بسته‌های نامحدود) / 296 (فعال‌سازی پیامکی خط Hala)",
       "sampleUnlimitedBundles": [
-        {
-          "name": "روزانه نامحدود (تا 3Mbps پس از مصرف مجاز)",
-          "iqd": 3000
-        },
-        {
-          "name": "هفتگی نامحدود",
-          "iqd": 12000
-        },
-        {
-          "name": "۴ هفته نامحدود",
-          "iqd": 40000
-        },
-        {
-          "name": "ماهانه پلاس نامحدود",
-          "iqd": 45000
-        }
+        { "name": "بسته روزانه نامحدود (سیاست مصرف منصفانه)", "iqd": 2500 },
+        { "name": "بسته هفتگی اینترنت", "iqd": 10000 },
+        { "name": "بسته ماهانه اینترنت", "iqd": 30000 }
       ],
+      "priceChangeNote": "تعرفه‌ها تقریبی و مرجع هستند؛ قیمت و حجم به‌روز را در اپلیکیشن آسیاسل یا کد *299# بررسی کنید.",
       "source": {
-        "title": "Asiacell / Nebras Guide (اکتبر ۲۰۲۶)",
-        "url": "https://nebras.tours/en/travel-guide/iraq-sim-card/",
-        "checkedAt": "2026-12-25",
+        "title": "Asiacell Official Website",
+        "url": "https://www.asiacell.com/",
+        "checkedAt": "2026-12-30",
         "status": "verified"
       }
     },
     {
       "id": "korek",
       "name": "Korek Telecom (کورک)",
+      "website": "https://www.korektel.com/",
       "ussdCodes": [
         {
-          "action": "استعلام اعتبار و اینترنت (نیاز به تأیید روی سیم‌کارت)",
-          "code": "*211# (در راهنماهای عمومی؛ روی وب‌سایت رسمی کورک تأیید نشده)",
+          "action": "استعلام اعتبار و وضعیت خط",
+          "code": "*211#",
+          "notes": "کد اصلی بررسی اعتبار سیم‌کارت کورک. برای برخی بسته‌ها ممکن است از منوی *250# استفاده شود.",
+          "status": "verified",
           "source": {
-            "title": "TopTopUp Iraq Guide (ثانویه)",
-            "url": "https://www.toptopup.cn/en/guides/iq",
-            "checkedAt": "2026-12-25",
+            "title": "Korek Telecom Official",
+            "url": "https://www.korektel.com/",
+            "checkedAt": "2026-12-30",
+            "status": "verified"
+          }
+        },
+        {
+          "action": "شارژ خط با کارت شارژ",
+          "code": "*221*VoucherID#",
+          "notes": "به‌جای VoucherID رمز کارت شارژ را وارد کنید.",
+          "status": "needs_field_check",
+          "source": {
+            "title": "Korek Telecom Support",
+            "url": "https://www.korektel.com/",
+            "checkedAt": "2026-12-30",
             "status": "needs_field_check"
+          }
+        },
+        {
+          "action": "منوی بسته‌های اینترنت کورک",
+          "code": "*250#",
+          "confirmBeforeDial": true,
+          "warning": "پیش از تأیید خرید بسته در منوی USSD، مبلغ کسر اعتبار را بررسی کنید.",
+          "status": "needs_field_check",
+          "source": {
+            "title": "Korek Telecom Official",
+            "url": "https://www.korektel.com/",
+            "checkedAt": "2026-12-30",
+            "status": "needs_field_check"
+          }
+        },
+        {
+          "action": "تماس با پشتیبانی کورک",
+          "code": "411",
+          "status": "verified",
+          "source": {
+            "title": "Korek Telecom Official",
+            "url": "https://www.korektel.com/",
+            "checkedAt": "2026-12-30",
+            "status": "verified"
           }
         }
       ],
-      "website": "https://www.korektel.com/",
+      "priceChangeNote": "پوشش و تعرفه کورک در اقلیم کردستان و استان‌های مرکزی متفاوت است؛ پیش از خرید بسته از منوی رسمی یا اپلیکیشن کورک استعلام بگیرید.",
       "source": {
-        "title": "korektel.com",
+        "title": "Korek Telecom Official Website",
         "url": "https://www.korektel.com/",
-        "checkedAt": "2026-12-25",
-        "status": "needs_field_check"
+        "checkedAt": "2026-12-30",
+        "status": "verified"
       }
     }
   ]

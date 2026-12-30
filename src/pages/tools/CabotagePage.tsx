@@ -103,7 +103,7 @@ export const CabotagePage: React.FC<CabotagePageProps> = ({
     <div className="space-y-5">
       <PageHeader
         title="محاسبه‌گر و راهنمای کاپوتاژ خودرو (ایران ↔ عراق)"
-        subtitle="برآورد هزینه‌ها، مدارک و چک‌لیست ورود خودروی ایرانی به عراق و ورود موقت خودروی پلاک عراق به ایران بر پایه نرخ روز rates.json"
+        subtitle="برآورد هزینه‌ها، مدارک و چک‌لیست ورود خودروی ایرانی به عراق و ورود موقت خودروی پلاک عراق به ایران بر پایه نرخ روز"
         isBookmarked={isBookmarked}
         onToggleBookmark={onToggleBookmark}
         onBack={onBack}

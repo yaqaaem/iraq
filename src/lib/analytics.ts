@@ -64,7 +64,10 @@ export async function recordToolClick(toolId: string): Promise<void> {
   try {
     void fetch('/api/stats/click', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Requested-With': 'XMLHttpRequest',
+      },
       body: JSON.stringify({ toolId: cleanId }),
     }).catch(() => undefined);
   } catch {

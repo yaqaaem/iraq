@@ -21,12 +21,30 @@ if (fs.existsSync(metaPath)) {
   }
 }
 
-const parts = String(meta.version || '1.0.0')
-  .split('.')
-  .map((n) => parseInt(n, 10));
-const major = Number.isFinite(parts[0]) ? parts[0] : 1;
-const minor = Number.isFinite(parts[1]) ? parts[1] : 0;
-const patch = (Number.isFinite(parts[2]) ? parts[2] : 0) + 1;
+const pkgPath = path.resolve(process.cwd(), 'package.json');
+let pkgVersion = '';
+if (fs.existsSync(pkgPath)) {
+  try {
+    const pkg = JSON.parse(fs.readFileSync(pkgPath, 'utf-8'));
+    if (typeof pkg?.version === 'string') pkgVersion = pkg.version.trim();
+  } catch {
+    // ignore
+  }
+}
+
+const pinned = (process.env.PIN_VERSION || '').trim();
+let nextVersion = '';
+if (pinned) {
+  nextVersion = pinned;
+} else if (pkgVersion && process.env.INCREMENT_PATCH !== '1') {
+  nextVersion = pkgVersion;
+} else {
+  const curParts = String(meta.version || '1.0.0').split('.').map((n) => parseInt(n, 10));
+  const major = Number.isFinite(curParts[0]) ? curParts[0] : 1;
+  const minor = Number.isFinite(curParts[1]) ? curParts[1] : 0;
+  const patch = (Number.isFinite(curParts[2]) ? curParts[2] : 0) + 1;
+  nextVersion = `${major}.${minor}.${patch}`;
+}
 
 const now = new Date();
 let builtAtFa = now.toISOString().slice(0, 10);
@@ -44,7 +62,7 @@ try {
 }
 
 const updated = {
-  version: `${major}.${minor}.${patch}`,
+  version: nextVersion,
   buildNumber: (Number(meta.buildNumber) || 0) + 1,
   builtAt: now.toISOString(),
   builtAtFa,

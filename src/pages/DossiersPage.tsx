@@ -2,12 +2,10 @@ import React, { useEffect, useMemo, useState } from 'react';
 import {
   ArrowRight,
   BookOpenCheck,
-  ClipboardCheck,
   ExternalLink,
   FileCheck2,
   FileText,
   Globe,
-  Map,
   Search,
 } from 'lucide-react';
 import { MarkdownRenderer, parseMarkdownToBlocks } from '../components/MarkdownRenderer';
@@ -29,7 +27,7 @@ interface DossiersPageProps {
   onBack: () => void;
 }
 
-type ArchiveTab = 'dossiers' | 'checklist' | 'sources' | 'roadmap';
+type ArchiveTab = 'dossiers' | 'sources';
 
 export const DossiersPage: React.FC<DossiersPageProps> = ({
   dossierId,
@@ -66,16 +64,10 @@ export const DossiersPage: React.FC<DossiersPageProps> = ({
     return index.units.find((u) => u.id === dossierId) ?? null;
   }, [dossierId, index]);
 
-  // Fetch markdown whenever a single dossier or checklist/roadmap tab is open
+  // Fetch markdown whenever a single dossier is open
   useEffect(() => {
     let active = true;
-    let fileToLoad: string | null = null;
-    if (selectedUnit) {
-      fileToLoad = selectedUnit.file;
-    } else if (!dossierId && index) {
-      if (activeTab === 'checklist') fileToLoad = index.fieldChecklistFile;
-      else if (activeTab === 'roadmap') fileToLoad = index.roadmapFile;
-    }
+    const fileToLoad: string | null = selectedUnit ? selectedUnit.file : null;
 
     if (!fileToLoad) {
       setMarkdownRaw(null);
@@ -141,13 +133,7 @@ export const DossiersPage: React.FC<DossiersPageProps> = ({
 
           {selectedUnit && (
             <div className="flex flex-wrap items-center gap-1.5 text-xs font-extrabold">
-              <span className="rounded-md border border-[var(--edge-strong)] bg-[var(--yellow)] px-2 py-0.5 text-[#111]">
-                موج {selectedUnit.wave}
-              </span>
-              <span className="rounded-md border border-[var(--edge)] bg-[var(--surface)] px-2 py-0.5 font-mono ltr-inline">
-                v{selectedUnit.revision}
-              </span>
-              <span className="rounded-md border border-[var(--edge)] bg-[var(--surface)] px-2 py-0.5 text-[var(--ink-2)]">
+              <span className="rounded-md border border-[var(--edge)] bg-[var(--surface)] px-2.5 py-0.5 text-[var(--ink-2)]">
                 {selectedUnit.category}
               </span>
             </div>
@@ -216,38 +202,17 @@ export const DossiersPage: React.FC<DossiersPageProps> = ({
               )}
 
               <div className="jk-card p-4 space-y-2 text-xs">
-                <div className="font-black text-[var(--ink)]">شناسنامه پرونده</div>
+                <div className="font-black text-[var(--ink)]">درباره این پرونده</div>
                 <div className="flex justify-between gap-2 text-[var(--ink-2)]">
-                  <span>شناسه واحد:</span>
-                  <span className="font-mono font-bold ltr-inline">{selectedUnit.id}</span>
+                  <span>دسته‌بندی:</span>
+                  <span className="font-bold text-[var(--ink)]">{selectedUnit.category}</span>
                 </div>
                 <div className="flex justify-between gap-2 text-[var(--ink-2)]">
-                  <span>نسخه نهایی:</span>
-                  <span className="font-mono font-bold ltr-inline">v{selectedUnit.revision}</span>
-                </div>
-                <div className="flex justify-between gap-2 text-[var(--ink-2)]">
-                  <span>حجم مستند:</span>
+                  <span>حجم مطالعه:</span>
                   <span className="font-mono font-bold tabular-nums">
                     {(selectedUnit.sizeBytes / 1024).toFixed(1)} KB
                   </span>
                 </div>
-                {selectedUnit.fieldGapIds.length > 0 && (
-                  <div className="pt-2 border-t border-[var(--line-soft)] space-y-1">
-                    <div className="font-bold text-[var(--ink)]">
-                      استعلام‌های میدانی ({selectedUnit.fieldGapIds.length}):
-                    </div>
-                    <div className="flex flex-wrap gap-1">
-                      {selectedUnit.fieldGapIds.map((fq) => (
-                        <span
-                          key={fq}
-                          className="rounded border border-[var(--edge)] bg-[var(--paper-2)] px-1.5 py-0.5 font-mono text-[10px] ltr-inline"
-                        >
-                          {fq}
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-                )}
               </div>
             </aside>
           </div>
@@ -299,10 +264,10 @@ export const DossiersPage: React.FC<DossiersPageProps> = ({
             </span>
             <div>
               <h1 className="text-lg sm:text-xl font-black text-[var(--ink)]">
-                آرشیو پرونده‌های پژوهشی مستند عراقیار
+                آرشیو راهنماها و پرونده‌های جامع عراقیار
               </h1>
               <p className="text-xs sm:text-sm text-[var(--ink-2)] mt-1 leading-relaxed">
-                مجموعه ۲۳ پرونده تحقیقاتی نهایی‌شده (موج ۱ تا ۳) شامل منابع رسمی، تحلیل تناقض‌ها، الگوهای عربی و چک‌لیست استعلام میدانی؛ بدون تداخل با فایل زنده نرخ ارز.
+                مجموعه ۲۳ پرونده مستند درباره اقامت، رجیستری، سلامت، مسکن، حوزه، زبان و زندگی روزمره در عراق به همراه درگاه‌های رسمی.
               </p>
             </div>
           </div>
@@ -321,10 +286,8 @@ export const DossiersPage: React.FC<DossiersPageProps> = ({
         <div className="flex flex-wrap gap-2 pt-2 border-t border-[var(--line-soft)]">
           {(
             [
-              { id: 'dossiers', label: `پرونده‌های نهایی (${index?.unitsCount ?? 23})`, icon: FileCheck2 },
-              { id: 'checklist', label: 'چک‌لیست استعلام میدانی موج ۱', icon: ClipboardCheck },
+              { id: 'dossiers', label: `پرونده‌های جامع (${index?.unitsCount ?? 23})`, icon: FileCheck2 },
               { id: 'sources', label: `درگاه‌های رسمی (${sources?.primaryPortals.length ?? 10})`, icon: Globe },
-              { id: 'roadmap', label: 'نقشه راه محتوایی', icon: Map },
             ] as const
           ).map((tab) => {
             const Icon = tab.icon;
@@ -365,10 +328,10 @@ export const DossiersPage: React.FC<DossiersPageProps> = ({
 
             <div className="flex flex-wrap items-center gap-1.5">
               {[
-                { wave: 0, label: 'همه موج‌ها' },
-                { wave: 1, label: 'موج ۱ (هسته)' },
-                { wave: 2, label: 'موج ۲ (استقرار)' },
-                { wave: 3, label: 'موج ۳ (حوزه و زبان)' },
+                { wave: 0, label: 'همه موضوعات' },
+                { wave: 1, label: 'ورود و اقامت' },
+                { wave: 2, label: 'زندگی و استقرار' },
+                { wave: 3, label: 'حوزه، زبان و فرهنگ' },
               ].map((w) => (
                 <button
                   key={w.wave}
@@ -402,9 +365,8 @@ export const DossiersPage: React.FC<DossiersPageProps> = ({
                   <div className="space-y-2">
                     <div className="flex flex-wrap items-center justify-between gap-1.5 text-[11px] font-extrabold">
                       <span className="rounded bg-[var(--mint)]/75 border border-[var(--edge)] px-1.5 py-0.5 text-[#111]">
-                        موج {u.wave} · {u.category}
+                        {u.category}
                       </span>
-                      <span className="font-mono text-[var(--ink-3)] ltr-inline">v{u.revision}</span>
                     </div>
                     <h2 className="text-sm font-black text-[var(--ink)] leading-snug">
                       {u.title}
@@ -426,19 +388,6 @@ export const DossiersPage: React.FC<DossiersPageProps> = ({
             </div>
           )}
         </div>
-      )}
-
-      {/* Tab 2 & 4: Field Checklist & Roadmap Markdown */}
-      {(activeTab === 'checklist' || activeTab === 'roadmap') && (
-        <article className="jk-card p-5 sm:p-7">
-          {loadingMd || !markdownRaw ? (
-            <div className="py-8 text-center text-sm font-bold text-[var(--ink-3)]">
-              در حال بارگذاری مستند...
-            </div>
-          ) : (
-            <MarkdownRenderer markdown={stripYamlFrontmatter(markdownRaw).body} />
-          )}
-        </article>
       )}
 
       {/* Tab 3: Verified Official Wave-1 Portals */}

@@ -25,8 +25,8 @@ export const FlightDealsPage: React.FC<FlightDealsPageProps> = ({
   return (
     <div className="space-y-5">
       <PageHeader
-        title="شکارچی هوشمند بلیط‌های لحظه آخری نجف"
-        subtitle="مقایسه خودکار نرخ روز پروازهای تهران↔نجف و مشهد↔نجف با میانگین عادی بازار برای استفاده طلاب و زائران"
+        title="استعلام نرخ پروازهای تهران و مشهد ↔ نجف"
+        subtitle="مشاهده مستقیم کف قیمت تابلوی چارتر و دسترسی سریع به سامانه‌های فروش بلیط برای طلاب و زائران"
         isBookmarked={isBookmarked}
         onToggleBookmark={onToggleBookmark}
         onBack={onBack}
@@ -37,16 +37,16 @@ export const FlightDealsPage: React.FC<FlightDealsPageProps> = ({
       <div className="jk-card p-5 space-y-2 text-xs text-[var(--ink-2)] leading-6">
         <div className="flex items-center gap-2 text-sm font-black text-[var(--ink)]">
           <Info className="w-4 h-4" />
-          <span>چگونه رنگ سبز و زرد تشخیص داده می‌شود؟</span>
+          <span>نکات مهم پیش از خرید بلیط پرواز نجف</span>
         </div>
         <p>
-          • <strong className="text-emerald-700 dark:text-emerald-400">کارت سبز (فرصت ویژه طلاب):</strong> وقتی قیمت کشف‌شده حداقل <strong>۱۲٪ پایین‌تر</strong> از میانگین عادی روزانه آن مسیر باشد.
+          • نرخ‌های عددی نمایش‌داده‌شده مستقیماً از تابلوی لحظه‌ای چارتر خوانده می‌شوند و هرگز نرخ تخمینی یا ساختگی درج نمی‌شود.
         </p>
         <p>
-          • <strong className="text-amber-700 dark:text-amber-400">کارت زرد (تخفیف مناسب):</strong> وقتی قیمت بین <strong>۴٪ تا ۱۲٪ پایین‌تر</strong> از نرخ عادی روز باشد.
+          • در مسیرهای برگشت (نجف ← تهران یا نجف ← مشهد) که قیمت آن‌ها در تابلوی اصلی ثبت نمی‌شود، می‌توانید با یک کلیک تاریخ دقیق خود را در چارتر۷۲۴، سپهر۳۶۰، علی‌بابا یا مستربلیط مقایسه کنید.
         </p>
         <p>
-          • به دلیل تغییر لحظه‌ای ظرفیت چارترها، همیشه پیش از خرید نهایی قیمت و بار مجاز (به‌ویژه برای کتاب‌های طلاب) را مستقیماً در سایت فروشنده بررسی کنید.
+          • به دلیل تغییر لحظه‌ای ظرفیت چارترها، همیشه پیش از خرید نهایی، <strong>میزان بار مجاز</strong> (به‌ویژه هنگام حمل کتاب یا وسایل خانواده) و قوانین استرداد را مستقیماً در صفحه فروشنده بررسی کنید.
         </p>
       </div>
     </div>

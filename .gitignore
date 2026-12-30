@@ -1,0 +1,15 @@
+node_modules/
+dist/
+.env
+.env.*
+!.env.example
+.data/
+public/api/_private/config.php
+public/api/storage/*.json
+public/api/storage/*.sqlite
+public/api/storage/*.sqlite3
+public/api/storage/*.sqlite-wal
+public/api/storage/*.sqlite-shm
+public/api/storage/*.lock
+deploy-directadmin/iraqyar-private/config.php
+*.log

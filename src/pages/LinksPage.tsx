@@ -158,7 +158,7 @@ export const LinksPage: React.FC<LinksPageProps> = ({
                   </a>
                 ) : (
                   <span className="text-xs text-[#78716C] dark:text-[#9CA3AF]">
-                    پیوند پس از تایید تحریریه در فایل data/*.json فعال می‌شود.
+                    نشانی رسمی این مورد پس از راستی‌آزمایی نهایی فعال می‌شود.
                   </span>
                 )}
 

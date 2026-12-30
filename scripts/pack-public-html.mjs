@@ -20,19 +20,48 @@ function crc32(buf) {
   return (c ^ 0xffffffff) >>> 0;
 }
 
-function collectFiles(dir, base = '') {
+function isExcludedFromPublicZip(normalizedRel) {
+  if (normalizedRel === 'assets/aistudio' || normalizedRel.startsWith('assets/aistudio/')) {
+    return true;
+  }
+  if (normalizedRel === 'api/_private' || normalizedRel.startsWith('api/_private/')) {
+    return true;
+  }
+  // Never ship runtime cache/rate-limit/sqlite files inside public_html.zip
+  if (
+    normalizedRel.startsWith('api/storage/') &&
+    normalizedRel !== 'api/storage/.htaccess' &&
+    normalizedRel !== 'api/storage/index.php'
+  ) {
+    return true;
+  }
+  const baseName = path.posix.basename(normalizedRel).toLowerCase();
+  if (
+    baseName === 'config.php' ||
+    baseName === '.env' ||
+    baseName.startsWith('.env.') ||
+    baseName.endsWith('.sqlite') ||
+    baseName.endsWith('.sqlite3') ||
+    baseName.endsWith('.lock') ||
+    baseName.endsWith('.log')
+  ) {
+    return true;
+  }
+  return false;
+}
+
+function collectFiles(dir, base = '', excludeFn = isExcludedFromPublicZip) {
   const entries = [];
   for (const name of fs.readdirSync(dir)) {
     const full = path.join(dir, name);
     const rel = base ? `${base}/${name}` : name;
     const normalizedRel = rel.replace(/\\/g, '/');
-    // Skip temporary chat attachments saved by AI Studio in public/assets/aistudio
-    if (normalizedRel === 'assets/aistudio' || normalizedRel.startsWith('assets/aistudio/')) {
+    if (excludeFn && excludeFn(normalizedRel)) {
       continue;
     }
     const stat = fs.statSync(full);
     if (stat.isDirectory()) {
-      entries.push(...collectFiles(full, rel));
+      entries.push(...collectFiles(full, rel, excludeFn));
     } else if (stat.isFile()) {
       entries.push({ full, rel: normalizedRel, stat });
     }
@@ -52,15 +81,8 @@ function toDosTimeDate(date) {
   return { dosTime, dosDate };
 }
 
-export function packPublicHtml(rootDir = process.cwd()) {
-  const targetDist = path.resolve(rootDir, 'dist');
-  const targetZip = path.resolve(rootDir, 'public_html.zip');
-
-  if (!fs.existsSync(targetDist)) {
-    throw new Error('[pack-public-html] dist/ directory not found. Run vite build first.');
-  }
-
-  const files = collectFiles(targetDist);
+function buildZipArchive(sourceDir, targetZip, excludeFn) {
+  const files = collectFiles(sourceDir, '', excludeFn);
   const localParts = [];
   const centralParts = [];
   let offset = 0;
@@ -125,16 +147,44 @@ export function packPublicHtml(rootDir = process.cwd()) {
 
   const zipBuffer = Buffer.concat([...localParts, ...centralParts, eocd]);
   fs.writeFileSync(targetZip, zipBuffer);
+  return { count: files.length, bytes: zipBuffer.length };
+}
+
+export function packPublicHtml(rootDir = process.cwd()) {
+  const targetDist = path.resolve(rootDir, 'dist');
+  const targetZip = path.resolve(rootDir, 'public_html.zip');
+
+  if (!fs.existsSync(targetDist)) {
+    throw new Error('[pack-public-html] dist/ directory not found. Run vite build first.');
+  }
+
+  const pub = buildZipArchive(targetDist, targetZip, isExcludedFromPublicZip);
   console.log(
-    `[pack-public-html] Packed ${files.length} files from dist/ into public_html.zip (${(
-      zipBuffer.length /
+    `[pack-public-html] Packed ${pub.count} files from dist/ into public_html.zip (${(
+      pub.bytes /
       1024 /
       1024
     ).toFixed(2)} MB)`
   );
+
+  // Also package the separate outside-public_html DirectAdmin setup template kit (never contains real keys)
+  const privateTemplateDir = path.resolve(rootDir, 'deploy-directadmin');
+  if (fs.existsSync(privateTemplateDir)) {
+    const privateZip = path.resolve(rootDir, 'directadmin-private-setup.zip');
+    const priv = buildZipArchive(privateTemplateDir, privateZip, (rel) => {
+      const base = path.posix.basename(rel).toLowerCase();
+      return base === 'config.php' || base === '.env' || base.endsWith('.secret');
+    });
+    console.log(
+      `[pack-public-html] Packed ${priv.count} files from deploy-directadmin/ into directadmin-private-setup.zip (${(
+        priv.bytes / 1024
+      ).toFixed(1)} KB)`
+    );
+  }
 }
 
 // Run when invoked directly via `node scripts/pack-public-html.mjs`
 if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(import.meta.url).pathname)) {
   packPublicHtml();
 }
+

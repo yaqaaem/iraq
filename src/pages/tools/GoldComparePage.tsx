@@ -41,6 +41,9 @@ interface LiveGoldResponse {
   fetchedAt?: string;
   sources?: Array<{ url: string; title?: string }>;
   cached?: boolean;
+  stale?: boolean;
+  staleNoticeFa?: string;
+  confidence?: string;
   error?: string;
 }
 
@@ -59,15 +62,22 @@ export const GoldComparePage: React.FC<GoldComparePageProps> = ({
   const fileUsd = dataset.rates?.records.find((r) => r.currency === 'USD')?.tomanPerUnit ?? null;
   const iqdToman = manualRates.iqdToman ?? fileIqd;
   const usdToman = manualRates.usdToman ?? fileUsd;
+  const fileGold = dataset.rates?.gold;
 
   const [amountStr, setAmountStr] = useState('1');
   const [unit, setUnit] = useState<GoldWeightUnit>('iraqi_mithqal');
   const [karat, setKarat] = useState<GoldKarat>(21);
-  const [unitPriceStr, setUnitPriceStr] = useState('680000');
+  const [unitPriceStr, setUnitPriceStr] = useState(() =>
+    fileGold?.iraq21kMithqalEstimatedIqd
+      ? String(Math.round(fileGold.iraq21kMithqalEstimatedIqd))
+      : '796000'
+  );
   const [priceCurrency, setPriceCurrency] = useState<GoldCurrency>('IQD');
-  const [iran18kGramStr, setIran18kGramStr] = useState('');
+  const [iran18kGramStr, setIran18kGramStr] = useState(() =>
+    fileGold?.tehran18kGramToman ? String(Math.round(fileGold.tehran18kGramToman)) : ''
+  );
 
-  // Live web gold fetch state
+  // Live web gold fetch state (rates.json primary, optional online fallback)
   const [liveLoading, setLiveLoading] = useState(false);
   const [liveError, setLiveError] = useState<string | null>(null);
   const [liveInfo, setLiveInfo] = useState<LiveGoldResponse | null>(null);
@@ -91,6 +101,53 @@ export const GoldComparePage: React.FC<GoldComparePageProps> = ({
     [amount, unit, karat, unitPrice, priceCurrency, iqdToman, usdToman, iran18kGramToman]
   );
 
+  const syncFromRatesJson = async () => {
+    setLiveLoading(true);
+    setLiveError(null);
+    try {
+      const res = await fetch(`./data/rates.json?t=${Date.now()}`, { cache: 'no-store' });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const raw = (await res.json()) as Record<string, unknown>;
+      const g18 = typeof raw.tehranGold18kToman === 'number' && raw.tehranGold18kToman > 0
+        ? Math.round(raw.tehranGold18kToman)
+        : null;
+      const mes = typeof raw.tehranGoldMesghalToman === 'number' && raw.tehranGoldMesghalToman > 0
+        ? Math.round(raw.tehranGoldMesghalToman)
+        : null;
+      const iraqM = typeof raw.iraqGold21kMithqalEstimatedIqd === 'number' && raw.iraqGold21kMithqalEstimatedIqd > 0
+        ? Math.round(raw.iraqGold21kMithqalEstimatedIqd)
+        : null;
+      if (!g18 && !mes) {
+        setLiveError('نرخ روز طلا هنوز به‌روزرسانی نشده است؛ می‌توانید نرخ تهران را دستی وارد کنید.');
+        return;
+      }
+      const resolved18 = g18 ?? (mes ? Math.round(mes / 4.3318) : null);
+      if (resolved18) setIran18kGramStr(String(resolved18));
+      if (iraqM && unit === 'iraqi_mithqal' && karat === 21 && priceCurrency === 'IQD') {
+        setUnitPriceStr(String(iraqM));
+      }
+      const stamp = [raw.updatedAt, raw.updatedAtTime ? `ساعت ${raw.updatedAtTime}` : '']
+        .filter(Boolean)
+        .join(' — ');
+      setLiveInfo({
+        ok: true,
+        iran18kGramToman: resolved18,
+        iranMesghalToman: mes,
+        iraq21kMithqalIqd: iraqM,
+        summaryFa: stamp ? `نرخ روز طلا (${stamp}) بارگذاری شد.` : 'نرخ روز طلا بارگذاری شد.',
+        fetchedAt: new Date().toISOString(),
+        sources: [{ url: 'https://www.tgju.org/', title: 'شبکه اطلاع‌رسانی طلا و ارز' }],
+        cached: true,
+        stale: false,
+      });
+      showToast('نرخ روز طلا به‌روزرسانی شد');
+    } catch {
+      setLiveError('دریافت نرخ روز ناموفق بود. می‌توانید نرخ تهران را دستی وارد کنید.');
+    } finally {
+      setLiveLoading(false);
+    }
+  };
+
   const fetchLiveGold = async (forceRefresh = false) => {
     setLiveLoading(true);
     setLiveError(null);
@@ -110,9 +167,9 @@ export const GoldComparePage: React.FC<GoldComparePageProps> = ({
       if (data.iraq21kMithqalIqd && unit === 'iraqi_mithqal' && karat === 21 && priceCurrency === 'IQD') {
         setUnitPriceStr(String(Math.round(data.iraq21kMithqalIqd)));
       }
-      showToast('نرخ لحظه‌ای طلای ۱۸ عیار تهران با موفقیت دریافت و اعمال شد');
+      showToast('نرخ طلای ۱۸ عیار تهران با موفقیت دریافت و اعمال شد');
     } catch {
-      setLiveError('ارتباط با سرویس استعلام زنده طلا برقرار نشد. می‌توانید نرخ تهران را دستی وارد کنید.');
+      setLiveError('ارتباط با سرویس استعلام طلا برقرار نشد. می‌توانید نرخ تهران را دستی وارد کنید.');
     } finally {
       setLiveLoading(false);
     }
@@ -145,7 +202,7 @@ export const GoldComparePage: React.FC<GoldComparePageProps> = ({
       `معادل طلای ۲۱ عیار عراق: ${formatFaNumber(result.equivalent21kGrams, 3)} گرم (${formatFaNumber(result.equivalentIraqiMithqal21k, 3)} مثقال عراقی)`,
     ];
     if (result.totalPriceToman !== null) {
-      lines.push(`ارزش تومانی (بر مبنای rates.json): ${fmtToman(result.totalPriceToman)}`);
+      lines.push(`ارزش تومانی (نرخ روز): ${fmtToman(result.totalPriceToman)}`);
     }
     if (result.implied18kGramToman !== null) {
       lines.push(`قیمت تمام‌شده هر گرم معادل ۱۸ عیار: ${fmtToman(result.implied18kGramToman)}`);
@@ -167,48 +224,89 @@ export const GoldComparePage: React.FC<GoldComparePageProps> = ({
     <div className="space-y-5">
       <PageHeader
         title="مقایسه زنده طلای ۲۱ عیار عراق ↔ ۱۸ عیار تهران"
-        subtitle="دریافت نرخ لحظه‌ای طلای ۱۸ عیار تهران از وب، تبدیل دقیق عیار ۲۱ به ۱۸ و مقایسه با نرخ دینار rates.json"
+        subtitle="تبدیل دقیق مثقال ۵ گرمی و عیار ۲۱ عراق به گرم و مثقال ۱۸ عیار ایران با مقایسه مستقیم با نرخ روز تهران و دینار"
         isBookmarked={isBookmarked}
         onToggleBookmark={onToggleBookmark}
         onBack={onBack}
       />
 
-      {/* Live Tehran Gold Fetch Bar */}
+      {/* Daily Gold & Coin Reference Bar */}
       <div className="jk-card p-4 sm:p-5 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="space-y-1">
+          <div className="space-y-0.5">
             <div className="flex items-center gap-2 text-sm font-black text-[var(--ink)]">
               <Globe className="w-4 h-4 text-emerald-700 dark:text-emerald-400" />
-              <span>استعلام هوشمند نرخ زنده طلای ۱۸ عیار تهران (و مثقال عراق)</span>
+              <span>نرخ روز طلای تهران و اونس جهانی</span>
             </div>
             <p className="text-xs text-[var(--ink-2)]">
-              نرخ لحظه‌ای هر گرم طلای ۱۸ عیار تهران از سایت‌های معتبر طلا دریافت می‌شود و با نرخ دینار روز در{' '}
-              <span className="font-mono font-bold">rates.json</span> ({iqdToman ? formatFaNumber(iqdToman, 1) : '—'} تومان) مقایسه می‌گردد.
+              مقایسه بر مبنای نرخ روز طلا و دینار ({iqdToman ? formatFaNumber(iqdToman, 1) : '—'} تومان).
             </p>
           </div>
           <div className="flex items-center gap-2">
             <button
               type="button"
               disabled={liveLoading}
-              onClick={() => void fetchLiveGold(false)}
+              onClick={() => void syncFromRatesJson()}
               className="jk-btn jk-btn-gold !min-h-[40px] !px-4 !text-xs"
             >
-              {liveLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}
-              <span>{liveLoading ? 'در حال دریافت از وب...' : 'دریافت نرخ زنده تهران'}</span>
+              {liveLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <RefreshCw className="w-4 h-4" />}
+              <span>{liveLoading ? 'در حال به‌روزرسانی...' : 'به‌روزرسانی نرخ'}</span>
             </button>
-            {liveInfo && (
-              <button
-                type="button"
-                disabled={liveLoading}
-                onClick={() => void fetchLiveGold(true)}
-                title="به‌روزرسانی مجدد"
-                className="jk-btn !min-h-[40px] !px-3 !text-xs"
-              >
-                <RefreshCw className={`w-3.5 h-3.5 ${liveLoading ? 'animate-spin' : ''}`} />
-              </button>
-            )}
+            <button
+              type="button"
+              disabled={liveLoading}
+              onClick={() => void fetchLiveGold(false)}
+              title="استعلام آنلاین"
+              className="jk-btn !min-h-[40px] !px-3 !text-xs"
+            >
+              <Sparkles className="w-3.5 h-3.5" />
+              <span>استعلام مجدد</span>
+            </button>
           </div>
         </div>
+
+        {/* Daily Gold Snapshot */}
+        {fileGold && (
+          <div className="rounded-[var(--r)] border border-emerald-600/30 bg-emerald-500/5 p-3 space-y-1.5 text-xs">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
+              <span className="inline-flex items-center gap-1.5 font-extrabold text-emerald-700 dark:text-emerald-400">
+                <CheckCircle2 className="w-3.5 h-3.5" />
+                نرخ روز بازار:
+              </span>
+              {fileGold.tehran18kGramToman && (
+                <span className="font-bold text-[var(--ink)] tabular-nums">
+                  گرم ۱۸ عیار تهران: <strong>{fmtToman(fileGold.tehran18kGramToman)}</strong>
+                </span>
+              )}
+              {fileGold.tehranMesghalToman && (
+                <span className="font-bold text-[var(--ink)] tabular-nums">
+                  مثقال تهران: <strong>{fmtToman(fileGold.tehranMesghalToman)}</strong>
+                </span>
+              )}
+              {fileGold.tehranEmamiCoinToman && (
+                <span className="font-bold text-[var(--ink)] tabular-nums">
+                  سکه امامی: <strong>{fmtToman(fileGold.tehranEmamiCoinToman)}</strong>
+                </span>
+              )}
+              {fileGold.globalOunceUsd && (
+                <span className="font-bold text-[var(--ink)] tabular-nums">
+                  اونس جهانی: <strong>{formatFaNumber(fileGold.globalOunceUsd, 2)} دلار</strong>
+                </span>
+              )}
+              {fileGold.iraq21kMithqalEstimatedIqd && (
+                <span className="font-bold text-[var(--ink)] tabular-nums">
+                  برآورد مثقال ۲۱ عراق (بدون اجرت): <strong>{formatFaNumber(fileGold.iraq21kMithqalEstimatedIqd, 0)} دینار</strong>
+                </span>
+              )}
+            </div>
+            {(fileGold.updatedAt || fileGold.updatedAtTime) && (
+              <div className="text-[11px] font-semibold text-[var(--ink-3)] tabular-nums">
+                آخرین به‌روزرسانی: {fileGold.updatedAt || '—'}
+                {fileGold.updatedAtTime ? ` ساعت ${fileGold.updatedAtTime}` : ''}
+              </div>
+            )}
+          </div>
+        )}
 
         {liveError && (
           <div className="rounded-lg border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs font-bold text-rose-700 dark:text-rose-300">
@@ -218,10 +316,16 @@ export const GoldComparePage: React.FC<GoldComparePageProps> = ({
 
         {liveInfo?.ok && (
           <div className="rounded-[var(--r)] border border-[var(--edge)] bg-[var(--paper-2)] p-3 space-y-2 text-xs">
+            {liveInfo.stale && (
+              <div className="rounded-md border border-amber-500/50 bg-amber-500/10 px-2.5 py-1.5 text-[11.5px] font-bold text-amber-800 dark:text-amber-300">
+                {liveInfo.staleNoticeFa ||
+                  'ارتباط زنده موقتاً برقرار نشد؛ آخرین نرخ معتبر ذخیره‌شده نمایش داده می‌شود.'}
+              </div>
+            )}
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
               <span className="inline-flex items-center gap-1.5 font-extrabold text-emerald-700 dark:text-emerald-400">
                 <CheckCircle2 className="w-3.5 h-3.5" />
-                نرخ دریافتی:
+                {liveInfo.stale ? 'آخرین نرخ معتبر ذخیره‌شده:' : 'نرخ دریافتی:'}
               </span>
               {liveInfo.iran18kGramToman && (
                 <span className="font-bold text-[var(--ink)] tabular-nums">
@@ -238,11 +342,16 @@ export const GoldComparePage: React.FC<GoldComparePageProps> = ({
                   مثقال ۲۱ عراق: <strong>{formatFaNumber(liveInfo.iraq21kMithqalIqd, 0)} دینار</strong>
                 </span>
               )}
+              {liveInfo.fetchedAt && (
+                <span className="text-[11px] font-semibold text-[var(--ink-3)] tabular-nums">
+                  زمان بررسی: {new Date(liveInfo.fetchedAt).toLocaleString('fa-IR')}
+                </span>
+              )}
             </div>
             {liveInfo.summaryFa && <p className="text-[var(--ink-2)]">{liveInfo.summaryFa}</p>}
             {liveInfo.sources && liveInfo.sources.length > 0 && (
               <div className="flex flex-wrap items-center gap-2 pt-1">
-                <span className="text-[11px] font-bold text-[var(--ink-3)]">منابع استعلام:</span>
+                <span className="text-[11px] font-bold text-[var(--ink-3)]">منبع:</span>
                 {liveInfo.sources.slice(0, 4).map((s) => (
                   <a
                     key={s.url}
@@ -252,7 +361,7 @@ export const GoldComparePage: React.FC<GoldComparePageProps> = ({
                     className="inline-flex items-center gap-1 rounded border border-[var(--edge)] bg-[var(--surface)] px-2 py-0.5 text-[11px] font-bold text-[var(--ink)] hover:underline"
                   >
                     <ExternalLink className="w-3 h-3" />
-                    <span className="max-w-[160px] truncate">{s.title || new URL(s.url).hostname}</span>
+                    <span className="max-w-[200px] truncate">{s.title || new URL(s.url).hostname}</span>
                   </a>
                 ))}
               </div>

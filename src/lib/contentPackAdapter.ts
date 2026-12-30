@@ -1,4 +1,5 @@
 import { jalaaliToGregorian } from './calendar';
+import { extractDialablePhones, extractEmails } from './text';
 import type {
   ContentPackSource,
   CustomsFile,
@@ -19,15 +20,45 @@ import type {
   PrayerFile,
   RecordStatus,
   RegistryRulesFile,
+  SourceOrigin,
 } from '../types/data';
 
-function mapStatus(raw?: string): RecordStatus {
-  if (!raw || raw === 'verified') return 'verified';
-  if (raw === 'expired') return 'expired';
-  if (raw.includes('verify') || raw.includes('check') || raw.includes('secondary')) {
-    return 'verified';
+/**
+ * Strict, fail-closed verification status mapper (C-01).
+ * NEVER promotes empty, unknown, `needs_field_check`, `verify_*`, or `secondary_*` to `verified`.
+ */
+export function mapStatus(raw?: string): RecordStatus {
+  const s = (raw ?? '').trim().toLowerCase();
+  if (!s) return 'unverified';
+  if (s === 'verified' || s === 'verified_current' || s === 'confirmed') return 'verified';
+  if (s === 'expired') return 'expired';
+  if (s === 'conflicting' || s === 'conflict') return 'conflicting';
+  if (s === 'estimated' || s === 'approximate') return 'estimated';
+  if (s === 'editorial_pending' || s === 'pending') return 'editorial_pending';
+  if (s === 'unavailable') return 'unavailable';
+  if (
+    s === 'needs_field_check' ||
+    s.startsWith('verify_') ||
+    s.includes('needs_field') ||
+    s.includes('verify_circular') ||
+    s.includes('field_check')
+  ) {
+    return 'needs_field_check';
+  }
+  if (s.startsWith('secondary_') || s.includes('secondary')) {
+    return 'unverified';
   }
   return 'unverified';
+}
+
+export function mapSourceOrigin(raw?: string, url?: string): SourceOrigin {
+  const s = (raw ?? '').trim().toLowerCase();
+  if (s.includes('official_plus_cross_checked')) return 'official_plus_cross_checked';
+  if (s.includes('secondary') || s.includes('media')) return 'secondary_media';
+  if (s.includes('field')) return 'field_report';
+  if (s.includes('estimate')) return 'internal_estimate';
+  if (url && /\.(gov\.iq|gov\.ir|iq|ir)\b/i.test(url)) return 'official_primary';
+  return 'unknown';
 }
 
 function normalizeCity(raw?: string): string {
@@ -40,13 +71,20 @@ function normalizeCity(raw?: string): string {
   return s || 'سراسری عراق';
 }
 
-function sourceFields(src?: ContentPackSource | null, fallbackDate = '2026-12-25') {
+function sourceFields(
+  src?: ContentPackSource | null,
+  fallbackDate = '',
+  explicitStatus?: string,
+  validUntil = ''
+) {
+  const resolvedStatus = mapStatus(explicitStatus ?? src?.status);
   return {
-    sourceName: src?.title || 'بسته محتوایی عراقیار',
+    sourceName: src?.title || 'منبع رسمی ثبت‌نشده',
     sourceUrl: src?.url || '',
     checkedAt: src?.checkedAt || fallbackDate,
-    validUntil: '2028-12-31',
-    status: mapStatus(src?.status),
+    validUntil,
+    status: resolvedStatus,
+    sourceOrigin: mapSourceOrigin(explicitStatus ?? src?.status, src?.url),
   };
 }
 
@@ -63,6 +101,7 @@ export function adaptRegistryRulesToCustoms(raw: RegistryRulesFile | null): Cust
   const findTierPct = (id: string, fallback: number) =>
     raw.passengerCbuTiers?.find((t) => t.tier === id)?.totalImportDutyPct ?? fallback;
 
+  const featureUnder150 = findTierPct('below_150_eur_feature', 16);
   const under600 = findTierPct('150_to_under_600_eur', 6);
   const exact600 = findTierPct('exact_600_eur', 17);
   const upTo900 = findTierPct('over_600_to_900_eur', 25);
@@ -71,8 +110,8 @@ export function adaptRegistryRulesToCustoms(raw: RegistryRulesFile | null): Cust
   const primarySrc = raw.sources?.[0] ?? raw.exchangeRateBasis?.sanaNoticeSource;
 
   return {
-    schemaVersion: 2,
-    updatedAt: raw.updatedAt || '2026-12-25',
+    schemaVersion: 3,
+    updatedAt: raw.updatedAt || '',
     notes: raw.disclaimer || '',
     rules: [
       {
@@ -80,42 +119,68 @@ export function adaptRegistryRulesToCustoms(raw: RegistryRulesFile | null): Cust
         title: `فرمول تعرفه مسافری رجیستری گوشی سال ${raw.year || 1405}`,
         city: 'ایران',
         scope: 'گمرک مسافری',
-        ...sourceFields(primarySrc, raw.updatedAt),
-        status: 'verified',
+        ...sourceFields(primarySrc, raw.updatedAt || '', primarySrc?.status ?? 'verified', ''),
         version: `تعرفه مسافری ${raw.year || 1405}`,
         currency: 'EUR',
-        defaultCustomsBaseRateTomanPerEur: 72000,
+        // C-03: Never hardcode an outdated 72,000 Toman/EUR customs rate; require live or explicit manual rate
+        defaultCustomsBaseRateTomanPerEur: null,
         defaultIqdPerEur: 1670.53,
         defaultUsdPerEur: 1.0742,
         stepMode: 'flat_bracket',
         calculationOrder: [
-          'ارزش پایه ریالی/تومانی = ارزش گمرکی (یورو) × نرخ ارز مبنا',
-          'حقوق ورودی (پایه گمرکی + سود بازرگانی) طبق پله قیمتی ۱۴۰۵',
-          'مالیات ارزش افزوده = ۱۰٪ از (ارزش پایه + حقوق ورودی)',
-          'عوارض هلال احمر = ۱٪ از حقوق ورودی + عوارض پسماند',
+          'ارزش پایه تومانی = ارزش گمرکی گوشی (یورو) × نرخ یوروی مبنای گمرک (سامانه سنا / نرخ اعلامی روز گمرک)',
+          'حقوق ورودی (حقوق گمرکی + سود بازرگانی) طبق یکی از ۵ پله مسافری ۱۴۰۵ (با تفکیک گوشی دکمه‌ای زیر ۱۵۰ یورو)',
+          'مالیات بر ارزش افزوده = ۱۰٪ از مجموع (ارزش پایه + حقوق ورودی)',
+          'عوارض هلال‌احمر = ۱٪ از حقوق ورودی + عوارض پسماند (در صورت شمول) + عوارض ماده ۲۸ (اختیاری)',
         ],
         brackets: [
           {
+            tier: 'below_150_eur_feature',
+            deviceType: 'feature_phone',
             minEur: 0,
-            maxEur: 599.999,
+            maxEur: 150,
+            inclusiveMin: false,
+            inclusiveMax: false,
+            dutyPercent: featureUnder150,
+            label: `گوشی دکمه‌ای / غیرهوشمند زیر ۱۵۰ یورو (مجموع حقوق ورودی ${featureUnder150}٪ — ۴٪ پایه + ۱۲٪ سود بازرگانی)`,
+          },
+          {
+            tier: '150_to_under_600_eur',
+            deviceType: 'smartphone',
+            minEur: 0,
+            maxEur: 600,
+            inclusiveMin: false,
+            inclusiveMax: false,
             dutyPercent: under600,
             label: `گوشی هوشمند زیر ۶۰۰ یورو (مجموع حقوق ورودی ${under600}٪ — ۴٪ پایه + ۲٪ سود بازرگانی)`,
           },
           {
+            tier: 'exact_600_eur',
+            deviceType: 'any',
             minEur: 600,
-            maxEur: 600.009,
+            maxEur: 600,
+            inclusiveMin: true,
+            inclusiveMax: true,
             dutyPercent: exact600,
             label: `دقیقاً ۶۰۰ یورو (مجموع حقوق ورودی ${exact600}٪ — ۱۵٪ پایه + ۲٪ سود بازرگانی)`,
           },
           {
-            minEur: 600.01,
+            tier: 'over_600_to_900_eur',
+            deviceType: 'any',
+            minEur: 600,
             maxEur: 900,
+            inclusiveMin: false,
+            inclusiveMax: true,
             dutyPercent: upTo900,
             label: `بیشتر از ۶۰۰ تا ۹۰۰ یورو (مجموع حقوق ورودی ${upTo900}٪ — ۱۵٪ پایه + ۱۰٪ سود بازرگانی)`,
           },
           {
-            minEur: 900.01,
+            tier: 'over_900_eur',
+            deviceType: 'any',
+            minEur: 900,
             maxEur: 999999,
+            inclusiveMin: false,
+            inclusiveMax: true,
             dutyPercent: over900,
             label: `بالاتر از ۹۰۰ یورو (مجموع حقوق ورودی ${over900}٪ — ۳۰٪ پایه + ۱۰٪ سود بازرگانی)`,
           },
@@ -123,6 +188,13 @@ export function adaptRegistryRulesToCustoms(raw: RegistryRulesFile | null): Cust
         vatPercent: raw.additionalLevies?.vatPct ?? 10,
         redCrescentPercentOfDuty: raw.additionalLevies?.redCrescentPctOfCustomsDuty ?? 1,
         wastePercentOfBase: 0.05,
+        article28Percent: raw.additionalLevies?.article28SpecialLevyPct ?? 1.2,
+        wasteTaxNote:
+          raw.additionalLevies?.wasteTaxNote ||
+          'عوارض پسماند (۰٫۰۵٪ تا ۰٫۵٪ بسته به بخشنامه اجرایی گمرک؛ قابل روشن/خاموش کردن در محاسبه)',
+        exchangeRateBasisNote:
+          raw.exchangeRateBasis?.passengerAndPostal ||
+          'مبنای محاسبه گمرک، نرخ یوروی اعلامی گمرک/سنا در روز اظهار است (نه الزاماً نرخ بازار آزاد). برای دقت بیشتر، نرخ یوروی گمرک را وارد کنید.',
         fixedFeeToman: 0,
       },
     ],
@@ -149,7 +221,7 @@ interface RawHolidaysPack {
 export function adaptHolidaysPack(raw: RawHolidaysPack | null): HolidaysFile | null {
   if (!raw) return null;
   const records: HolidayRecord[] = [];
-  const updatedAt = raw.updatedAt || '2026-12-25';
+  const updatedAt = raw.updatedAt || '';
 
   (raw.iran1405OfficialHolidays ?? []).forEach((h, idx) => {
     const iso = jalaliStrToIso(h.jalali);
@@ -163,7 +235,6 @@ export function adaptHolidaysPack(raw: RawHolidaysPack | null): HolidaysFile | n
       country: 'IR',
       kind: 'government',
       ...sourceFields(h.source, updatedAt),
-      status: 'verified',
     });
   });
 
@@ -178,12 +249,11 @@ export function adaptHolidaysPack(raw: RawHolidaysPack | null): HolidaysFile | n
       country: 'IQ',
       kind: 'government',
       ...sourceFields(h.source, updatedAt),
-      status: 'verified',
     });
   });
 
   return {
-    schemaVersion: 2,
+    schemaVersion: 3,
     updatedAt,
     notes: raw.note || '',
     weekend: { iran: [5], iraq: [5, 6] },
@@ -229,7 +299,7 @@ export function adaptLunarAndCountdowns(
   countdownsRaw: RawCountdownsPack | null
 ): LunarFile | null {
   if (!lunarRaw && !countdownsRaw) return null;
-  const updatedAt = lunarRaw?.updatedAt || countdownsRaw?.updatedAt || '2026-12-25';
+  const updatedAt = lunarRaw?.updatedAt || countdownsRaw?.updatedAt || '';
 
   const announcements: LunarAnnouncement[] = [];
   if (lunarRaw?.officialAnnouncements && lunarRaw.officialAnnouncements.length > 0) {
@@ -264,9 +334,8 @@ export function adaptLunarAndCountdowns(
         gregorianAnchorDate: updatedAt,
         summary:
           lunarRaw?.basisLabelIran ||
-          'تا پیش از ثبت اعلام رسمی ماه جدید در فایل lunar-overrides.json، تاریخ محاسباتی نمایش داده می‌شود.',
-        ...sourceFields(srcIran, updatedAt),
-        status: 'unverified',
+          'تا پیش از ثبت اعلام رسمی ماه جدید، تاریخ قمری به‌صورت محاسباتی نمایش داده می‌شود.',
+        ...sourceFields(srcIran, updatedAt, 'unverified'),
       },
       {
         id: 'lunar-sistani-office',
@@ -280,9 +349,8 @@ export function adaptLunarAndCountdowns(
         gregorianAnchorDate: updatedAt,
         summary:
           lunarRaw?.basisLabelIraq ||
-          'تا پیش از ثبت اعلام رسمی استهلال نجف در lunar-overrides.json، تاریخ محاسباتی نمایش داده می‌شود.',
-        ...sourceFields(srcIraq, updatedAt),
-        status: 'unverified',
+          'تا پیش از ثبت اعلام رسمی استهلال نجف، تاریخ قمری به‌صورت محاسباتی نمایش داده می‌شود.',
+        ...sourceFields(srcIraq, updatedAt, 'unverified'),
       }
     );
   }
@@ -302,13 +370,12 @@ export function adaptLunarAndCountdowns(
       targetDate: ev.gregorian,
       certainty: ev.status === 'confirmed' ? 'confirmed' : 'estimated',
       certaintyNote: extraParts.join(' · '),
-      ...sourceFields(ev.source, updatedAt),
-      status: 'verified',
+      ...sourceFields(ev.source, updatedAt, ev.status ?? ev.source?.status),
     };
   });
 
   return {
-    schemaVersion: 2,
+    schemaVersion: 3,
     updatedAt,
     notes: lunarRaw?.schemaNote || '',
     announcements,
@@ -346,7 +413,7 @@ const CITY_AR_MAP: Record<string, string> = {
 
 export function adaptPrayerCitiesPack(raw: RawPrayerCitiesPack | null): PrayerFile | null {
   if (!raw || !Array.isArray(raw.cities)) return null;
-  const updatedAt = raw.updatedAt || '2026-12-25';
+  const updatedAt = raw.updatedAt || '';
   const cities: PrayerCity[] = raw.cities.map((c) => ({
     id: c.id,
     nameFa: c.nameFa,
@@ -358,7 +425,7 @@ export function adaptPrayerCitiesPack(raw: RawPrayerCitiesPack | null): PrayerFi
   }));
 
   return {
-    schemaVersion: 2,
+    schemaVersion: 3,
     updatedAt,
     defaultMethodId: 'jafari_leva',
     methods: [
@@ -367,10 +434,10 @@ export function adaptPrayerCitiesPack(raw: RawPrayerCitiesPack | null): PrayerFi
         title: 'شیعه اثناعشری (مؤسسه لواء قم)',
         city: 'سراسری',
         scope: 'اوقات شرعی',
-        sourceName: 'prayer-cities.json',
+        sourceName: 'مؤسسه لواء قم (فرمول نجومی استاندارد)',
         sourceUrl: '',
         checkedAt: updatedAt,
-        validUntil: '2029-12-31',
+        validUntil: '',
         status: 'verified',
         fajrAngle: 16,
         maghribAngle: 4,
@@ -387,7 +454,7 @@ export function adaptPrayerCitiesPack(raw: RawPrayerCitiesPack | null): PrayerFi
         sourceName: 'مؤسسه ژئوفیزیک دانشگاه تهران',
         sourceUrl: 'https://calendar.ut.ac.ir/',
         checkedAt: updatedAt,
-        validUntil: '2029-12-31',
+        validUntil: '',
         status: 'verified',
         fajrAngle: 17.7,
         maghribAngle: 4.5,
@@ -407,6 +474,7 @@ interface RawNoticesPack {
     label?: string;
     source?: ContentPackSource | null;
     checkedAt?: string | null;
+    validUntil?: string | null;
   };
   stipendAnnouncements?: {
     id?: string;
@@ -437,9 +505,13 @@ interface RawNoticesPack {
 
 export function adaptNoticesPack(raw: RawNoticesPack | null): NoticesFile | null {
   if (!raw) return null;
-  const updatedAt = raw.updatedAt || '2026-12-25';
+  const updatedAt = raw.updatedAt || '';
 
+  // C-07: Never fabricate 2028 validUntil for daily hawza status; distinguish "no announcement" from active/closed
   const hs = raw.hawzaStatus;
+  const lessonState: 'active' | 'closed' | 'unknown' =
+    hs?.status === 'active' || hs?.status === 'closed' ? hs.status : 'unknown';
+
   const lessonStatuses: NoticesFile['lessonStatuses'] = [
     {
       id: 'hawza-daily-status',
@@ -448,16 +520,17 @@ export function adaptNoticesPack(raw: RawNoticesPack | null): NoticesFile | null
       scope: 'دروس حوزه',
       entityType: 'school',
       entityName: 'حوزه علمیه نجف اشرف',
-      lessonState:
-        hs?.status === 'active' || hs?.status === 'closed' ? hs.status : 'unknown',
-      shortSummaryFa: hs?.label || 'اطلاعات تأییدشده روز در دسترس نیست',
+      lessonState,
+      shortSummaryFa:
+        hs?.label ||
+        'اطلاعیه روزانه تازه ثبت نشده است. نبود اطلاعیه به معنای دایر یا تعطیل بودن قطعی درس نیست؛ پیش از حرکت از دفتر استاد یا مدرسه استعلام بگیرید.',
       originalLang: 'fa',
       publishedAt: hs?.checkedAt || updatedAt,
-      sourceName: hs?.source?.title || 'بسته محتوایی عراقیار (notices.json)',
+      sourceName: hs?.source?.title || 'بخش اطلاعیه‌های حوزه',
       sourceUrl: hs?.source?.url || '',
       checkedAt: hs?.checkedAt || updatedAt,
-      validUntil: '2028-12-31',
-      status: hs?.status && hs.status !== 'unknown' ? 'verified' : 'unverified',
+      validUntil: hs?.validUntil || '',
+      status: lessonState !== 'unknown' ? mapStatus(hs?.source?.status ?? 'verified') : 'needs_field_check',
     },
   ];
 
@@ -470,26 +543,27 @@ export function adaptNoticesPack(raw: RawNoticesPack | null): NoticesFile | null
     paymentState: s.paymentState || 'unknown',
     startDate: s.startDate || '',
     endDate: s.endDate || '',
-    periodLabel: s.periodLabel || 'بازه جدید اعلام نشده',
+    periodLabel: s.periodLabel || 'بازه جدید اعلام نشده (نیازمند استعلام)',
     note: s.note || '',
-    ...sourceFields(s.source, updatedAt),
+    ...sourceFields(s.source, updatedAt, s.paymentState === 'unknown' ? 'needs_field_check' : s.source?.status),
   }));
 
+  // C-07: Map borderLiveStatus to 'travel' (NOT 'holiday')
   const notices: NoticesFile['notices'] = (raw.borderLiveStatus ?? []).map((b, idx) => ({
     id: b.id || `border-notice-${idx + 1}`,
     title: b.title,
     city: 'سراسری عراق',
-    scope: 'وضعیت مرزها',
-    category: 'holiday',
+    scope: 'وضعیت مرزها و تردد',
+    category: 'travel',
     entityType: 'office',
-    entityName: 'اطلاعیه مرزی',
+    entityName: 'اطلاعیه مرزی و سفر',
     shortSummaryFa: b.summary || '',
     publishedAt: b.source?.checkedAt || updatedAt,
     ...sourceFields(b.source, updatedAt),
   }));
 
   return {
-    schemaVersion: 2,
+    schemaVersion: 3,
     updatedAt,
     dataMode: 'static_json',
     notes: raw.policy || '',
@@ -505,13 +579,17 @@ interface RawSchoolsPack {
   iranianSchoolsInIraq?: {
     id: string;
     title: string;
+    arabicName?: string;
     city: string;
+    address?: string;
+    phones?: string[];
     levels?: string;
     url?: string;
     source?: ContentPackSource;
   }[];
   iraqiSchoolsAndPlatforms?: {
     title: string;
+    arabicName?: string;
     url?: string;
     levels?: string;
     notes?: string;
@@ -524,14 +602,20 @@ interface RawSeminariesPack {
   iranianAndPersianFriendlySeminaries?: {
     id: string;
     title: string;
+    arabicName?: string;
     city: string;
+    address?: string;
+    phones?: string[];
     note?: string;
     website?: string;
     source?: ContentPackSource;
   }[];
   marajiOffices?: {
     title: string;
+    arabicName?: string;
     city: string;
+    address?: string;
+    phones?: string[];
     website?: string;
     email?: string;
     note?: string;
@@ -539,6 +623,7 @@ interface RawSeminariesPack {
   }[];
   digitalLibraries?: {
     title: string;
+    arabicName?: string;
     url?: string;
     searchNote?: string;
     source?: ContentPackSource;
@@ -551,6 +636,7 @@ interface RawMissionsPack {
   diplomaticMissions?: {
     id: string;
     title: string;
+    arabicName?: string;
     city: string;
     address?: string;
     phones?: string[];
@@ -561,9 +647,11 @@ interface RawMissionsPack {
   otherIranianInstitutions?: {
     id: string;
     title: string;
+    arabicName?: string;
     city: string;
     address?: string;
     phones?: string[];
+    email?: string;
     website?: string;
     telegram?: string;
     source?: ContentPackSource;
@@ -575,6 +663,7 @@ interface RawHealthcarePack {
   disclaimer?: string;
   iranianAndShrineClinics?: {
     title: string;
+    arabicName?: string;
     city: string;
     address?: string;
     phones?: string[];
@@ -583,6 +672,7 @@ interface RawHealthcarePack {
   }[];
   majorIraqiAndShrineHospitals?: {
     title: string;
+    arabicName?: string;
     city: string;
     address?: string;
     phones?: string[];
@@ -591,6 +681,49 @@ interface RawHealthcarePack {
   }[];
   studentDiscountNote?: string;
   studentDiscountSource?: ContentPackSource;
+}
+
+/**
+ * C-06 Helper: Strictly separates valid dialable phone numbers from emails and prose.
+ */
+function buildContactFields(rawPhones?: string[], rawEmail?: string): {
+  phone: string;
+  phoneNumbers: string[];
+  email: string;
+} {
+  const joined = (rawPhones ?? []).join(' ');
+  const emails = [
+    ...extractEmails(rawEmail),
+    ...extractEmails(joined),
+  ];
+  const phoneNumbers = extractDialablePhones(joined);
+  return {
+    phone: phoneNumbers[0] ?? '',
+    phoneNumbers,
+    email: emails[0] ?? '',
+  };
+}
+
+function buildAddressFields(rawAddress?: string, city?: string): {
+  address: string;
+  addressFa: string;
+  cityOnlyAddress: boolean;
+} {
+  const cleanAddr = (rawAddress ?? '').trim();
+  const cleanCity = (city ?? '').trim();
+  // Never pretend a bare city name is a full street address
+  if (!cleanAddr || cleanAddr === cleanCity || cleanAddr === normalizeCity(cleanCity)) {
+    return {
+      address: '',
+      addressFa: '',
+      cityOnlyAddress: true,
+    };
+  }
+  return {
+    address: cleanAddr,
+    addressFa: cleanAddr,
+    cityOnlyAddress: false,
+  };
 }
 
 export function adaptDirectoryPacks(
@@ -605,21 +738,24 @@ export function adaptDirectoryPacks(
     schoolsRaw?.updatedAt ||
     missionsRaw?.updatedAt ||
     healthcareRaw?.updatedAt ||
-    '2026-12-25';
+    '';
 
   // 29: Schools
   (schoolsRaw?.iranianSchoolsInIraq ?? []).forEach((s) => {
+    const contact = buildContactFields(s.phones);
+    const addr = buildAddressFields(s.address, s.city);
     items.push({
       id: `school-${s.id}`,
       itemNumber: 29,
       group: 'schools',
       title: s.title,
-      arabicName: s.title,
+      arabicName: s.arabicName || '',
       city: normalizeCity(s.city),
       scope: 'مدارس ایرانی',
-      phone: '',
-      address: s.city,
+      ...contact,
+      ...addr,
       mapUrl: '',
+      website: s.url || '',
       schoolType: 'iranian',
       grades: s.levels ? s.levels.split('،').map((x) => x.trim()) : [],
       language: 'فارسی',
@@ -635,12 +771,17 @@ export function adaptDirectoryPacks(
       itemNumber: 29,
       group: 'schools',
       title: s.title,
-      arabicName: s.title,
+      arabicName: s.arabicName || '',
       city: 'سراسری عراق',
       scope: 'مدارس و سامانه‌های عراق',
       phone: '',
-      address: 'سامانه سراسری عراق',
+      phoneNumbers: [],
+      email: '',
+      address: '',
+      addressFa: '',
+      cityOnlyAddress: true,
       mapUrl: '',
+      website: s.url || '',
       schoolType: 'iraqi',
       grades: s.levels ? [s.levels] : [],
       language: 'عربی / انگلیسی',
@@ -652,17 +793,20 @@ export function adaptDirectoryPacks(
 
   // 30: Seminaries & Libraries
   (seminariesRaw?.iranianAndPersianFriendlySeminaries ?? []).forEach((h) => {
+    const contact = buildContactFields(h.phones);
+    const addr = buildAddressFields(h.address, h.city);
     items.push({
       id: `hawza-${h.id}`,
       itemNumber: 30,
       group: 'hawzas',
       title: h.title,
-      arabicName: h.title,
+      arabicName: h.arabicName || '',
       city: normalizeCity(h.city),
       scope: 'حوزه‌های ایرانی و فارسی‌زبان',
-      phone: '',
-      address: h.city,
+      ...contact,
+      ...addr,
       mapUrl: '',
+      website: h.website || '',
       notes: h.note || '',
       registrationPath: h.website || h.source?.url || '',
       ...sourceFields(h.source, updatedAt),
@@ -671,17 +815,21 @@ export function adaptDirectoryPacks(
   });
 
   (seminariesRaw?.marajiOffices ?? []).forEach((m, idx) => {
+    // C-06: NEVER put email inside `phone`! Keep email strictly in `email` field.
+    const contact = buildContactFields(m.phones, m.email);
+    const addr = buildAddressFields(m.address, m.city);
     items.push({
       id: `marja-office-${idx + 1}`,
       itemNumber: 30,
       group: 'hawzas',
       title: m.title,
-      arabicName: m.title,
+      arabicName: m.arabicName || '',
       city: normalizeCity(m.city),
       scope: 'دفتر مرجعیت',
-      phone: m.email || '',
-      address: m.city,
+      ...contact,
+      ...addr,
       mapUrl: '',
+      website: m.website || '',
       notes: m.note || '',
       ...sourceFields(m.source, updatedAt),
       sourceUrl: m.website || m.source?.url || '',
@@ -694,12 +842,17 @@ export function adaptDirectoryPacks(
       itemNumber: 30,
       group: 'hawzas',
       title: `کتابخانه دیجیتال: ${lib.title}`,
-      arabicName: lib.title,
+      arabicName: lib.arabicName || '',
       city: 'نجف',
       scope: 'کتابخانه دیجیتال',
       phone: '',
-      address: 'دسترسی آنلاین',
+      phoneNumbers: [],
+      email: '',
+      address: '',
+      addressFa: '',
+      cityOnlyAddress: true,
       mapUrl: '',
+      website: lib.url || '',
       notes: lib.searchNote || '',
       ...sourceFields(lib.source, updatedAt),
       sourceUrl: lib.url || lib.source?.url || '',
@@ -708,18 +861,21 @@ export function adaptDirectoryPacks(
 
   // 31: Diplomatic Missions & Other Iranian Institutions
   (missionsRaw?.diplomaticMissions ?? []).forEach((m) => {
+    const contact = buildContactFields(m.phones, m.email);
+    const addr = buildAddressFields(m.address, m.city);
     items.push({
       id: `mission-${m.id}`,
       itemNumber: 31,
       group: 'missions',
       title: m.title,
-      arabicName: m.title,
+      arabicName: m.arabicName || '',
       city: normalizeCity(m.city),
       scope: 'نمایندگی دیپلماتیک',
-      phone: (m.phones ?? []).join(' · '),
-      address: m.address || m.city,
+      ...contact,
+      ...addr,
       mapUrl: '',
-      services: m.email ? `ایمیل: ${m.email}` : 'خدمات کنسولی و گذرنامه',
+      website: m.website || '',
+      services: 'خدمات کنسولی، گذرنامه و امور اتباع',
       notes: missionsRaw?.warning || '',
       ...sourceFields(m.source, updatedAt),
       sourceUrl: m.website || m.source?.url || '',
@@ -727,18 +883,21 @@ export function adaptDirectoryPacks(
   });
 
   (missionsRaw?.otherIranianInstitutions ?? []).forEach((inst) => {
+    const contact = buildContactFields(inst.phones, inst.email);
+    const addr = buildAddressFields(inst.address, inst.city);
     items.push({
       id: `inst-${inst.id}`,
       itemNumber: 31,
       group: 'missions',
       title: inst.title,
-      arabicName: inst.title,
+      arabicName: inst.arabicName || '',
       city: normalizeCity(inst.city),
       scope: 'نهاد ایرانی در عراق',
-      phone: (inst.phones ?? []).join(' · '),
-      address: inst.address || inst.city,
+      ...contact,
+      ...addr,
       mapUrl: '',
-      services: inst.telegram ? `تلگرام: ${inst.telegram}` : 'خدمات فرهنگی و علمی',
+      website: inst.website || '',
+      services: inst.telegram ? `کانال اطلاع‌رسانی: ${inst.telegram}` : 'خدمات فرهنگی و علمی',
       ...sourceFields(inst.source, updatedAt),
       sourceUrl: inst.website || inst.telegram || inst.source?.url || '',
     });
@@ -746,16 +905,18 @@ export function adaptDirectoryPacks(
 
   // 32: Iranian & Shrine Clinics
   (healthcareRaw?.iranianAndShrineClinics ?? []).forEach((c, idx) => {
+    const contact = buildContactFields(c.phones);
+    const addr = buildAddressFields(c.address, c.city);
     items.push({
       id: `med-ir-${idx + 1}`,
       itemNumber: 32,
       group: 'medical_iranian',
       title: c.title,
-      arabicName: c.title,
+      arabicName: c.arabicName || '',
       city: normalizeCity(c.city),
       scope: 'درمانگاه ایرانی / عتبات',
-      phone: (c.phones ?? []).join(' · '),
-      address: c.address || c.city,
+      ...contact,
+      ...addr,
       mapUrl: '',
       notes: c.notes || '',
       languages: ['فارسی', 'عربی'],
@@ -765,17 +926,20 @@ export function adaptDirectoryPacks(
 
   // 33: Major Iraqi & Shrine Hospitals
   (healthcareRaw?.majorIraqiAndShrineHospitals ?? []).forEach((h, idx) => {
+    const contact = buildContactFields(h.phones);
+    const addr = buildAddressFields(h.address, h.city);
     items.push({
       id: `med-iq-${idx + 1}`,
       itemNumber: 33,
       group: 'medical_iraqi',
       title: h.title,
-      arabicName: h.title,
+      arabicName: h.arabicName || '',
       city: normalizeCity(h.city),
       scope: 'بیمارستان تخصصی عراق / عتبات',
-      phone: (h.phones ?? []).join(' · '),
-      address: h.address || h.city,
+      ...contact,
+      ...addr,
       mapUrl: '',
+      website: h.website || '',
       languages: ['عربی'],
       ...sourceFields(h.source, updatedAt),
       sourceUrl: h.website || h.source?.url || '',
@@ -793,7 +957,11 @@ export function adaptDirectoryPacks(
       city: 'نجف',
       scope: 'تسهیلات طلاب',
       phone: '',
+      phoneNumbers: [],
+      email: '',
       address: 'مرکز خدمات حوزه‌های علمیه در نجف و دفاتر مدارس علمیه',
+      addressFa: 'مرکز خدمات حوزه‌های علمیه در نجف و دفاتر مدارس علمیه',
+      cityOnlyAddress: false,
       mapUrl: '',
       notes: healthcareRaw.studentDiscountNote,
       facilityPlan: {
@@ -802,10 +970,10 @@ export function adaptDirectoryPacks(
         referralRequired: 'نیاز به معرفی‌نامه رسمی برای تخفیف در مراکز عتبه علوی، حسینی و درمانگاه ولایت',
         coveredServices: 'ویزیت عمومی، تخصصی و خدمات بیمارستانی طرف قرارداد',
         copay: 'بسته به طرح فعال در زمان مراجعه',
-        validUntil: '۱۴۰۵–۱۴۰۶ (نیازمند استعلام روز)',
+        validUntil: 'نیازمند استعلام سالانه از مرکز خدمات',
         inquiryPath: 'مراجعه یا تماس با دفتر مرکز خدمات حوزه‌های علمیه در نجف اشرف',
       },
-      ...sourceFields(healthcareRaw.studentDiscountSource, updatedAt),
+      ...sourceFields(healthcareRaw.studentDiscountSource, updatedAt, 'needs_field_check'),
     });
   }
 
@@ -819,21 +987,25 @@ export function adaptDirectoryPacks(
     city: 'نجف',
     scope: 'خدمات سلامت فارسی‌زبان',
     phone: '',
-    address: 'درمانگاه‌های هلال احمر ایران (نجف و کربلا) و بیمارستان‌های طرف همکاری با مرکز خدمات طلاب',
+    phoneNumbers: [],
+    email: '',
+    address: '',
+    addressFa: '',
+    cityOnlyAddress: true,
     mapUrl: '',
     notes:
       healthcareRaw?.disclaimer ||
-      'برای یافتن پزشک متخصص فارسی‌زبان مطمئن، ابتدا با درمانگاه هلال احمر شهر یا دفتر مرکز خدمات طلاب هماهنگ کنید.',
+      'برای یافتن پزشک متخصص فارسی‌زبان مطمئن، ابتدا با درمانگاه هلال‌احمر شهر یا دفتر مرکز خدمات طلاب هماهنگ کنید.',
     languages: ['فارسی', 'عربی'],
-    sourceName: 'healthcare.json',
+    sourceName: 'راهنمای خدمات درمانی مقیمان عراق',
     sourceUrl: '',
     checkedAt: updatedAt,
-    validUntil: '2028-12-31',
-    status: 'verified',
+    validUntil: '',
+    status: 'needs_field_check',
   });
 
   return {
-    schemaVersion: 2,
+    schemaVersion: 3,
     updatedAt,
     notes: healthcareRaw?.disclaimer || missionsRaw?.warning || '',
     items,
@@ -845,16 +1017,27 @@ interface RawGuidesAdminPack {
   guides?: {
     id: string;
     title: string;
+    arabicServiceName?: string;
+    audience?: string;
+    authority?: string;
+    status?: string;
     summary?: string;
     timelineNote?: string;
+    deadline?: string;
+    discrepancyNotice?: string;
+    documentsRequired?: string[];
     steps?: string[];
     checklist?: string[];
     iraqDomesticSteps?: string[];
     forIranianResidents?: string;
     feeNote?: string;
+    costAndUnit?: string;
     reportedFeesIqd?: string;
     internationalPermit?: string;
     exemptionsLegacyNote?: string;
+    legacyNotes?: string[];
+    cityNotes?: { city: string; note: string }[];
+    inquiryQuestions?: { fa: string; ar: string }[];
     warning?: string;
     importantCaveat?: string;
     options?: {
@@ -869,6 +1052,16 @@ interface RawGuidesAdminPack {
 }
 
 const GUIDE_ID_TO_ITEMS: Record<string, { items: number[]; ar: string; authority: string }> = {
+  'entry-visa-iraq': {
+    items: [23],
+    ar: 'سمة الدخول والفيزا (المطار والحدود البرية)',
+    authority: 'مدیریت کل اقامت عراق و سامانه e-Visa عراق',
+  },
+  'residency-iqama-hawza': {
+    items: [24],
+    ar: 'الإقامة في العراق وتجديد الإقامة الحوزوية',
+    authority: 'مدیریت اقامت استان (مديرية شؤون الإقامة)',
+  },
   'entry-study-residency': {
     items: [23, 24],
     ar: 'تأشيرة الدخول والإقامة الحوزوية والدراسية',
@@ -877,22 +1070,37 @@ const GUIDE_ID_TO_ITEMS: Record<string, { items: number[]; ar: string; authority
   'house-renting-and-setup': {
     items: [26],
     ar: 'عقد إيجار الدار وتأسيس السكن',
-    authority: 'مالک منزل، دفتر املاک (دلال) و مختار محله',
+    authority: 'مالک منزل، دفتر املاک (مكتب عقار) و مختار محله',
   },
   'medical-screening-wafideen': {
     items: [28],
-    ar: 'الفحص الطبي للوافدين للإقامة',
-    authority: 'دائرة الصحة استان (مرکز آزمایشات وافدین)',
+    ar: 'فحص الوافدين الطبي (مختبر الصحة العامة)',
+    authority: 'وزارت بهداشت عراق (دائرة الصحة العامة استان)',
+  },
+  'driving-license-iraq': {
+    items: [36],
+    ar: 'إجازة السوق (مديرية المرور العامة)',
+    authority: 'مدیریت کل راهنمایی و رانندگی عراق / کانون جهانگردی ایران',
   },
   'driving-license-idp': {
     items: [36],
     ar: 'إجازة السوق العراقية والدولية (IDP)',
     authority: 'مديرية المرور العامة عراق / کانون جهانگردی و اتومبیلرانی ایران',
   },
+  'bank-account-iraq': {
+    items: [37],
+    ar: 'فتح حساب مصرفي والبطاقة الإلكترونية',
+    authority: 'بانک‌های مجاز تحت نظارت بانک مرکزی عراق (CBI)',
+  },
   'banking-and-cards': {
     items: [37],
     ar: 'فتح الحساب المصرفي وبطاقات Visa / Mastercard',
     authority: 'بانک‌های مجاز عراق (تحت نظارت بانک مرکزی عراق)',
+  },
+  'sakan-card-mukhtar': {
+    items: [38],
+    ar: 'تأييد السكن من مختار المحلة (وبطاقة السكن)',
+    authority: 'مختار محله و دفاتر معلومات سکونت استان',
   },
   'sakan-card': {
     items: [38],
@@ -903,7 +1111,7 @@ const GUIDE_ID_TO_ITEMS: Record<string, { items: number[]; ar: string; authority
 
 export function adaptGuidesAdminPack(raw: RawGuidesAdminPack | null): GuidesFile | null {
   if (!raw || !Array.isArray(raw.guides)) return null;
-  const updatedAt = raw.updatedAt || '2026-12-25';
+  const updatedAt = raw.updatedAt || '';
   const guides: GuideRecord[] = [];
 
   for (const g of raw.guides) {
@@ -911,12 +1119,11 @@ export function adaptGuidesAdminPack(raw: RawGuidesAdminPack | null): GuidesFile
     const itemNumbers = meta?.items ?? [23];
     const primarySrc = g.sources?.[0] ?? g.options?.[0]?.source;
 
-    const normalizedPortals = (g.officialPortals ?? []).map((p) =>
+    const officialPortals = (g.officialPortals ?? []).map((p) =>
       typeof p === 'string' ? { title: p, url: p } : { title: p.title || p.url, url: p.url }
     );
-    const primaryPortal = normalizedPortals[0];
+    const primaryPortal = officialPortals[0];
 
-    // Build rich step list from whichever structured array/fields the guide provides
     const steps: { title: string; detail: string }[] = [];
     if (g.summary) {
       steps.push({ title: 'خلاصه و تعریف رسمی', detail: g.summary });
@@ -941,58 +1148,71 @@ export function adaptGuidesAdminPack(raw: RawGuidesAdminPack | null): GuidesFile
     if (Array.isArray(g.options) && g.options.length > 0) {
       g.options.forEach((opt) => steps.push({ title: opt.name, detail: opt.details }));
     }
-    if (g.exemptionsLegacyNote) {
-      steps.push({ title: 'معافیت‌های گزارش‌شده قدیمی', detail: g.exemptionsLegacyNote });
-    }
 
-    const verifiedDocuments = [
-      ...normalizedPortals.map((p) => (p.title === p.url ? p.url : `${p.title} (${p.url})`)),
-      ...(g.sources ?? []).map((s) => `${s.title}`),
+    // C-09: Legacy notes stay strictly separated from main action steps
+    const legacyNotes: string[] = [
+      ...(Array.isArray(g.legacyNotes) ? g.legacyNotes : []),
+      ...(g.exemptionsLegacyNote ? [g.exemptionsLegacyNote] : []),
     ];
 
+    // C-05: verifiedDocuments MUST contain ONLY real physical/administrative documents, NEVER URLs or source names
+    const verifiedDocuments = Array.isArray(g.documentsRequired)
+      ? g.documentsRequired.map((d) => d.trim()).filter((d) => d.length > 0 && !/^https?:\/\//i.test(d))
+      : [];
+
     const costAndUnit =
-      g.feeNote || g.reportedFeesIqd || 'مطابق تعرفه روز اداره مربوطه (دینار عراق)';
-    const deadline = g.timelineNote || 'پیش از پایان مهلت روادید یا اقامت اقدام شود';
+      g.costAndUnit || g.feeNote || g.reportedFeesIqd || 'مطابق تعرفه روز اداره مربوطه (دینار عراق)';
+    // C-05: Never apply a default visa deadline to banking, driving, or housing guides
+    const deadline = g.deadline ?? g.timelineNote ?? '';
     const nextStep =
       g.warning ||
       g.importantCaveat ||
       g.note ||
-      'پیش از مراجعه حضوری، آخرین دستورالعمل را از درگاه رسمی بررسی کنید.';
+      'پیش از مراجعه حضوری، آخرین دستورالعمل را از اداره مربوطه در شهر خود استعلام بگیرید.';
+
+    const inquiryQuestions =
+      Array.isArray(g.inquiryQuestions) && g.inquiryQuestions.length > 0
+        ? g.inquiryQuestions
+        : [
+            {
+              fa: 'مدارک دقیق مورد نیاز برای اتباع ایرانی مقیم چیست؟',
+              ar: 'ما هي المستمسكات المطلوبة بدقة للمقيمين الإيرانيين؟',
+            },
+            {
+              fa: 'آیا نیاز به تأییدیه مختار محله یا معرفی‌نامه مدرسه/دانشگاه دارد؟',
+              ar: 'هل يتطلب تأييد مختار المنطقة أو كتاب تأييد من المدرسة/الجامعة؟',
+            },
+          ];
 
     for (const itemNumber of itemNumbers) {
       guides.push({
         id: `${g.id}-${itemNumber}`,
         itemNumber,
         title: g.title,
-        arabicServiceName: meta?.ar || g.title,
+        arabicServiceName: g.arabicServiceName || meta?.ar || '',
         city: 'نجف، کربلا و بغداد',
-        scope: 'راهنمای رسمی بازسازی‌شده',
-        audience: 'ایرانیان مقیم عراق، خانواده‌ها و طلاب',
-        authority: meta?.authority || 'مراجع رسمی عراق و ایران',
+        scope: 'راهنمای کاربردی',
+        audience: g.audience || 'ایرانیان مقیم عراق، خانواده‌ها و طلاب',
+        authority: g.authority || meta?.authority || 'مراجع رسمی عراق و ایران',
         verifiedDocuments,
+        officialPortals,
+        sources: g.sources ?? [],
         steps,
         costAndUnit,
         deadline,
+        discrepancyNotice: g.discrepancyNotice,
+        legacyNotes,
+        cityNotes: g.cityNotes,
         primaryLink: primaryPortal?.url || primarySrc?.url || '',
         nextStep,
-        inquiryQuestions: [
-          {
-            fa: 'مدارک دقیق مورد نیاز برای اتباع ایرانی مقیم چیست؟',
-            ar: 'ما هي المستمسكات المطلوبة بدقة للمقيمين الإيرانيين؟',
-          },
-          {
-            fa: 'آیا نیاز به تأییدیه مختار محله یا معرفی‌نامه مدرسه/دانشگاه دارد؟',
-            ar: 'هل يتطلب تأييد مختار المنطقة أو كتاب تأييد من المدرسة/الجامعة؟',
-          },
-        ],
-        ...sourceFields(primarySrc, updatedAt),
-        status: 'verified',
+        inquiryQuestions,
+        ...sourceFields(primarySrc, updatedAt, g.status ?? primarySrc?.status),
       });
     }
   }
 
   return {
-    schemaVersion: 2,
+    schemaVersion: 3,
     updatedAt,
     guides,
   };
@@ -1020,7 +1240,7 @@ export function adaptLinksPacks(
   emergencyRaw: EmergencyContactsFile | null
 ): LinksFile | null {
   if (!officialRaw && !noticesRaw && !seminariesRaw && !emergencyRaw) return null;
-  const updatedAt = officialRaw?.updatedAt || emergencyRaw?.updatedAt || '2026-12-25';
+  const updatedAt = officialRaw?.updatedAt || emergencyRaw?.updatedAt || '';
   const links: LinkRecord[] = [];
 
   // 46: Official Anti-Phishing Links
@@ -1035,9 +1255,8 @@ export function adaptLinksPacks(
         description: l.desc || '',
         city: 'ایران و عراق',
         scope: 'سامانه رسمی',
-        ...sourceFields(l.source, updatedAt),
+        ...sourceFields(l.source, updatedAt, l.source?.status ?? 'verified'),
         sourceUrl: l.url,
-        status: 'verified',
       });
     });
   });
@@ -1055,11 +1274,10 @@ export function adaptLinksPacks(
       scope: 'جامعه ایرانیان',
       ...sourceFields(ch.source, updatedAt),
       sourceUrl: ch.url,
-      status: 'verified',
     });
   });
 
-  // 45: Hawza Links (Maraji Offices + Digital Libraries + Seminaries with URL)
+  // 45: Hawza Links (Maraji Offices + Digital Libraries)
   (seminariesRaw?.marajiOffices ?? []).forEach((m, idx) => {
     if (!m.website) return;
     links.push({
@@ -1073,7 +1291,6 @@ export function adaptLinksPacks(
       scope: 'حوزه نجف',
       ...sourceFields(m.source, updatedAt),
       sourceUrl: m.website,
-      status: 'verified',
     });
   });
 
@@ -1090,7 +1307,6 @@ export function adaptLinksPacks(
       scope: 'پژوهش و کتابخانه',
       ...sourceFields(lib.source, updatedAt),
       sourceUrl: lib.url,
-      status: 'verified',
     });
   });
 
@@ -1103,7 +1319,6 @@ export function adaptLinksPacks(
       city: 'عراق فدرال',
       scope: 'اضطراری',
       ...sourceFields(e.source, updatedAt),
-      status: 'verified' as RecordStatus,
     })),
     ...(emergencyRaw?.kurdistanRegion ?? []).map((e, idx) => ({
       id: `emg-krd-${idx + 1}`,
@@ -1112,12 +1327,11 @@ export function adaptLinksPacks(
       city: 'اقلیم کردستان',
       scope: 'اضطراری اقلیم',
       ...sourceFields(e.source, updatedAt),
-      status: 'verified' as RecordStatus,
     })),
   ];
 
   return {
-    schemaVersion: 2,
+    schemaVersion: 3,
     updatedAt,
     notes: officialRaw?.antiPhishingNote || '',
     links,

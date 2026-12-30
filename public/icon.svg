@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="عراقیار">
+  <rect width="512" height="512" rx="96" fill="#f6dc84"/>
+  <rect x="24" y="24" width="464" height="464" rx="76" fill="none" stroke="#1d1b18" stroke-width="20"/>
+  <g fill="#1d1b18" transform="translate(256 276)">
+    <path d="M58-92c-34 0-62 19-62 46 0 21 15 36 42 42l22 5c-44 10-96 42-96 96 0 52 44 86 112 86 38 0 74-10 100-28l-18-32c-22 14-50 22-80 22-46 0-72-20-72-48 0-34 38-60 98-64h38l8-34h-54c-38 0-58-10-58-24 0-14 14-24 34-24 22 0 40 8 54 20l22-28c-18-16-44-25-90-25z" transform="translate(-38 0)"/>
+  </g>
+</svg>

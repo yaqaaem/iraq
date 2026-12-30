@@ -75,7 +75,7 @@ export const UnitPriceComparePage: React.FC<UnitPriceComparePageProps> = ({
     <div className="space-y-5">
       <PageHeader
         title="مقایسه قیمت واحد خرید روزمره (بازار عراق و ایران)"
-        subtitle="پیدا کردن به‌صرفه‌ترین بسته بر اساس قیمت هر کیلوگرم، لیتر یا عدد با تبدیل هم‌زمان دینار و تومان از rates.json"
+        subtitle="پیدا کردن به‌صرفه‌ترین بسته بر اساس قیمت هر کیلوگرم، لیتر یا عدد با تبدیل هم‌زمان دینار و تومان بر مبنای نرخ روز"
         isBookmarked={isBookmarked}
         onToggleBookmark={onToggleBookmark}
         onBack={onBack}

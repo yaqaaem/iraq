@@ -2,6 +2,14 @@
   "tomanPerDinar": 186.3,
   "tomanPerDollar": 289710,
   "tomanPerEuro": 311220,
+  "tehranGold18kToman": 24931400,
+  "tehranGoldMesghalToman": 107963000,
+  "tehranEmamiCoinToman": 251620000,
+  "globalGoldOunceUsd": 3638.64,
+  "iraqGold21kGramEstimatedIqd": 159250,
+  "iraqGold21kMithqalEstimatedIqd": 796000,
   "updatedAt": "1405-10-04",
+  "updatedAtTime": "21:35",
+  "goldSource": "TGJU",
   "note": "نرخ تقریبی بازار آزاد"
 }

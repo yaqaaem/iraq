@@ -45,6 +45,17 @@ let cachedIndex: DossierIndexFile | null = null;
 let cachedSources: Wave1SourcesFile | null = null;
 const markdownCache = new Map<string, string>();
 
+export function cleanDossierSummary(raw: string): string {
+  if (!raw) return '';
+  return raw
+    .replace(/برچسب اعتماد پرونده\s*:\s*[a-z0-9_+-]+/gi, '')
+    .replace(/\b(?:official_plus_cross_checked|official_source_anchored|high_official_anchored|medium_requires_field_check|mixed_requires_field_check|secondary_cross_checked)\b/gi, '')
+    .replace(/^\s*[-–·()،:.\s]+/, '')
+    .replace(/\s*\(\s*\)\s*/g, ' ')
+    .replace(/\s{2,}/g, ' ')
+    .trim();
+}
+
 export async function loadDossiersIndex(bustCache = false): Promise<DossierIndexFile | null> {
   if (!bustCache && cachedIndex) return cachedIndex;
   try {
@@ -53,8 +64,14 @@ export async function loadDossiersIndex(bustCache = false): Promise<DossierIndex
     if (!res.ok) return cachedIndex;
     const json = (await res.json()) as DossierIndexFile;
     if (json && Array.isArray(json.units)) {
-      cachedIndex = json;
-      return json;
+      cachedIndex = {
+        ...json,
+        units: json.units.map((u) => ({
+          ...u,
+          summary: cleanDossierSummary(u.summary || ''),
+        })),
+      };
+      return cachedIndex;
     }
     return cachedIndex;
   } catch {

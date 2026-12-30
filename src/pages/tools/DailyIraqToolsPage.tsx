@@ -18,7 +18,13 @@ import {
 } from 'lucide-react';
 import { PageHeader } from '../../components/PageHeader';
 import { useToast } from '../../components/Toast';
-import { formatFaNumber, isSafeHttpUrl, normalizeSearchText, toLatinDigits } from '../../lib/text';
+import {
+  formatFaNumber,
+  isDialableUssdCode,
+  isSafeHttpUrl,
+  normalizeSearchText,
+  toLatinDigits,
+} from '../../lib/text';
 import type { LoadedDataset, ManualRates, TelecomOperatorPack } from '../../types/data';
 
 interface DailyIraqToolsPageProps {
@@ -122,8 +128,9 @@ const DEFAULT_TAXI_CARDS: SavedAddressCard[] = [
 ];
 
 function extractDialableUssd(rawCode: string): string {
-  const m = rawCode.match(/[*#0-9+]+/);
-  return m ? m[0] : '';
+  const trimmed = rawCode.trim();
+  if (isDialableUssdCode(trimmed)) return trimmed;
+  return '';
 }
 
 function extractPlaceholders(body: string): string[] {
@@ -337,7 +344,7 @@ export const DailyIraqToolsPage: React.FC<DailyIraqToolsPageProps> = ({
 
   const pageSubtitle =
     toolId === 49
-      ? 'کدهای رسمی زین، آسیاسل و کورک، تعرفه بسته‌های اینترنت با معادل تومانی روز از rates.json و شماره‌های اضطراری عراق فدرال و اقلیم.'
+      ? 'کدهای زین، آسیاسل و کورک، نمونه بسته‌های اینترنت با معادل تومانی روز و شماره‌های اضطراری عراق فدرال و اقلیم.'
       : toolId === 52
       ? 'اصطلاحات پرکاربرد اداری و ملکی عراق (کارت سکن، مختار، طابو، مشتمل)، جملات کاربردی با نمایش تمام‌صفحه برای راننده و ذخیره نشانی شخصی.'
       : 'قالب‌های آماده تأییدیه سکونت از مختار محله، اطلاعیه تلگرامی درس و درخواست اداری اقامت/مدرسه با تکمیل خودکار فیلدها.';
@@ -377,7 +384,7 @@ export const DailyIraqToolsPage: React.FC<DailyIraqToolsPageProps> = ({
                   <span>انتخاب اپراتور سیم‌کارت عراقی</span>
                 </h2>
                 <p className="text-xs text-[var(--ink-3)] mt-0.5">
-                  با لمس هر کد روی گوشی مستقیماً در شماره‌گیر باز می‌شود؛ تعرفه‌ها از بسته داده عراقیار خوانده می‌شوند.
+                  کدهای تأییدشده با لمس در شماره‌گیر باز می‌شوند؛ پیش از شماره‌گیری کدهای نیازمند بررسی، توضیح زیر هر کد را بخوانید.
                 </p>
               </div>
               <div className="flex flex-wrap gap-2">
@@ -435,38 +442,60 @@ export const DailyIraqToolsPage: React.FC<DailyIraqToolsPageProps> = ({
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               {activeOp.ussdCodes.map((item, idx) => {
                 const dialCode = extractDialableUssd(item.code);
+                const isUnverified =
+                  item.status === 'needs_field_check' || item.status === 'unverified';
+                const canOneTapDial = Boolean(dialCode) && !isUnverified;
                 return (
                   <div
                     key={`${activeOp.id}-${idx}`}
-                    className="jk-card-pearl p-3.5 flex items-center justify-between gap-3"
+                    className="jk-card-pearl p-3.5 flex flex-col justify-between gap-2.5"
                   >
-                    <div className="min-w-0">
-                      <div className="text-sm font-black text-[var(--ink)]">{item.action}</div>
-                      {item.source?.title && (
-                        <div className="text-[11px] text-[var(--ink-3)] mt-0.5">
-                          مرجع: {item.source.title}
-                        </div>
-                      )}
-                    </div>
-                    <div className="flex items-center gap-1.5 shrink-0">
-                      {dialCode ? (
-                        <a
-                          href={`tel:${encodeURIComponent(dialCode)}`}
-                          className="jk-btn jk-btn-primary !min-h-[36px] !px-3 ltr-inline font-mono text-xs"
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0 space-y-1">
+                        <div className="text-sm font-black text-[var(--ink)]">{item.action}</div>
+                        {isUnverified && (
+                          <span className="inline-block text-[10.5px] font-bold px-2 py-0.5 rounded bg-amber-500/15 text-amber-900 dark:text-amber-200 border border-amber-500/30">
+                            نیازمند بررسی میدانی
+                          </span>
+                        )}
+                        {item.notes && (
+                          <p className="text-[11.5px] text-[var(--ink-2)] leading-relaxed">
+                            {item.notes}
+                          </p>
+                        )}
+                        {item.warning && (
+                          <p className="text-[11px] font-bold text-amber-800 dark:text-amber-300 leading-relaxed">
+                            توجه: {item.warning}
+                          </p>
+                        )}
+                        {item.source?.title && (
+                          <div className="text-[11px] text-[var(--ink-3)]">
+                            مرجع: {item.source.title}
+                          </div>
+                        )}
+                      </div>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        {canOneTapDial ? (
+                          <a
+                            href={`tel:${encodeURIComponent(dialCode)}`}
+                            className="jk-btn jk-btn-primary !min-h-[36px] !px-3 ltr-inline font-mono text-xs"
+                          >
+                            {dialCode}
+                          </a>
+                        ) : (
+                          <span className="text-xs font-mono font-bold px-2.5 py-1.5 rounded-lg bg-[var(--paper-2)] border border-[var(--edge)] ltr-inline">
+                            {item.code}
+                          </span>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => handleCopy(dialCode || item.code, item.action)}
+                          aria-label={`کپی ${item.code}`}
+                          className="jk-btn !min-h-[36px] !px-2.5"
                         >
-                          {dialCode}
-                        </a>
-                      ) : (
-                        <span className="text-xs font-mono font-bold px-2">{item.code}</span>
-                      )}
-                      <button
-                        type="button"
-                        onClick={() => handleCopy(dialCode || item.code, item.action)}
-                        aria-label={`کپی ${item.code}`}
-                        className="jk-btn !min-h-[36px] !px-2.5"
-                      >
-                        <Copy className="size-3.5" />
-                      </button>
+                          <Copy className="size-3.5" />
+                        </button>
+                      </div>
                     </div>
                   </div>
                 );
@@ -882,7 +911,7 @@ export const DailyIraqToolsPage: React.FC<DailyIraqToolsPageProps> = ({
         <div className="space-y-5">
           {templates.length === 0 ? (
             <div className="jk-card p-6 text-sm text-[var(--ink-2)]">
-              در حال بارگذاری الگوهای آماده از فایل data/templates.json...
+              در حال بارگذاری الگوهای آماده...
             </div>
           ) : (
             <>

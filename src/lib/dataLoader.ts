@@ -194,9 +194,39 @@ export async function loadAllData(
     emergencyContactsR.data
   );
 
-  // Normalize local ./data/rates.json (emam.my daily Cron JSON: tomanPerDinar, tomanPerDollar, tomanPerEuro, updatedAt, note)
+  // Normalize local ./data/rates.json (emam.my Cron JSON: IQD/USD/EUR + optional TGJU gold/coin/ounce fields)
   if (!useFixtures && rates) {
-    const rawRates = rates as RatesFile & { note?: string };
+    const rawRates = rates as RatesFile & {
+      note?: string;
+      updatedAtTime?: string;
+      goldSource?: string;
+      tehranGold18kToman?: number;
+      tehranGoldMesghalToman?: number;
+      tehranEmamiCoinToman?: number;
+      globalGoldOunceUsd?: number;
+      iraqGold21kGramEstimatedIqd?: number;
+      iraqGold21kMithqalEstimatedIqd?: number;
+    };
+    const posNum = (v: unknown): number | undefined =>
+      typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : undefined;
+    const goldSnap = {
+      tehran18kGramToman: posNum(rawRates.tehranGold18kToman),
+      tehranMesghalToman: posNum(rawRates.tehranGoldMesghalToman),
+      tehranEmamiCoinToman: posNum(rawRates.tehranEmamiCoinToman),
+      globalOunceUsd: posNum(rawRates.globalGoldOunceUsd),
+      iraq21kGramEstimatedIqd: posNum(rawRates.iraqGold21kGramEstimatedIqd),
+      iraq21kMithqalEstimatedIqd: posNum(rawRates.iraqGold21kMithqalEstimatedIqd),
+      updatedAt: rawRates.updatedAt,
+      updatedAtTime: typeof rawRates.updatedAtTime === 'string' ? rawRates.updatedAtTime : undefined,
+      source: typeof rawRates.goldSource === 'string' ? rawRates.goldSource : 'TGJU',
+    };
+    const hasGold = Boolean(
+      goldSnap.tehran18kGramToman ||
+        goldSnap.tehranMesghalToman ||
+        goldSnap.tehranEmamiCoinToman ||
+        goldSnap.globalOunceUsd
+    );
+
     const localParsed = parseExternalRatesFeed(rawRates, './data/rates.json');
     if (localParsed.ok && localParsed.records.length > 0) {
       const existing = Array.isArray(rawRates.records) ? rawRates.records : [];
@@ -204,12 +234,14 @@ export async function loadAllData(
       rates = {
         schemaVersion: rawRates.schemaVersion ?? 1,
         updatedAt: rawRates.updatedAt ?? localParsed.records[0].checkedAt,
+        updatedAtTime: typeof rawRates.updatedAtTime === 'string' ? rawRates.updatedAtTime : undefined,
         externalFeedUrl: rawRates.externalFeedUrl ?? '',
         notes: rawRates.notes || rawRates.note || '',
         records: [
           ...localParsed.records,
           ...existing.filter((r) => !parsedCurrencies.has(r.currency)),
         ],
+        gold: hasGold ? goldSnap : undefined,
       };
     }
   }

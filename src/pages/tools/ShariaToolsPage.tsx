@@ -13,8 +13,8 @@ interface ShariaToolsPageProps {
 }
 
 const WEIGHT_UNITS: { id: FiqhWeightUnit; label: string; note: string }[] = [
-  { id: 'sharia_mithqal', label: 'مثقال شرعی (۱۸ نخود)', note: '≈ ۳٫۴۵۶ تا ۳٫۵۰ گرم · مبنای مهر، نصاب زکات و دیه' },
-  { id: 'sayrafi_mithqal', label: 'مثقال صیرفی (۲۴ نخود)', note: '≈ ۴٫۶۰۸ گرم · مثقال متعارف بازار طلا' },
+  { id: 'sharia_mithqal', label: 'مثقال شرعی (۱۸ نخود)', note: '۳٫۴۵۶ گرم (مطابق توضیح‌المسائل فارسی آیت‌الله سیستانی · مبنای نصاب زکات)' },
+  { id: 'sayrafi_mithqal', label: 'مثقال صیرفی (۲۴ نخود)', note: '۴٫۶۰۸ گرم · مثقال متعارف طلافروشان ایران (متفاوت با مثقال ۵ گرمی عراق)' },
   { id: 'gram', label: 'گرم (g)', note: 'واحد وزنی استاندارد' },
   { id: 'mudd', label: 'مُدّ شرعی', note: '≈ ۷۵۰ گرم (کفاره روزه)' },
   { id: 'saa', label: 'صاع شرعی (۴ مُدّ)', note: '≈ ۳ کیلوگرم (زکات فطره)' },
@@ -57,7 +57,9 @@ export const ShariaToolsPage: React.FC<ShariaToolsPageProps> = ({
   const parsedFarsakh = parseLocalizedNumber(farsakhInput);
   const kmFromFarsakh = parsedFarsakh !== null && parsedFarsakh >= 0 ? parsedFarsakh * 5.5 : null;
 
-  const fiqhUnits = dataset.fiqhUnits?.units ?? [];
+  const allFiqhEntries = dataset.fiqhUnits?.units ?? [];
+  const fiqhUnits = allFiqhEntries.filter((u) => u.category !== 'market');
+  const marketUnits = allFiqhEntries.filter((u) => u.category === 'market');
   const borders = dataset.bordersRoutes?.borders ?? [];
   const internalRoutes = useMemo(() => {
     const fromPack = (dataset.bordersRoutes?.internalRoutes ?? []).map((r) => ({
@@ -81,7 +83,7 @@ export const ShariaToolsPage: React.FC<ShariaToolsPageProps> = ({
     <div className="space-y-6">
       <PageHeader
         title="مبدل مقادیر و اوزان فقهی + مرزها و مسافت شرعی عراق"
-        subtitle="محاسبه اوزان فقهی با جدول مستند مراجع (data/fiqh-units.json) و فواصل مرزهای مهران، شلمچه، چذابه، خسروی و مسیرهای زیارتی عراق (data/borders-routes.json)."
+        subtitle="محاسبه اوزان فقهی بر اساس توضیح‌المسائل مراجع، تفکیک مثقال بازاری عراق و فواصل مرزهای مهران، شلمچه، چذابه، خسروی و مسیرهای زیارتی عراق."
         isBookmarked={isBookmarked}
         onToggleBookmark={onToggleBookmark}
         onBack={onBack}
@@ -228,6 +230,19 @@ export const ShariaToolsPage: React.FC<ShariaToolsPageProps> = ({
               </tbody>
             </table>
           </div>
+
+          {marketUnits.length > 0 && (
+            <div className="rounded-xl border border-amber-500/35 bg-amber-500/8 p-3.5 space-y-2">
+              <div className="text-xs font-black text-amber-900 dark:text-amber-200">
+                تفاوت مهم بازار طلای عراق (واحد عرفی غیرفقهی)
+              </div>
+              {marketUnits.map((m, idx) => (
+                <div key={idx} className="text-xs text-[var(--ink-2)] leading-relaxed">
+                  <strong className="text-[var(--ink)]">{m.unit}:</strong> {m.metric} — {m.basis}
+                </div>
+              ))}
+            </div>
+          )}
 
           {dataset.fiqhUnits?.disclaimer && (
             <p className="text-[11.5px] text-[var(--ink-3)] leading-relaxed">

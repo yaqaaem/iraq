@@ -48,9 +48,9 @@ export const HawzaNoticesPage: React.FC<HawzaNoticesPageProps> = ({
         'نمایش شروع، پایان و بازه اعلامی هر دفتر به همراه پیوند منبع و تاریخ بررسی.',
     },
     19: {
-      title: 'خبرخوان فشرده اطلاعیه‌های طلاب',
+      title: 'خبرخوان فشرده اطلاعیه‌های طلاب و سفر',
       subtitle:
-        'فقط خبرهای شهریه، تعطیلی دروس، امتحانات و ثبت‌نام. داده‌ها از فایل محلی public/data/notices.json خوانده می‌شوند (پایش لحظه‌ای خودکار نیست).',
+        'فقط اطلاعیه‌های مهم شهریه، تعطیلی دروس، امتحانات، ثبت‌نام و وضعیت مرزها با منبع و تاریخ بررسی. برای اطمینان از وضعیت لحظه‌ای، کانال رسمی دفتر یا مدرسه را نیز چک کنید.',
     },
   };
 
@@ -86,11 +86,12 @@ export const HawzaNoticesPage: React.FC<HawzaNoticesPageProps> = ({
     office: 'دفتر',
   };
 
-  const noticeCatFa = {
+  const noticeCatFa: Record<'shahriyeh' | 'holiday' | 'exams' | 'registration' | 'travel', string> = {
     shahriyeh: 'شهریه',
     holiday: 'تعطیلی',
     exams: 'امتحانات',
     registration: 'ثبت‌نام',
+    travel: 'مرز و سفر',
   };
 
   return (

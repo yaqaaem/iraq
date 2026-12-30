@@ -91,29 +91,31 @@ export const CurrencyToolsPage: React.FC<CurrencyToolsPageProps> = ({
   const [amountInput, setAmountInput] = useState<string>('1000');
   const [fromCurrency, setFromCurrency] = useState<'IQD' | 'TOMAN' | 'USD' | 'EUR'>('IQD');
 
-  // Tool 2 state (Mobile Registry anchored to rates.json)
+  // Tool 2 state (Mobile Registry with 5-tier 1405 brackets)
   const verifiedRule = dataset.customs?.rules.find(
-    (r) => getEffectiveStatus(r.status, r.validUntil) === 'verified' && r.brackets.length > 0
+    (r) => r.brackets.length > 0 && getEffectiveStatus(r.status, r.validUntil) !== 'expired'
   );
   const [registryMode, setRegistryMode] = useState<'rule' | 'manual_total' | 'manual_parts'>('rule');
+  const [deviceType, setDeviceType] = useState<'smartphone' | 'feature_phone'>('smartphone');
   const [phonePriceInput, setPhonePriceInput] = useState<string>('200000');
   const [phonePriceCurrency, setPhonePriceCurrency] = useState<'IQD' | 'USD' | 'EUR'>('IQD');
-  // Empty means: automatically use live rates.json! User can override if desired.
+  // Empty means: uses live market EUR as conditional estimate unless user enters SANA customs EUR rate
   const [customCustomsEurRateInput, setCustomCustomsEurRateInput] = useState<string>('');
   const [customIqdPerEurInput, setCustomIqdPerEurInput] = useState<string>('');
   const [customUsdPerEurInput, setCustomUsdPerEurInput] = useState<string>('');
   const [fixedFeeInput, setFixedFeeInput] = useState<string>('0');
+  const [includeWasteTax, setIncludeWasteTax] = useState<boolean>(true);
   const [includeArticle28, setIncludeArticle28] = useState<boolean>(false);
   const [manualDutyInput, setManualDutyInput] = useState<string>('');
   const [manualVatInput, setManualVatInput] = useState<string>('');
   const [manualLeviesInput, setManualLeviesInput] = useState<string>('');
   const [manualTotalRegInput, setManualTotalRegInput] = useState<string>('5000000');
 
-  // Reset custom overrides if user clicks sync with rates.json
+  const isUsingCustomCustomsEur = parsePositiveRate(customCustomsEurRateInput) !== null;
   const activeCustomsEurRate =
     parsePositiveRate(customCustomsEurRateInput) ??
-    effectiveEurToman ??
     verifiedRule?.defaultCustomsBaseRateTomanPerEur ??
+    effectiveEurToman ??
     null;
 
   const activeIqdPerEur =
@@ -220,7 +222,7 @@ export const CurrencyToolsPage: React.FC<CurrencyToolsPageProps> = ({
     return effectiveEurToman ? rawPrice * effectiveEurToman : null;
   }, [phonePriceInput, phonePriceCurrency, effectiveIqdToman, effectiveUsdToman, effectiveEurToman]);
 
-  // Tool 2: Live customs calculation anchored to rates.json
+  // Tool 2: Live customs calculation with 5-tier 1405 brackets
   const ruleBreakdown = useMemo(() => {
     if (!verifiedRule) return null;
     const rawPrice = parsePositiveRate(phonePriceInput);
@@ -235,10 +237,25 @@ export const CurrencyToolsPage: React.FC<CurrencyToolsPageProps> = ({
     );
     if (!eurVal) return null;
 
-    return calculateCustomsFromRule(eurVal, activeCustomsEurRate, {
-      ...verifiedRule,
-      fixedFeeToman: fixedFee,
-    });
+    const art28Pct =
+      dataset.registryRules?.additionalLevies?.article28SpecialLevyPct ??
+      verifiedRule.article28Percent ??
+      1.2;
+
+    return calculateCustomsFromRule(
+      eurVal,
+      activeCustomsEurRate,
+      {
+        ...verifiedRule,
+        fixedFeeToman: fixedFee,
+      },
+      {
+        deviceType,
+        includeWasteTax,
+        includeArticle28,
+        article28Percent: art28Pct,
+      }
+    );
   }, [
     verifiedRule,
     phonePriceInput,
@@ -247,6 +264,10 @@ export const CurrencyToolsPage: React.FC<CurrencyToolsPageProps> = ({
     activeIqdPerEur,
     activeUsdPerEur,
     fixedFeeInput,
+    deviceType,
+    includeWasteTax,
+    includeArticle28,
+    dataset.registryRules,
   ]);
 
   const manualPartsTotal = useMemo(() => {
@@ -317,22 +338,22 @@ export const CurrencyToolsPage: React.FC<CurrencyToolsPageProps> = ({
     1: {
       title: 'مبدل هم‌زمان چهارارزی (دینار ↔ تومان ↔ دلار ↔ یورو)',
       subtitle:
-        'نرخ‌های روزانه مستقیماً از فایل data/rates.json روی دامنه emam.my خوانده می‌شوند. در صورت نیاز می‌توانید نرخ صرافی محله را دستی جایگزین کنید.',
+        'تبدیل سریع دینار، تومان، دلار و یورو با نرخ روز بازار؛ در صورت نیاز می‌توانید نرخ صرافی محله را دستی وارد کنید.',
     },
     2: {
-      title: 'محاسبه‌گر دقیق هزینه رجیستری گوشی مسافری در ایران',
+      title: 'محاسبه‌گر هزینه رجیستری گوشی مسافری در ایران',
       subtitle:
-        'قیمت ریالی/تومانی گوشی و برابری دینار، دلار و یورو مستقیماً از فایل rates.json محاسبه و فرمول پله‌ای گمرک مسافری اعمال می‌شود.',
+        'برآورد پله‌ای حقوق ورودی (۵ پله ۱۴۰۵)، مالیات ارزش افزوده و عوارض مسافری با تفکیک گوشی هوشمند و ساده و نرخ مبنای یوروی گمرک.',
     },
     3: {
       title: 'مقایسه‌گر خرید گوشی و کالا (ایران ↔ عراق)',
       subtitle:
-        'محاسبه معادل تومانی قیمت خرید از عراق بر اساس rates.json به‌علاوه هزینه رجیستری و مقایسه با قیمت ایران.',
+        'محاسبه معادل تومانی خرید از عراق به‌علاوه هزینه رجیستری و مقایسه شفاف با قیمت بازار ایران.',
     },
     6: {
       title: 'محاسبه‌گر قبض مولّده (آمپری)',
       subtitle:
-        'محاسبه هزینه ماهانه برق مولّده بر اساس آمپر، معادل تومانی و دلاری از rates.json و سهم هر هم‌خانه.',
+        'محاسبه هزینه ماهانه برق مولّده بر اساس آمپر، معادل تومانی و دلاری روز و سهم هر هم‌خانه.',
     },
   };
 
@@ -346,12 +367,12 @@ export const CurrencyToolsPage: React.FC<CurrencyToolsPageProps> = ({
         onBack={onBack}
       />
 
-      {/* Live rates.json Reference Strip (Single Source of Truth across all 4 tools) */}
+      {/* Live Currency Reference Strip */}
       {(effectiveIqdToman || effectiveUsdToman || effectiveEurToman) && (
         <div className="jk-card-flat bg-[var(--paper-2)] px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs tabular-nums">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 font-bold text-[var(--ink)]">
             <span className="jk-label">
-              {hasManualOverride ? 'نرخ دستی فعال:' : 'معیار فعال (rates.json):'}
+              {hasManualOverride ? 'نرخ دستی فعال:' : 'نرخ روز مرجع:'}
             </span>
             {effectiveIqdToman && (
               <span>۱ دینار = {formatFaNumber(effectiveIqdToman, 2)} تومان</span>
@@ -374,7 +395,7 @@ export const CurrencyToolsPage: React.FC<CurrencyToolsPageProps> = ({
             {ratesUpdatedLabel && (
               <>
                 <span aria-hidden="true">·</span>
-                <span>تاریخ: {ratesUpdatedLabel}</span>
+                <span>به‌روزرسانی: {ratesUpdatedLabel}</span>
               </>
             )}
           </div>
@@ -484,7 +505,7 @@ export const CurrencyToolsPage: React.FC<CurrencyToolsPageProps> = ({
 
             {!effectiveIqdToman || !effectiveUsdToman ? (
               <div className="p-4 rounded-[var(--r)] bg-[var(--paper-2)] border border-[var(--edge)] text-sm text-[var(--ink-2)]">
-                نرخی در <span className="ltr-inline">data/rates.json</span> یافت نشد. می‌توانید نرخ صرافی محله را در ستون کناری دستی وارد کنید.
+                نرخ مرجع امروز هنوز در دسترس نیست. می‌توانید نرخ صرافی محله را در ستون کناری دستی وارد کنید.
               </div>
             ) : triResult ? (
               <div className="space-y-3">
@@ -600,7 +621,7 @@ export const CurrencyToolsPage: React.FC<CurrencyToolsPageProps> = ({
                   className="jk-btn !min-h-[34px] !px-2.5 !text-xs !border-[var(--danger)] !text-[var(--danger)]"
                 >
                   <RotateCcw className="size-3.5" />
-                  <span>بازگشت به rates.json</span>
+                  <span>بازگشت به نرخ روز</span>
                 </button>
               )}
             </div>
@@ -646,7 +667,7 @@ export const CurrencyToolsPage: React.FC<CurrencyToolsPageProps> = ({
                   onChange={(e) => setIqdRateInput(e.target.value)}
                   placeholder={
                     effectiveIqdToman
-                      ? `پیش‌فرض rates.json: ${Math.round(effectiveIqdToman * iqdUnitScale * 100) / 100}`
+                      ? `نرخ روز: ${Math.round(effectiveIqdToman * iqdUnitScale * 100) / 100}`
                       : `مثلاً ${iqdUnitScale * 186}`
                   }
                   className="w-full min-h-[42px] px-3 rounded-xl jk-field text-sm tabular-nums"
@@ -697,35 +718,35 @@ export const CurrencyToolsPage: React.FC<CurrencyToolsPageProps> = ({
               </button>
             </form>
 
-            {/* Self-hosted data/rates.json path */}
-            <div className="pt-3 border-t border-[var(--line-soft)] space-y-2">
-              <label htmlFor="rates-feed-url" className="block text-[11.5px] font-bold text-[var(--ink-2)]">
-                مسیر فایل نرخ (پیش‌فرض خودکار: <span className="ltr-inline">./data/rates.json</span>)
-              </label>
-              <div className="flex gap-2">
+            {/* Optional custom rates feed (kept collapsible for advanced users) */}
+            {dataset.errors.ratesFeed && (
+              <p role="alert" className="text-xs text-[var(--danger)] font-bold">
+                {dataset.errors.ratesFeed}
+              </p>
+            )}
+            <details className="pt-2 border-t border-[var(--line-soft)] text-xs text-[var(--ink-2)]">
+              <summary className="cursor-pointer font-bold text-[var(--ink-3)] hover:text-[var(--ink)]">
+                منبع جایگزین نرخ ارز (پیشرفته)
+              </summary>
+              <div className="mt-2 flex gap-2">
                 <input
                   id="rates-feed-url"
                   type="text"
                   dir="ltr"
                   value={feedUrlInput}
                   onChange={(e) => setFeedUrlInput(e.target.value)}
-                  placeholder="./data/rates.json"
-                  className="flex-1 min-h-[40px] px-3 rounded-xl jk-field text-xs"
+                  placeholder="آدرس منبع نرخ (خالی = پیش‌فرض سایت)"
+                  className="flex-1 min-h-[38px] px-3 rounded-xl jk-field text-xs"
                 />
                 <button
                   type="button"
                   onClick={() => onUpdateRatesFeedUrl(feedUrlInput.trim())}
-                  className="jk-btn !min-h-[40px] !px-3 !text-xs"
+                  className="jk-btn !min-h-[38px] !px-3 !text-xs"
                 >
                   اعمال
                 </button>
               </div>
-              {dataset.errors.ratesFeed && (
-                <p role="alert" className="text-xs text-[var(--danger)] font-bold">
-                  {dataset.errors.ratesFeed}
-                </p>
-              )}
-            </div>
+            </details>
           </div>
         </div>
       )}
@@ -766,6 +787,31 @@ export const CurrencyToolsPage: React.FC<CurrencyToolsPageProps> = ({
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
                 {/* Inputs */}
                 <div className="lg:col-span-6 space-y-4">
+                  {/* Device Type Selector (critical for <150 EUR tier: 16% feature phone vs 6% smartphone) */}
+                  <div>
+                    <span className="block text-xs font-bold mb-1.5">نوع گوشی</span>
+                    <div className="grid grid-cols-2 gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setDeviceType('smartphone')}
+                        className={`jk-chip !min-h-[40px] justify-center ${
+                          deviceType === 'smartphone' ? 'jk-chip-on' : ''
+                        }`}
+                      >
+                        گوشی هوشمند (اسمارت‌فون)
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setDeviceType('feature_phone')}
+                        className={`jk-chip !min-h-[40px] justify-center ${
+                          deviceType === 'feature_phone' ? 'jk-chip-on' : ''
+                        }`}
+                      >
+                        گوشی ساده / دکمه‌ای (زیر ۱۵۰ یورو)
+                      </button>
+                    </div>
+                  </div>
+
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div className="sm:col-span-2">
                       <label htmlFor="phone-price" className="block text-xs font-bold mb-1.5">
@@ -805,10 +851,11 @@ export const CurrencyToolsPage: React.FC<CurrencyToolsPageProps> = ({
                   <div className="flex flex-wrap items-center gap-1.5 text-xs">
                     <span className="jk-label">نمونه سریع:</span>
                     {[
+                      { label: '۱۰۰ یورو', v: '100', c: 'EUR' as const },
                       { label: '۲۰۰ هزار دینار', v: '200000', c: 'IQD' as const },
-                      { label: '۵۰۰ هزار دینار', v: '500000', c: 'IQD' as const },
-                      { label: '۳۰۰ دلار', v: '300', c: 'USD' as const },
+                      { label: '۶۰۰ یورو (مرز پله)', v: '600', c: 'EUR' as const },
                       { label: '۷۰۰ یورو', v: '700', c: 'EUR' as const },
+                      { label: '۱٬۰۰۰ یورو', v: '1000', c: 'EUR' as const },
                     ].map((preset) => (
                       <button
                         key={preset.label}
@@ -824,10 +871,10 @@ export const CurrencyToolsPage: React.FC<CurrencyToolsPageProps> = ({
                     ))}
                   </div>
 
-                  {/* Customs base EUR rate + cross rates synced from rates.json */}
+                  {/* Customs EUR Rate (SANA vs Market) */}
                   <div className="pt-3 border-t border-[var(--line-soft)] space-y-3">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="jk-label">نرخ ارز مبنای محاسبه گمرک</span>
+                      <span className="jk-label">نرخ یوروی مبنای گمرک (سنا / مرکز مبادله)</span>
                       <div className="flex flex-wrap items-center gap-1.5">
                         <button
                           type="button"
@@ -840,33 +887,31 @@ export const CurrencyToolsPage: React.FC<CurrencyToolsPageProps> = ({
                             !customCustomsEurRateInput ? 'jk-chip-on' : ''
                           }`}
                         >
-                          نرخ روز rates.json ({effectiveEurToman ? formatFaNumber(effectiveEurToman) : '—'})
+                          برآورد با یوروی بازار ({effectiveEurToman ? formatFaNumber(effectiveEurToman) : '—'})
                         </button>
-                        {verifiedRule.defaultCustomsBaseRateTomanPerEur && (
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setCustomCustomsEurRateInput(
-                                String(verifiedRule.defaultCustomsBaseRateTomanPerEur)
-                              )
-                            }
-                            className={`jk-chip !min-h-[30px] !px-2.5 !text-[11px] ${
-                              customCustomsEurRateInput ===
-                              String(verifiedRule.defaultCustomsBaseRateTomanPerEur)
-                                ? 'jk-chip-on'
-                                : ''
-                            }`}
-                          >
-                            نرخ مبادله‌ای ({formatFaNumber(verifiedRule.defaultCustomsBaseRateTomanPerEur)})
-                          </button>
-                        )}
+                        <a
+                          href="https://www.sanarate.ir"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 text-[11px] font-bold text-[var(--accent)] hover:underline px-1.5"
+                        >
+                          <span>مشاهده نرخ یوروی سنا</span>
+                          <ExternalLink className="size-3" aria-hidden="true" />
+                        </a>
                       </div>
                     </div>
+
+                    {!isUsingCustomCustomsEur && (
+                      <div className="rounded-xl border border-amber-500/35 bg-amber-500/8 px-3 py-2 text-[11.5px] leading-relaxed text-[var(--ink-2)]">
+                        <strong className="text-amber-900 dark:text-amber-200">برآورد مشروط: </strong>
+                        گمرک برای گوشی مسافری از <strong>نرخ یوروی سنا / مرکز مبادله</strong> استفاده می‌کند که معمولاً از یوروی بازار آزاد متفاوت است. برای عدد دقیق‌تر، نرخ امروز یوروی سنا را در کادر زیر وارد کنید.
+                      </div>
+                    )}
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <div>
                         <label htmlFor="customs-rate" className="block text-xs font-bold mb-1.5">
-                          نرخ مبنای هر ۱ یورو (تومان)
+                          نرخ یوروی گمرک (تومان — سنا)
                         </label>
                         <input
                           id="customs-rate"
@@ -877,8 +922,8 @@ export const CurrencyToolsPage: React.FC<CurrencyToolsPageProps> = ({
                           onChange={(e) => setCustomCustomsEurRateInput(e.target.value)}
                           placeholder={
                             effectiveEurToman
-                              ? `خودکار از rates.json: ${effectiveEurToman}`
-                              : '311220'
+                              ? `پیش‌فرض برآوردی (بازار): ${effectiveEurToman}`
+                              : 'مثلاً نرخ روز یوروی سنا'
                           }
                           className="w-full min-h-[42px] px-3 rounded-xl jk-field text-sm tabular-nums"
                         />
@@ -898,8 +943,8 @@ export const CurrencyToolsPage: React.FC<CurrencyToolsPageProps> = ({
                             onChange={(e) => setCustomIqdPerEurInput(e.target.value)}
                             placeholder={
                               derivedIqdPerEur
-                                ? `خودکار از rates.json: ${derivedIqdPerEur.toFixed(2)}`
-                                : '1670.53'
+                                ? `خودکار: ${derivedIqdPerEur.toFixed(2)}`
+                                : '1670'
                             }
                             className="w-full min-h-[42px] px-3 rounded-xl jk-field text-sm tabular-nums"
                           />
@@ -920,8 +965,8 @@ export const CurrencyToolsPage: React.FC<CurrencyToolsPageProps> = ({
                             onChange={(e) => setCustomUsdPerEurInput(e.target.value)}
                             placeholder={
                               derivedUsdPerEur
-                                ? `خودکار از rates.json: ${derivedUsdPerEur.toFixed(4)}`
-                                : '1.0742'
+                                ? `خودکار: ${derivedUsdPerEur.toFixed(4)}`
+                                : '1.08'
                             }
                             className="w-full min-h-[42px] px-3 rounded-xl jk-field text-sm tabular-nums"
                           />
@@ -944,22 +989,33 @@ export const CurrencyToolsPage: React.FC<CurrencyToolsPageProps> = ({
                       </div>
                     </div>
 
-                    <label className="flex items-start gap-2 pt-1 text-xs font-bold text-[var(--ink)] cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={includeArticle28}
-                        onChange={(e) => setIncludeArticle28(e.target.checked)}
-                        className="mt-0.5 w-4 h-4 accent-[var(--ink)]"
-                      />
-                      <span>
-                        لحاظ کردن عوارض ویژه ماده ۲۸ (
-                        {formatFaNumber(
-                          dataset.registryRules?.additionalLevies?.article28SpecialLevyPct ?? 1.2,
-                          1
-                        )}
-                        ٪ — در صورت اعمال در پرونده)
-                      </span>
-                    </label>
+                    <div className="space-y-2 pt-1">
+                      <label className="flex items-start gap-2 text-xs font-bold text-[var(--ink)] cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={includeWasteTax}
+                          onChange={(e) => setIncludeWasteTax(e.target.checked)}
+                          className="mt-0.5 w-4 h-4 accent-[var(--ink)]"
+                        />
+                        <span>لحاظ کردن عوارض پسماند (نیم در هزار ارزش پایه — اختیاری)</span>
+                      </label>
+                      <label className="flex items-start gap-2 text-xs font-bold text-[var(--ink)] cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={includeArticle28}
+                          onChange={(e) => setIncludeArticle28(e.target.checked)}
+                          className="mt-0.5 w-4 h-4 accent-[var(--ink)]"
+                        />
+                        <span>
+                          لحاظ کردن عوارض ویژه ماده ۲۸ (
+                          {formatFaNumber(
+                            dataset.registryRules?.additionalLevies?.article28SpecialLevyPct ?? 1.2,
+                            1
+                          )}
+                          ٪ — در صورت درج در قبض گمرک)
+                        </span>
+                      </label>
+                    </div>
                   </div>
                 </div>
 
@@ -967,24 +1023,23 @@ export const CurrencyToolsPage: React.FC<CurrencyToolsPageProps> = ({
                 <div className="lg:col-span-6">
                   {!ruleBreakdown ? (
                     <div className="p-5 rounded-[var(--r-lg)] bg-[var(--paper-2)] border border-[var(--edge)] text-sm text-[var(--ink-2)]">
-                      لطفاً قیمت معتبر (بزرگ‌تر از صفر) وارد کنید.
+                      لطفاً قیمت معتبر (بزرگ‌تر از صفر) و نرخ مبنای یورو را وارد کنید.
                     </div>
                   ) : (
                     <div className="rounded-[var(--r-lg)] bg-[var(--paper-2)] border border-[var(--edge)] overflow-hidden text-sm tabular-nums">
                       {(() => {
                         const art28Pct =
                           dataset.registryRules?.additionalLevies?.article28SpecialLevyPct ?? 1.2;
-                        const art28Toman = includeArticle28
-                          ? ruleBreakdown.customsBaseToman * (art28Pct / 100)
-                          : 0;
-                        const grandTotalToman = ruleBreakdown.totalToman + art28Toman;
+                        const grandTotalToman = ruleBreakdown.totalToman;
                         return (
                           <>
                             {/* Highlighted Total Header */}
                             <div className="jk-stripes bg-[var(--cat-soft)] p-5 border-b border-[var(--edge)] flex flex-wrap items-baseline justify-between gap-2">
                               <div>
                                 <div className="text-xs font-bold text-[var(--ink-2)]">
-                                  برآورد کل هزینه گمرک و رجیستری در ایران
+                                  {isUsingCustomCustomsEur
+                                    ? 'برآورد کل هزینه گمرک و رجیستری (با نرخ واردشده)'
+                                    : 'برآورد مشروط هزینه گمرک و رجیستری (با یوروی بازار)'}
                                 </div>
                                 <div className="mt-1 text-2xl sm:text-3xl font-black text-[var(--ink)]">
                                   {formatFaNumber(grandTotalToman, 0)}{' '}
@@ -1009,7 +1064,7 @@ export const CurrencyToolsPage: React.FC<CurrencyToolsPageProps> = ({
 
                               <div className="space-y-2 text-xs sm:text-[13px]">
                                 <div className="flex justify-between gap-2">
-                                  <span>۱. ارزش پایه کالا (به تومان / ریالی)</span>
+                                  <span>۱. ارزش پایه کالا (به تومان)</span>
                                   <strong>{formatFaNumber(ruleBreakdown.customsBaseToman, 0)} تومان</strong>
                                 </div>
                                 <div className="flex justify-between gap-2">
@@ -1034,14 +1089,16 @@ export const CurrencyToolsPage: React.FC<CurrencyToolsPageProps> = ({
                                     {formatFaNumber(ruleBreakdown.redCrescentToman, 0)} تومان
                                   </strong>
                                 </div>
-                                <div className="flex justify-between gap-2">
-                                  <span>۵. عوارض پسماند (نیم در هزار ارزش پایه)</span>
-                                  <strong>{formatFaNumber(ruleBreakdown.wasteToman, 0)} تومان</strong>
-                                </div>
+                                {includeWasteTax && (
+                                  <div className="flex justify-between gap-2">
+                                    <span>۵. عوارض پسماند (نیم در هزار ارزش پایه)</span>
+                                    <strong>{formatFaNumber(ruleBreakdown.wasteToman, 0)} تومان</strong>
+                                  </div>
+                                )}
                                 {includeArticle28 && (
                                   <div className="flex justify-between gap-2 text-amber-800 dark:text-amber-300">
-                                    <span>۶. عوارض ویژه ماده ۲۸ ({formatFaNumber(art28Pct, 1)}٪)</span>
-                                    <strong>{formatFaNumber(art28Toman, 0)} تومان</strong>
+                                    <span>عوارض ویژه ماده ۲۸ ({formatFaNumber(art28Pct, 1)}٪)</span>
+                                    <strong>{formatFaNumber(ruleBreakdown.article28Toman, 0)} تومان</strong>
                                   </div>
                                 )}
                                 {ruleBreakdown.fixedFeeToman > 0 && (
@@ -1054,11 +1111,11 @@ export const CurrencyToolsPage: React.FC<CurrencyToolsPageProps> = ({
                                 )}
                               </div>
 
-                              {/* Combined Phone Purchase + Registry Total from rates.json */}
+                              {/* Combined Phone Purchase + Registry Total */}
                               {phonePurchaseToman !== null && (
                                 <div className="pt-3 border-t border-[var(--edge)] space-y-1.5 text-xs sm:text-[13px]">
                                   <div className="flex justify-between gap-2 text-[var(--ink-2)]">
-                                    <span>قیمت خود گوشی در عراق (بر اساس rates.json)</span>
+                                    <span>قیمت خود گوشی در عراق (نرخ روز)</span>
                                     <strong>{formatFaNumber(phonePurchaseToman, 0)} تومان</strong>
                                   </div>
                                   <div className="flex justify-between gap-2 text-sm font-black text-[var(--ink)]">
@@ -1072,7 +1129,7 @@ export const CurrencyToolsPage: React.FC<CurrencyToolsPageProps> = ({
 
                               <div className="pt-3 border-t border-[var(--edge)] flex flex-wrap items-center justify-between gap-2">
                                 <span className="text-[11px] text-[var(--ink-3)]">
-                                  مبنای نهایی گمرک ارزش جدول TSC همان مدل است و نرخ مبنای یوروی گمرک را بالا می‌توانید تغییر دهید.
+                                  مبنای نهایی گمرک ارزش جدول TSC همان مدل و نرخ یوروی سنا در روز ثبت است.
                                 </span>
                                 <div className="flex flex-wrap items-center gap-2">
                                   <button
@@ -1437,14 +1494,14 @@ export const CurrencyToolsPage: React.FC<CurrencyToolsPageProps> = ({
                   placeholder={
                     iraqPriceCurrency === 'IQD'
                       ? effectiveIqdToman
-                        ? `خودکار از rates.json: ${effectiveIqdToman}`
+                        ? `خودکار (نرخ روز): ${effectiveIqdToman}`
                         : '186.3'
                       : iraqPriceCurrency === 'USD'
                       ? effectiveUsdToman
-                        ? `خودکار از rates.json: ${effectiveUsdToman}`
+                        ? `خودکار (نرخ روز): ${effectiveUsdToman}`
                         : '289710'
                       : effectiveEurToman
-                      ? `خودکار از rates.json: ${effectiveEurToman}`
+                      ? `خودکار (نرخ روز): ${effectiveEurToman}`
                       : '311220'
                   }
                   className="w-full min-h-[44px] px-3 rounded-xl jk-field text-sm tabular-nums"
@@ -1617,7 +1674,7 @@ export const CurrencyToolsPage: React.FC<CurrencyToolsPageProps> = ({
                 </div>
                 {totalToman !== null && (
                   <div className="flex justify-between text-xs text-[var(--ink-2)]">
-                    <span>معادل تومانی (بر اساس rates.json)</span>
+                    <span>معادل تومانی (نرخ روز)</span>
                     <strong>{formatFaNumber(totalToman, 0)} تومان</strong>
                   </div>
                 )}

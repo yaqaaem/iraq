@@ -48,10 +48,14 @@ export const PopularToolsPage: React.FC<PopularToolsPageProps> = ({
           </span>
           <div>
             <div className="text-sm font-black text-[var(--ink)]">
-              مجموع کلیک‌های ثبت‌شده: {formatFaNumber(totalClicks)} کلیک روی {formatFaNumber(ACTIVE_ITEMS.length)} ابزار فعال
+              {totalClicks > 0
+                ? `مجموع کلیک‌های ثبت‌شده: ${formatFaNumber(totalClicks)} کلیک روی ${formatFaNumber(ACTIVE_ITEMS.length)} ابزار فعال`
+                : `${formatFaNumber(ACTIVE_ITEMS.length)} ابزار فعال (آمار کلیک تازه آغاز شده است)`}
             </div>
             <p className="text-xs text-[var(--ink-2)]">
-              هر بازدید و کلیک کاربران روی ابزارها و سامانه‌های جامعه به‌صورت خودکار ثبت و در این فهرست رتبه‌بندی می‌شود.
+              {totalClicks > 0
+                ? 'بازدید ابزارها به‌صورت ناشناس و تجمیعی (بدون ذخیره هویت فردی) ثبت و رتبه‌بندی می‌شود.'
+                : 'با استفاده کاربران از ابزارها، رتبه‌بندی ناشناس و تجمیعی به‌صورت خودکار در این فهرست شکل می‌گیرد.'}
             </p>
           </div>
         </div>

@@ -1,7 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import express from 'express';
-import { GoogleGenAI } from '@google/genai';
 
 const PORT = Number(process.env.PORT) || 3000;
 const IS_PROD = process.env.NODE_ENV === 'production';
@@ -43,7 +42,6 @@ function saveStatsToDisk(stats: ToolStatsMap) {
 const toolStatsCache: ToolStatsMap = loadStatsFromDisk();
 const clickCooldowns = new Map<string, number>();
 
-// In-memory TTL caches for Gemini grounded lookups
 interface GroundedSource {
   url: string;
   title?: string;
@@ -53,11 +51,15 @@ interface LiveGoldPayload {
   ok: true;
   iran18kGramToman: number | null;
   iranMesghalToman: number | null;
+  iranEmamiCoinToman?: number | null;
+  globalGoldOunceUsd?: number | null;
   iraq21kMithqalIqd: number | null;
   summaryFa: string;
   fetchedAt: string;
   sources: GroundedSource[];
+  confidence?: string;
   cached: boolean;
+  stale?: boolean;
 }
 
 export interface FlightDealItem {
@@ -74,6 +76,7 @@ export interface FlightDealItem {
   dateHint: string;
   aiNoteFa: string;
   bookingUrl?: string;
+  alternativeLinks?: Array<{ label: string; url: string }>;
 }
 
 interface FlightDealsPayload {
@@ -82,69 +85,13 @@ interface FlightDealsPayload {
   summaryFa: string;
   fetchedAt: string;
   sources: GroundedSource[];
+  confidence?: string;
   cached: boolean;
+  stale?: boolean;
+  staleNoticeFa?: string;
 }
 
-let goldCache: { data: LiveGoldPayload; expiresAt: number; lastForceAt: number } | null = null;
 let flightCache: { data: FlightDealsPayload; expiresAt: number; lastForceAt: number } | null = null;
-
-function getGenAIClient(): GoogleGenAI | null {
-  const apiKey = process.env.GEMINI_API_KEY?.trim();
-  if (!apiKey) return null;
-  return new GoogleGenAI({
-    apiKey,
-    httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
-  });
-}
-
-function isSafeHttpsUrl(raw: unknown): raw is string {
-  if (typeof raw !== 'string') return false;
-  try {
-    const u = new URL(raw);
-    return u.protocol === 'https:' || u.protocol === 'http:';
-  } catch {
-    return false;
-  }
-}
-
-function extractUrlCitations(interaction: unknown): GroundedSource[] {
-  const sources: GroundedSource[] = [];
-  const seen = new Set<string>();
-  const steps = (interaction as { steps?: Array<Record<string, unknown>> })?.steps ?? [];
-
-  for (const step of steps) {
-    if (step.type === 'model_output' && Array.isArray(step.content)) {
-      for (const block of step.content as Array<Record<string, unknown>>) {
-        if (block.type === 'text' && Array.isArray(block.annotations)) {
-          for (const ann of block.annotations as Array<Record<string, unknown>>) {
-            if (ann.type === 'url_citation' && isSafeHttpsUrl(ann.url) && !seen.has(ann.url)) {
-              seen.add(ann.url);
-              sources.push({
-                url: ann.url,
-                title: typeof ann.title === 'string' ? ann.title.slice(0, 120) : undefined,
-              });
-            }
-          }
-        }
-      }
-    }
-  }
-  return sources.slice(0, 10);
-}
-
-function extractJsonObject(text: string): Record<string, unknown> | null {
-  if (!text) return null;
-  const fenced = text.match(/```(?:json)?\s*([\s\S]*?)```/i);
-  const candidate = fenced ? fenced[1].trim() : text.trim();
-  const start = candidate.indexOf('{');
-  const end = candidate.lastIndexOf('}');
-  if (start === -1 || end === -1 || end <= start) return null;
-  try {
-    return JSON.parse(candidate.slice(start, end + 1)) as Record<string, unknown>;
-  } catch {
-    return null;
-  }
-}
 
 function toPositiveNumber(val: unknown): number | null {
   if (typeof val === 'number' && Number.isFinite(val) && val > 0) return val;
@@ -154,6 +101,44 @@ function toPositiveNumber(val: unknown): number | null {
     if (Number.isFinite(n) && n > 0) return n;
   }
   return null;
+}
+
+function parseCharterThousands(raw: string): number | null {
+  const persianDigits = '۰۱۲۳۴۵۶۷۸۹';
+  const arabicDigits = '٠١٢٣٤٥٦٧٨٩';
+  let ascii = '';
+  for (const ch of raw) {
+    const pIdx = persianDigits.indexOf(ch);
+    const aIdx = arabicDigits.indexOf(ch);
+    if (pIdx >= 0) ascii += String(pIdx);
+    else if (aIdx >= 0) ascii += String(aIdx);
+    else ascii += ch;
+  }
+  const digits = ascii.replace(/[^\d]/g, '');
+  if (!digits) return null;
+  const val = Number(digits);
+  if (!Number.isFinite(val) || val <= 0) return null;
+  if (val >= 500 && val <= 60_000) return val * 1000;
+  if (val >= 500_000 && val <= 60_000_000) return val;
+  if (val > 60_000_000 && val <= 600_000_000) return Math.round(val / 10);
+  return null;
+}
+
+function extractCharterRoutePrice(html: string, slug: string): number | null {
+  const escaped = slug.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const re = new RegExp(`<a[^>]+href=["'][^"']*${escaped}["'][^>]*>([\\s\\S]{0,700}?)<\\/a>`, 'gi');
+  const prices: number[] = [];
+  let match: RegExpExecArray | null;
+  while ((match = re.exec(html)) !== null) {
+    const inner = match[1] ?? '';
+    const pm = inner.match(/<span[^>]*class=["'][^"']*price[^"']*["'][^>]*>([\s\S]*?)<\/span>/i);
+    if (pm?.[1]) {
+      const stripped = pm[1].replace(/<[^>]*>/g, '');
+      const parsed = parseCharterThousands(stripped);
+      if (parsed !== null) prices.push(parsed);
+    }
+  }
+  return prices.length > 0 ? Math.min(...prices) : null;
 }
 
 function classifyDealTier(
@@ -170,263 +155,254 @@ function classifyDealTier(
   return { discountPercent: rounded, tier: 'normal' };
 }
 
+function readGoldFromRatesJson(): LiveGoldPayload | null {
+  try {
+    const ratesPath = path.resolve(process.cwd(), 'public/data/rates.json');
+    if (!fs.existsSync(ratesPath)) return null;
+    const raw = fs.readFileSync(ratesPath, 'utf-8');
+    const data = JSON.parse(raw) as Record<string, unknown>;
+    const gram18k = toPositiveNumber(data.tehranGold18kToman);
+    const mesghal = toPositiveNumber(data.tehranGoldMesghalToman);
+    const coin = toPositiveNumber(data.tehranEmamiCoinToman);
+    const ounce = toPositiveNumber(data.globalGoldOunceUsd);
+    const iraqMithqal = toPositiveNumber(data.iraqGold21kMithqalEstimatedIqd);
+    if (!gram18k && !mesghal) return null;
+
+    const updatedDate = typeof data.updatedAt === 'string' ? data.updatedAt.trim() : '';
+    const updatedTime = typeof data.updatedAtTime === 'string' ? data.updatedAtTime.trim() : '';
+    const stampText = [updatedDate, updatedTime ? `ساعت ${updatedTime}` : ''].filter(Boolean).join(' ');
+    const stat = fs.statSync(ratesPath);
+
+    return {
+      ok: true,
+      iran18kGramToman: gram18k ? Math.round(gram18k) : mesghal ? Math.round(mesghal / 4.3318) : null,
+      iranMesghalToman: mesghal ? Math.round(mesghal) : null,
+      iranEmamiCoinToman: coin ? Math.round(coin) : null,
+      globalGoldOunceUsd: ounce ? Math.round(ounce * 100) / 100 : null,
+      iraq21kMithqalIqd: iraqMithqal ? Math.round(iraqMithqal) : null,
+      summaryFa: `نرخ روز طلای ۱۸ عیار، مثقال و سکه تهران از جدول نرخ‌های به‌روزرسانی‌شده دریافت شد${
+        stampText ? ` (${stampText}).` : '.'
+      }`,
+      fetchedAt: stat.mtime.toISOString(),
+      sources: [{ url: 'https://www.tgju.org/', title: 'شبکه اطلاع‌رسانی طلا و ارز' }],
+      confidence: 'direct_rates_feed',
+      cached: true,
+      stale: false,
+    };
+  } catch {
+    return null;
+  }
+}
+
+const FLIGHT_ROUTES: Array<{
+  code: FlightDealItem['routeCode'];
+  routeTitleFa: string;
+  originFa: string;
+  destinationFa: string;
+  charterSlug: string;
+  charterUrl: string;
+  alibabaUrl: string;
+  mrbilitUrl: string;
+  sepehrUrl: string;
+}> = [
+  {
+    code: 'THR-NJF',
+    routeTitleFa: 'تهران ← نجف',
+    originFa: 'تهران',
+    destinationFa: 'نجف',
+    charterSlug: 'Ticket-Tehran-Najaf.html',
+    charterUrl: 'https://www.charter724.com/Ticket-Tehran-Najaf.html',
+    alibabaUrl: 'https://www.alibaba.ir/international/THR-NJF',
+    mrbilitUrl: 'https://mrbilit.com/flights/THR-NJF',
+    sepehrUrl: 'https://sepehr360.ir/fa/flight/THR-NJF',
+  },
+  {
+    code: 'NJF-THR',
+    routeTitleFa: 'نجف ← تهران',
+    originFa: 'نجف',
+    destinationFa: 'تهران',
+    charterSlug: 'Ticket-Najaf-Tehran.html',
+    charterUrl: 'https://www.charter724.com/Ticket-Najaf-Tehran.html',
+    alibabaUrl: 'https://www.alibaba.ir/international/NJF-THR',
+    mrbilitUrl: 'https://mrbilit.com/flights/NJF-THR',
+    sepehrUrl: 'https://sepehr360.ir/fa/flight/NJF-THR',
+  },
+  {
+    code: 'MHD-NJF',
+    routeTitleFa: 'مشهد ← نجف',
+    originFa: 'مشهد',
+    destinationFa: 'نجف',
+    charterSlug: 'Ticket-Mashhad-Najaf.html',
+    charterUrl: 'https://www.charter724.com/Ticket-Mashhad-Najaf.html',
+    alibabaUrl: 'https://www.alibaba.ir/international/MHD-NJF',
+    mrbilitUrl: 'https://mrbilit.com/flights/MHD-NJF',
+    sepehrUrl: 'https://sepehr360.ir/fa/flight/MHD-NJF',
+  },
+  {
+    code: 'NJF-MHD',
+    routeTitleFa: 'نجف ← مشهد',
+    originFa: 'نجف',
+    destinationFa: 'مشهد',
+    charterSlug: 'Ticket-Najaf-Mashhad.html',
+    charterUrl: 'https://www.charter724.com/Ticket-Najaf-Mashhad.html',
+    alibabaUrl: 'https://www.alibaba.ir/international/NJF-MHD',
+    mrbilitUrl: 'https://mrbilit.com/flights/NJF-MHD',
+    sepehrUrl: 'https://sepehr360.ir/fa/flight/NJF-MHD',
+  },
+];
+
 async function createApp() {
   const app = express();
   app.set('trust proxy', 1);
   app.use(express.json({ limit: '64kb' }));
 
   // =========================================================================
-  // API 1: Live Tehran 18K Gold & Iraq 21K Gold Lookup (Gemini + Google Search)
+  // API 1: Zero-AI Live Gold Lookup (reads public/data/rates.json directly)
   // =========================================================================
-  app.get('/api/gold-live', async (req, res) => {
-    const force = req.query.refresh === '1';
-    const now = Date.now();
-
-    if (goldCache && !force && now < goldCache.expiresAt) {
-      res.json({ ...goldCache.data, cached: true });
+  app.get('/api/gold-live', (_req, res) => {
+    const goldFromFile = readGoldFromRatesJson();
+    if (goldFromFile) {
+      res.json(goldFromFile);
       return;
     }
-    if (goldCache && force && now - goldCache.lastForceAt < 25_000) {
-      res.json({ ...goldCache.data, cached: true });
-      return;
-    }
-
-    const ai = getGenAIClient();
-    if (!ai) {
-      res.status(503).json({
-        ok: false,
-        error: 'کلید هوش مصنوعی روی سرور تنظیم نشده است. می‌توانید نرخ طلای ۱۸ عیار تهران را به‌صورت دستی وارد کنید.',
-      });
-      return;
-    }
-
-    try {
-      const prompt = [
-        'با استفاده از جستجوی گوگل، قیمت روز و لحظه‌ای امروز طلای ۱۸ عیار تهران (هر گرم به تومان)، قیمت مثقال طلا در بازار تهران (به تومان) و در صورت وجود قیمت امروز مثقال طلای ۲۱ عیار عراق (۵ گرمی به دینار عراق در بازار بغداد/نجف) را از سایت‌های معتبر مانند tgju.org، tala.ir یا خبرگزاری‌های معتبر پیدا کن.',
-        'نکته بسیار مهم: قیمت‌ها را دقیقاً به **تومان** (نه ریال؛ اگر منبع به ریال بود بر ۱۰ تقسیم کن) گزارش کن.',
-        'خروجی را فقط به صورت یک آبجکت JSON معتبر با ساختار زیر برگردان (بدون متن اضافه):',
-        '{',
-        '  "iran18kGramToman": number | null,',
-        '  "iranMesghalToman": number | null,',
-        '  "iraq21kMithqalIqd": number | null,',
-        '  "summaryFa": "توضیح کوتاه فارسی درباره نرخ پیدا شده و زمان آن"',
-        '}',
-      ].join('\n');
-
-      const interaction = await ai.interactions.create({
-        model: 'gemini-helium',
-        input: prompt,
-        tools: [{ type: 'google_search' }],
-        store: false,
-      });
-
-      const outputText = interaction.output_text ?? '';
-      const parsed = extractJsonObject(outputText);
-      const sources = extractUrlCitations(interaction);
-
-      // Normalize if model accidentally returned Rials for Iran 18K (> 100M is almost certainly Rial)
-      let gram18k = toPositiveNumber(parsed?.iran18kGramToman);
-      if (gram18k && gram18k > 100_000_000) {
-        gram18k = Math.round(gram18k / 10);
-      }
-      let mesghal = toPositiveNumber(parsed?.iranMesghalToman);
-      if (mesghal && mesghal > 500_000_000) {
-        mesghal = Math.round(mesghal / 10);
-      }
-      const iraq21k = toPositiveNumber(parsed?.iraq21kMithqalIqd);
-
-      if (!gram18k && !mesghal) {
-        res.status(502).json({
-          ok: false,
-          error: 'نرخ عددی معتبر طلای امروز از منابع وب دریافت نشد. لطفاً لحظاتی دیگر مجدداً تلاش کنید یا نرخ را دستی وارد نمایید.',
-        });
-        return;
-      }
-
-      const payload: LiveGoldPayload = {
-        ok: true,
-        iran18kGramToman: gram18k ?? (mesghal ? Math.round(mesghal / 4.3318) : null),
-        iranMesghalToman: mesghal,
-        iraq21kMithqalIqd: iraq21k,
-        summaryFa:
-          typeof parsed?.summaryFa === 'string' && parsed.summaryFa.trim().length > 0
-            ? parsed.summaryFa.trim().slice(0, 400)
-            : 'نرخ زنده طلای ۱۸ عیار تهران از منابع وب استخراج شد.',
-        fetchedAt: new Date().toISOString(),
-        sources,
-        cached: false,
-      };
-
-      goldCache = {
-        data: payload,
-        expiresAt: now + 15 * 60 * 1000,
-        lastForceAt: now,
-      };
-
-      res.json(payload);
-    } catch (err) {
-      console.error('[api/gold-live] error:', err instanceof Error ? err.message : err);
-      res.status(502).json({
-        ok: false,
-        error: 'ارتباط با سرویس استعلام زنده طلا برقرار نشد. لطفاً نرخ تهران را دستی وارد کنید یا دوباره تلاش نمایید.',
-      });
-    }
+    res.status(503).json({
+      ok: false,
+      error: 'نرخ روز طلا در دسترس نیست؛ می‌توانید قیمت گرم ۱۸ عیار تهران را به‌صورت دستی وارد کنید.',
+    });
   });
 
   // =========================================================================
-  // API 2: AI Last-Minute Flight Deal Finder (Tehran↔Najaf & Mashhad↔Najaf)
+  // API 2: Zero-AI Direct Flight Fare Lookup (Charter724 HTML + Direct Links)
   // =========================================================================
   app.get('/api/flight-deals', async (req, res) => {
     const force = req.query.refresh === '1';
     const now = Date.now();
 
     if (flightCache && !force && now < flightCache.expiresAt) {
-      res.json({ ...flightCache.data, cached: true });
+      res.json({ ...flightCache.data, cached: true, stale: false });
       return;
     }
     if (flightCache && force && now - flightCache.lastForceAt < 25_000) {
-      res.json({ ...flightCache.data, cached: true });
+      res.json({ ...flightCache.data, cached: true, stale: false });
       return;
     }
 
-    const ai = getGenAIClient();
-    if (!ai) {
-      res.status(503).json({
-        ok: false,
-        error: 'سرویس هوش مصنوعی بررسی بلیط‌های لحظه آخری روی سرور فعال نیست.',
-      });
-      return;
-    }
-
+    let html = '';
+    let fetchOk = false;
     try {
-      const prompt = [
-        'با استفاده از جستجوی گوگل در سایت‌های معتبر فروش بلیط هواپیما و چارتر ایران (مانند علی‌بابا، مستربلیط، سپهر۳۶۰، فلایتیو، چارتر۷۲۴، قاصدک۲۴ و ...)، کمترین قیمت بلیط لحظه آخری / روزهای نزدیک و همچنین میانگین قیمت عادی روزانه (به تومان) را برای این ۴ مسیر بررسی کن:',
-        '1. تهران به نجف (THR-NJF)',
-        '2. نجف به تهران (NJF-THR)',
-        '3. مشهد به نجف (MHD-NJF)',
-        '4. نجف به مشهد (NJF-MHD)',
-        'تمام قیمت‌ها را دقیقاً به **تومان** بنویس (اگر منبعی به ریال بود بر ۱۰ تقسیم کن).',
-        'با تحلیل هوشمند مقایسه کن که آیا بلیط پیدا شده از قیمت عادی روزانه آن مسیر پایین‌تر است یا نه، تا طلاب و زائران بتوانند از تخفیف‌ها و بلیط‌های ارزان‌تر استفاده کنند.',
-        'خروجی را فقط به صورت یک JSON معتبر با ساختار زیر برگردان:',
-        '{',
-        '  "summaryFa": "جمع‌بندی کوتاه فارسی از وضعیت امروز قیمت بلیط‌های نجف",',
-        '  "deals": [',
-        '    {',
-        '      "routeCode": "THR-NJF" | "NJF-THR" | "MHD-NJF" | "NJF-MHD",',
-        '      "foundPriceToman": number | null,',
-        '      "normalDailyPriceToman": number | null,',
-        '      "airlineOrProvider": "نام ایرلاین یا مرجع پیدا شده",',
-        '      "dateHint": "بازه زمانی یا تاریخ تقریبی پرواز ارزان",',
-        '      "aiNoteFa": "تحلیل کوتاه فارسی ارزش خرید برای طلاب و زائران",',
-        '      "bookingUrl": "https://... (در صورت وجود لینک معتبر)"',
-        '    }',
-        '  ]',
-        '}',
-      ].join('\n');
-
-      const interaction = await ai.interactions.create({
-        model: 'gemini-helium',
-        input: prompt,
-        tools: [{ type: 'google_search' }],
-        store: false,
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 12_000);
+      const response = await fetch('https://www.charter724.com/', {
+        signal: controller.signal,
+        headers: {
+          'User-Agent': 'Mozilla/5.0 (compatible; IraqYar/5.0; +https://emam.my)',
+          Accept: 'text/html,application/xhtml+xml;q=0.9,*/*;q=0.8',
+          'Accept-Language': 'fa-IR,fa;q=0.9,en;q=0.8',
+        },
       });
-
-      const parsed = extractJsonObject(interaction.output_text ?? '');
-      const sources = extractUrlCitations(interaction);
-
-      const routeMeta: Record<
-        FlightDealItem['routeCode'],
-        { routeTitleFa: string; originFa: string; destinationFa: string }
-      > = {
-        'THR-NJF': { routeTitleFa: 'تهران ← نجف', originFa: 'تهران', destinationFa: 'نجف' },
-        'NJF-THR': { routeTitleFa: 'نجف ← تهران', originFa: 'نجف', destinationFa: 'تهران' },
-        'MHD-NJF': { routeTitleFa: 'مشهد ← نجف', originFa: 'مشهد', destinationFa: 'نجف' },
-        'NJF-MHD': { routeTitleFa: 'نجف ← مشهد', originFa: 'نجف', destinationFa: 'مشهد' },
-      };
-
-      const rawDeals = Array.isArray(parsed?.deals)
-        ? (parsed.deals as Array<Record<string, unknown>>)
-        : [];
-
-      const normalizedDeals: FlightDealItem[] = [];
-      for (const code of ['THR-NJF', 'NJF-THR', 'MHD-NJF', 'NJF-MHD'] as const) {
-        const entry = rawDeals.find((d) => d.routeCode === code);
-        let foundPrice = toPositiveNumber(entry?.foundPriceToman);
-        let normalPrice = toPositiveNumber(entry?.normalDailyPriceToman);
-        // Normalize accidental Rials (> 50M Toman for a single Najaf flight is almost certainly Rial)
-        if (foundPrice && foundPrice > 50_000_000) foundPrice = Math.round(foundPrice / 10);
-        if (normalPrice && normalPrice > 50_000_000) normalPrice = Math.round(normalPrice / 10);
-
-        const { discountPercent, tier } = classifyDealTier(foundPrice, normalPrice);
-        const meta = routeMeta[code];
-
-        normalizedDeals.push({
-          id: code,
-          routeCode: code,
-          routeTitleFa: meta.routeTitleFa,
-          originFa: meta.originFa,
-          destinationFa: meta.destinationFa,
-          foundPriceToman: foundPrice,
-          normalDailyPriceToman: normalPrice,
-          discountPercent,
-          tier,
-          airlineOrProvider:
-            typeof entry?.airlineOrProvider === 'string' && entry.airlineOrProvider.trim()
-              ? entry.airlineOrProvider.trim().slice(0, 80)
-              : 'مقایسه سایت‌های چارتر و ایرلاین‌ها',
-          dateHint:
-            typeof entry?.dateHint === 'string' && entry.dateHint.trim()
-              ? entry.dateHint.trim().slice(0, 80)
-              : 'پروازهای روزهای نزدیک',
-          aiNoteFa:
-            typeof entry?.aiNoteFa === 'string' && entry.aiNoteFa.trim()
-              ? entry.aiNoteFa.trim().slice(0, 260)
-              : 'برای اطمینان از ظرفیت لحظه‌ای پیش از خرید، سایت‌های مرجع را بررسی کنید.',
-          bookingUrl: isSafeHttpsUrl(entry?.bookingUrl) ? entry.bookingUrl : undefined,
-        });
+      clearTimeout(timer);
+      if (response.ok) {
+        html = await response.text();
+        fetchOk = html.length > 500;
       }
+    } catch {
+      fetchOk = false;
+    }
 
-      if (normalizedDeals.every((d) => d.foundPriceToman === null)) {
-        res.status(502).json({
-          ok: false,
-          error: 'در این لحظه قیمت عددی معتبری از سایت‌های پرواز دریافت نشد. لطفاً لحظاتی دیگر دکمه بررسی مجدد را بزنید.',
-        });
-        return;
-      }
-
-      // Sort deals so green & yellow discounts appear first
-      const tierWeight = { green: 0, yellow: 1, normal: 2 };
-      normalizedDeals.sort((a, b) => {
-        if (tierWeight[a.tier] !== tierWeight[b.tier]) return tierWeight[a.tier] - tierWeight[b.tier];
-        return b.discountPercent - a.discountPercent;
+    if (!fetchOk && flightCache) {
+      res.json({
+        ...flightCache.data,
+        cached: true,
+        stale: true,
+        staleNoticeFa: 'اتصال لحظه‌ای به تابلوی پروازها برقرار نشد؛ آخرین نرخ‌های ذخیره‌شده نمایش داده می‌شود.',
       });
+      return;
+    }
 
-      const payload: FlightDealsPayload = {
-        ok: true,
-        deals: normalizedDeals,
-        summaryFa:
-          typeof parsed?.summaryFa === 'string' && parsed.summaryFa.trim()
-            ? parsed.summaryFa.trim().slice(0, 400)
-            : 'قیمت بلیط‌های لحظه آخری مسیرهای تهران و مشهد به نجف با میانگین روزانه مقایسه شد.',
-        fetchedAt: new Date().toISOString(),
-        sources,
-        cached: false,
+    const prevBaselines = new Map<string, number>();
+    if (flightCache) {
+      for (const prev of flightCache.data.deals) {
+        const ref = prev.normalDailyPriceToman ?? prev.foundPriceToman;
+        if (ref && ref > 0) prevBaselines.set(prev.routeCode, ref);
+      }
+    }
+
+    let foundCount = 0;
+    const deals: FlightDealItem[] = FLIGHT_ROUTES.map((route) => {
+      const foundPrice = fetchOk ? extractCharterRoutePrice(html, route.charterSlug) : null;
+      if (foundPrice !== null) foundCount += 1;
+
+      const prevRef = prevBaselines.get(route.code) ?? null;
+      const normalPrice =
+        foundPrice !== null && prevRef !== null
+          ? Math.round(prevRef * 0.7 + foundPrice * 0.3)
+          : null;
+
+      const { discountPercent, tier } = classifyDealTier(foundPrice, normalPrice);
+
+      return {
+        id: route.code,
+        routeCode: route.code,
+        routeTitleFa: route.routeTitleFa,
+        originFa: route.originFa,
+        destinationFa: route.destinationFa,
+        foundPriceToman: foundPrice,
+        normalDailyPriceToman: normalPrice,
+        discountPercent,
+        tier,
+        airlineOrProvider: foundPrice !== null ? 'تابلوی لحظه‌ای چارتر۷۲۴' : 'جست‌وجوی مستقیم در سامانه‌های فروش',
+        dateHint: foundPrice !== null ? 'کمترین نرخ ثبت‌شده روزهای نزدیک' : 'نیاز به بررسی تاریخ دلخواه',
+        aiNoteFa:
+          foundPrice !== null
+            ? 'کف نرخ ثبت‌شده در تابلوی چارتر۷۲۴ است؛ پیش از خرید، ظرفیت لحظه‌ای و بار مجاز را بررسی کنید.'
+            : 'قیمت لحظه‌ای این مسیر در تابلوی اصلی درج نشده است؛ از لینک‌های مستقیم زیر نرخ روز را بررسی کنید.',
+        bookingUrl: route.charterUrl,
+        alternativeLinks: [
+          { label: 'چارتر۷۲۴', url: route.charterUrl },
+          { label: 'سپهر۳۶۰', url: route.sepehrUrl },
+          { label: 'علی‌بابا', url: route.alibabaUrl },
+          { label: 'مستربلیط', url: route.mrbilitUrl },
+        ],
       };
+    });
 
+    const tierWeight = { green: 0, yellow: 1, normal: 2 };
+    deals.sort((a, b) => {
+      const aHas = a.foundPriceToman !== null ? 0 : 1;
+      const bHas = b.foundPriceToman !== null ? 0 : 1;
+      if (aHas !== bHas) return aHas - bHas;
+      if (tierWeight[a.tier] !== tierWeight[b.tier]) return tierWeight[a.tier] - tierWeight[b.tier];
+      return b.discountPercent - a.discountPercent;
+    });
+
+    const payload: FlightDealsPayload = {
+      ok: true,
+      deals,
+      summaryFa:
+        foundCount > 0
+          ? 'کمترین نرخ ثبت‌شده در تابلوی مستقیم چارتر برای مسیرهای فعال دریافت شد. برای مسیرهای برگشت یا تاریخ مشخص از پیوندهای جست‌وجوی مستقیم استفاده کنید.'
+          : 'تابلوی لحظه‌ای در این لحظه قیمت عددی نمایش نداد؛ از پیوندهای مستقیم چارتر۷۲۴، سپهر۳۶۰، علی‌بابا و مستربلیط نرخ روز را بررسی کنید.',
+      fetchedAt: new Date().toISOString(),
+      sources: [
+        { url: 'https://www.charter724.com/', title: 'چارتر۷۲۴ (تابلوی نرخ لحظه‌ای)' },
+        { url: 'https://sepehr360.ir/', title: 'سپهر۳۶۰ (مقایسه پروازها)' },
+        { url: 'https://www.alibaba.ir/', title: 'علی‌بابا (پروازهای خارجی)' },
+        { url: 'https://mrbilit.com/', title: 'مستربلیط (پرواز نجف)' },
+      ],
+      confidence: foundCount > 0 ? 'direct_board_parsed' : 'direct_links_only',
+      cached: false,
+      stale: false,
+    };
+
+    if (foundCount > 0) {
       flightCache = {
         data: payload,
-        expiresAt: now + 20 * 60 * 1000,
+        expiresAt: now + 30 * 60 * 1000,
         lastForceAt: now,
       };
-
-      res.json(payload);
-    } catch (err) {
-      console.error('[api/flight-deals] error:', err instanceof Error ? err.message : err);
-      res.status(502).json({
-        ok: false,
-        error: 'امکان استعلام هوشمند بلیط‌های لحظه آخری در این لحظه وجود ندارد. لطفاً دوباره تلاش کنید.',
-      });
     }
+
+    res.json(payload);
   });
 
   // =========================================================================
@@ -474,6 +450,18 @@ async function createApp() {
       .sort((a, b) => b.clicks - a.clicks)
       .slice(0, 100);
     res.json({ ok: true, items });
+  });
+
+  app.get('/api/health', (_req, res) => {
+    res.json({
+      ok: true,
+      runtime: 'node-dev',
+      goldMode: 'direct_rates_feed',
+      flightMode: 'direct_charter_board',
+      ratesJsonPresent: fs.existsSync(path.resolve(process.cwd(), 'public/data/rates.json')),
+      flightCache: flightCache ? (Date.now() < flightCache.expiresAt ? 'fresh' : 'stale_available') : 'empty',
+      serverTimeUtc: new Date().toISOString(),
+    });
   });
 
   // =========================================================================

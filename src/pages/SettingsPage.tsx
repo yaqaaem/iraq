@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { CheckCircle2, Database, Download, Moon, RefreshCw, Sun, Trash2, Upload, XCircle } from 'lucide-react';
+import { Database, Download, Moon, RefreshCw, Sun, Trash2, Upload, XCircle } from 'lucide-react';
 import { PageHeader } from '../components/PageHeader';
 import { CITIES } from '../data/catalog';
 import { validateBackupPayload, type BackupValidationResult } from '../lib/storage';
@@ -73,7 +73,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
     <div className="space-y-6 max-w-3xl">
       <PageHeader
         title="تنظیمات، پشتیبان‌گیری و حریم خصوصی"
-        subtitle="همه تنظیمات، نشان‌شده‌ها، چک‌لیست‌ها و یادآورها تنها در مرورگر دستگاه شما ذخیره می‌شوند."
+        subtitle="ابزارهای محاسباتی، چک‌لیست‌ها، نشان‌شده‌ها و یادآورهای شخصی شما روی مرورگر دستگاه خودتان ذخیره می‌شوند. بخش‌های تعاملی جامعه (مثل آگهی و هم‌سفری) فقط در صورت ورود اختیاری با حساب کاربری در فضای ابری ذخیره می‌شوند."
         onBack={onBack}
       />
 
@@ -160,16 +160,16 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
         </div>
       </section>
 
-      {/* Live Data Folder Health & Cache-Busting Reload */}
+      {/* Live Content Sync & Diagnostics */}
       <section className="jk-card p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h3 className="text-[16px] font-black text-[var(--ink)] flex items-center gap-2">
               <Database className="size-4 text-[var(--accent)]" aria-hidden="true" />
-              <span>وضعیت فایل‌های شاخه داده (data/*.json)</span>
+              <span>به‌روزرسانی اطلاعات سامانه</span>
             </h3>
             <p className="text-[12.5px] text-[var(--ink-2)] mt-0.5">
-              پس از به‌روزرسانی هر فایل در پوشه <span className="ltr-inline font-mono">public_html/data</span> روی هاست، با دکمه زیر می‌توانید نسخه تازه را بدون کش مرورگر بارگذاری کنید.
+              اگر تغییرات تازه‌ای در نرخ‌ها، راهنماها یا فهرست مراکز منتشر شده باشد، با دکمه زیر نسخه جدید را دریافت کنید.
             </p>
           </div>
           <button
@@ -182,32 +182,45 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
               className={`size-4 ${reloadingData ? 'animate-spin' : ''}`}
               aria-hidden="true"
             />
-            <span>{reloadingData ? 'در حال بازخوانی...' : 'بازخوانی زنده فایل‌های data'}</span>
+            <span>{reloadingData ? 'در حال دریافت...' : 'به‌روزرسانی اطلاعات'}</span>
           </button>
         </div>
 
-        {dataset.fileHealth && dataset.fileHealth.length > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[var(--line-soft)] text-xs text-[var(--ink-2)]">
+          <span>
+            وضعیت منابع بارگذاری‌شده:{' '}
+            <strong className="text-[var(--ink)] tabular-nums">
+              {formatFaNumber((dataset.fileHealth ?? []).filter((f) => f.ok).length)} از{' '}
+              {formatFaNumber((dataset.fileHealth ?? []).length)}
+            </strong>{' '}
+            آماده
+          </span>
+          <a
+            href="#/admin"
+            className="font-bold text-[var(--accent)] hover:underline"
+          >
+            میز بازبینی محتوا و سلامت فنی (تحریریه) ←
+          </a>
+        </div>
+
+        {dataset.fileHealth && dataset.fileHealth.some((f) => !f.ok) && (
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs tabular-nums">
-            {dataset.fileHealth.map((fh) => (
-              <div
-                key={fh.file}
-                className="flex items-center justify-between gap-2 rounded-lg border border-[var(--edge)] bg-[var(--paper-2)] px-3 py-2"
-              >
-                <div className="flex items-center gap-2 min-w-0">
-                  {fh.ok ? (
-                    <CheckCircle2 className="size-3.5 text-[var(--success)] shrink-0" aria-hidden="true" />
-                  ) : (
+            {dataset.fileHealth
+              .filter((f) => !f.ok)
+              .map((fh) => (
+                <div
+                  key={fh.file}
+                  className="flex items-center justify-between gap-2 rounded-lg border border-[var(--danger)]/40 bg-[var(--danger-soft)] px-3 py-2"
+                >
+                  <div className="flex items-center gap-2 min-w-0">
                     <XCircle className="size-3.5 text-[var(--danger)] shrink-0" aria-hidden="true" />
-                  )}
-                  <span className="ltr-inline font-mono font-bold text-[var(--ink)] truncate">
-                    {fh.file}
+                    <span className="font-bold text-[var(--ink)] truncate">{fh.file}</span>
+                  </div>
+                  <span className="text-[11px] text-[var(--danger)] shrink-0">
+                    {fh.error || 'ناموفق'}
                   </span>
                 </div>
-                <span className="text-[11px] text-[var(--ink-3)] shrink-0">
-                  {fh.ok ? fh.updatedAt || 'آماده' : fh.error || 'خطا'}
-                </span>
-              </div>
-            ))}
+              ))}
           </div>
         )}
       </section>

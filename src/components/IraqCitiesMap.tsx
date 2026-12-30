@@ -78,7 +78,7 @@ const CITY_PINS: CityPin[] = [
     dx: -16,
     dy: 4,
     distFromNajafKm: 78,
-    nearestBorder: 'مهران (≈۲۶۰ کم)',
+    nearestBorder: 'مهران (≈۲۷۹ کم)',
     highlight: 'حرم امام حسین (ع) و مراکز درمانی عتبات',
     quickRoute: '#/directory/34',
     quickLabel: 'تسهیلات درمانی عتبات',
@@ -92,7 +92,7 @@ const CITY_PINS: CityPin[] = [
     dx: -16,
     dy: 14,
     distFromNajafKm: 0,
-    nearestBorder: 'مهران (≈۲۸۵ کم) · شلمچه (≈۴۴۰ کم)',
+    nearestBorder: 'مهران (≈۳۰۲ کم) · شلمچه (≈۴۶۰ کم)',
     highlight: 'حرم امیرالمؤمنین (ع)، حوزه علمیه و کنسولگری',
     quickRoute: '#/tool/18',
     quickLabel: 'تابلوی حوزه و شهریه نجف',
@@ -268,7 +268,7 @@ export const IraqCitiesMap: React.FC<IraqCitiesMapProps> = ({
               </div>
 
               <div className="rounded-xl bg-gradient-to-l from-[#ecf2f0] via-[#e2eae7] to-[#d8e2df] text-[#0b221d] p-3.5 shadow-md flex flex-col justify-between">
-                <div className="text-[11px] font-extrabold text-[#187c6e]">مسیر و مرز نزدیک</div>
+                <div className="text-[11px] font-extrabold text-[#187c6e]">فاصله جاده‌ای تقریبی و مرز نزدیک</div>
                 <div className="mt-1.5 space-y-1 text-[12px] font-bold">
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-[#45635c] font-semibold">فاصله تا نجف:</span>

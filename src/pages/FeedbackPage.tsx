@@ -1,7 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import {
   Copy,
-  Download,
   ExternalLink,
   Lightbulb,
   Mail,
@@ -16,7 +15,6 @@ import { ACTIVE_ITEMS, CITIES } from '../data/catalog';
 import {
   FEEDBACK_KIND_LABELS,
   buildChannelLinks,
-  buildFeedbackJsonPatch,
   deleteFeedbackSubmission,
   formatFeedbackReportText,
   loadSavedFeedback,
@@ -140,40 +138,18 @@ export const FeedbackPage: React.FC<FeedbackPageProps> = ({
       await navigator.clipboard.writeText(formatFeedbackReportText(entry));
       showToast('در بایگانی شما ثبت و متن آماده آن در حافظه کپی شد.');
     } catch {
-      showToast('در بایگانی شما ثبت شد؛ می‌توانید فایل JSON آن را دانلود کنید.');
+      showToast('در بایگانی شما ثبت شد؛ می‌توانید متن آن را کپی یا از راه‌های ارتباطی ارسال کنید.');
     }
     setCurrentText('');
     setSuggestedText('');
     setSourceUrl('');
   };
 
-  const handleExportAllJson = () => {
-    if (history.length === 0) return;
-    const payload = {
-      schema: 'iraqyar-feedback-bundle-v1',
-      exportedAt: new Date().toISOString(),
-      count: history.length,
-      submissions: history.map(buildFeedbackJsonPatch),
-    };
-    const blob = new Blob([JSON.stringify(payload, null, 2)], {
-      type: 'application/json;charset=utf-8',
-    });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `iraqyar-feedback-bundle-${new Date().toISOString().slice(0, 10)}.json`;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-    showToast('بسته JSON همه پیشنهادات و اصلاحات دانلود شد.');
-  };
-
   return (
     <div className="space-y-6">
       <PageHeader
         title="مرکز اصلاح محتوا و پیشنهاد بخش‌های جدید عراقیار"
-        subtitle="در این صفحه می‌توانید برای هر بخش از سامانه اصلاح محتوا ثبت کنید یا ایده بخش و ابزار جدیدی را پیشنهاد دهید. تمام گزارش‌ها همراه با نام فایل دقیق شاخه data آماده ارسال یا دانلود JSON می‌شوند."
+        subtitle="اگر تغییری در قوانین، شماره‌ها، نشانی‌ها یا ابزارها مشاهده کردید یا ایده بخش جدیدی دارید، اینجا ثبت کنید تا پس از بررسی اعمال شود."
         onBack={onBack}
       />
 
@@ -219,12 +195,6 @@ export const FeedbackPage: React.FC<FeedbackPageProps> = ({
                   </option>
                 ))}
               </select>
-              <div className="text-[11px] text-[var(--ink-3)]">
-                فایل داده متناظر در هاست:{' '}
-                <span className="ltr-inline font-mono font-bold text-[var(--ink-2)]">
-                  {routeInfo.dataFile}
-                </span>
-              </div>
             </div>
           )}
 
@@ -360,20 +330,10 @@ export const FeedbackPage: React.FC<FeedbackPageProps> = ({
           </div>
         </form>
 
-        {/* Saved Archive & Admin Export Column */}
+        {/* Saved Archive Column */}
         <aside className="lg:col-span-5 jk-card p-4 sm:p-5 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-base font-black">بایگانی اصلاحات و پیشنهادات شما ({history.length})</h2>
-            {history.length > 0 && (
-              <button
-                type="button"
-                onClick={handleExportAllJson}
-                className="jk-btn !min-h-[36px] !px-3 !text-xs"
-              >
-                <Download className="size-3.5" aria-hidden="true" />
-                <span>خروجی JSON همه موارد</span>
-              </button>
-            )}
+            <h2 className="text-base font-black">بایگانی گزارش‌ها و پیشنهادات شما ({history.length})</h2>
           </div>
 
           {history.length === 0 ? (
@@ -383,7 +343,7 @@ export const FeedbackPage: React.FC<FeedbackPageProps> = ({
                 <Lightbulb className="size-5" aria-hidden="true" />
               </div>
               <p className="text-xs text-[var(--ink-2)] leading-relaxed">
-                هر اصلاحیه یا پیشنهادی که در بخش‌های مختلف سامانه ثبت کنید، اینجا ذخیره می‌شود تا بتوانید هر زمان کپی یا به‌صورت فایل JSON خروجی بگیرید.
+                هر اصلاحیه یا پیشنهادی که در بخش‌های مختلف ثبت کنید، اینجا روی دستگاه شما ذخیره می‌شود تا هر زمان بتوانید کپی یا پیگیری کنید.
               </p>
             </div>
           ) : (
@@ -400,7 +360,7 @@ export const FeedbackPage: React.FC<FeedbackPageProps> = ({
                       </div>
                       <div className="text-[11px] text-[var(--ink-3)] mt-0.5">
                         {FEEDBACK_KIND_LABELS[item.kind]}
-                        {item.dataFile ? ` · ${item.dataFile}` : ''}
+                        {item.city ? ` · ${item.city}` : ''}
                       </div>
                     </div>
                     <div className="flex items-center gap-1 shrink-0">

@@ -230,7 +230,7 @@ export const FinanceExtrasPage: React.FC<FinanceExtrasPageProps> = ({
         }
         subtitle={
           toolId === 7
-            ? 'تعداد هر اسکناس دینار (از ۲۵۰ تا ۵۰٬۰۰۰ دینار) را بزنید تا جمع کل دینار، معادل تومان، دلار و یورو بر اساس rates.json فوری محاسبه شود.'
+            ? 'تعداد هر اسکناس دینار (از ۲۵۰ تا ۵۰٬۰۰۰ دینار) را بزنید تا جمع کل دینار، معادل تومان، دلار و یورو با نرخ روز فوری محاسبه شود.'
             : 'هزینه‌های پرداخت‌شده به دینار، تومان یا دلار را وارد کنید تا سهم هر نفر و دقیق‌ترین مسیر تسویه محاسبه شود.'
         }
         isBookmarked={isBookmarked}
@@ -334,7 +334,7 @@ export const FinanceExtrasPage: React.FC<FinanceExtrasPageProps> = ({
 
             <div className="space-y-2.5 text-sm tabular-nums">
               <div className="flex items-center justify-between rounded-xl bg-white/8 px-3.5 py-2.5">
-                <span className="text-[#c6d8d2]">معادل تومان (نرخ rates.json)</span>
+                <span className="text-[#c6d8d2]">معادل تومان (نرخ روز)</span>
                 <strong className="text-white">
                   {formatFaNumber(banknoteSummary.totalIqd * activeIqd, 0)} تومان
                 </strong>
@@ -521,7 +521,7 @@ export const FinanceExtrasPage: React.FC<FinanceExtrasPageProps> = ({
 
             {/* Settlement Result */}
             <aside className="jk-card-ink p-5 space-y-4">
-              <div className="text-xs font-bold text-[#c6d8d2]">خلاصه تسویه (بر اساس نرخ rates.json)</div>
+              <div className="text-xs font-bold text-[#c6d8d2]">خلاصه تسویه (بر اساس نرخ روز)</div>
               {splitResult && (
                 <>
                   <div className="grid grid-cols-2 gap-3 tabular-nums">

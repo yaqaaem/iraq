@@ -11,6 +11,7 @@ import { fetchPopularToolStats, recordToolClick } from './lib/analytics';
 import { loadAllData } from './lib/dataLoader';
 import type { FeedbackContextTarget } from './lib/feedback';
 import { clearUserState, loadUserState, saveUserState } from './lib/storage';
+import { AdminReviewPage } from './pages/AdminReviewPage';
 import { BookmarksPage } from './pages/BookmarksPage';
 import { ClassifiedsPage } from './pages/community/ClassifiedsPage';
 import { KindnessWallPage } from './pages/community/KindnessWallPage';
@@ -121,12 +122,12 @@ const AppShell: React.FC = () => {
       const okCount = fresh.fileHealth?.filter((f) => f.ok).length ?? 0;
       const totalCount = fresh.fileHealth?.length ?? 0;
       showToast(
-        totalCount > 0
-          ? `فایل‌های داده بازخوانی شد (${okCount} از ${totalCount} فایل سالم)`
-          : 'داده‌ها با موفقیت بازخوانی شد'
+        totalCount > 0 && okCount === totalCount
+          ? 'داده‌های سایت با موفقیت به‌روزرسانی شد'
+          : 'بازخوانی داده‌ها انجام شد'
       );
     } catch {
-      showToast('خطا در بازخوانی فایل‌های شاخه data');
+      showToast('خطا در به‌روزرسانی داده‌ها');
     } finally {
       setReloadingData(false);
     }
@@ -358,6 +359,18 @@ const AppShell: React.FC = () => {
         <BookmarksPage
           bookmarks={userState.bookmarks}
           onToggleBookmark={toggleBookmark}
+          onNavigate={navigate}
+          onBack={goBack}
+        />
+      );
+    }
+
+    if (route === '#/admin') {
+      return (
+        <AdminReviewPage
+          dataset={dataset}
+          reloadingData={reloadingData}
+          onReloadData={handleReloadData}
           onNavigate={navigate}
           onBack={goBack}
         />

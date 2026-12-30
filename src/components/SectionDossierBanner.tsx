@@ -37,12 +37,12 @@ export const SectionDossierBanner: React.FC<SectionDossierBannerProps> = ({
           <span className="flex size-8 items-center justify-center rounded-md border-2 border-[var(--edge-strong)] bg-[var(--mint)] text-[#111]">
             <FileCheck2 className="size-4" />
           </span>
-          <div>
+            <div>
             <h2 className="text-sm font-black text-[var(--ink)]">
-              پرونده پژوهشی مستند این بخش (نسخه نهایی)
+              پرونده جامع و مستند این بخش
             </h2>
             <p className="text-[11.5px] text-[var(--ink-3)]">
-              جمع‌بندی مستند با منابع رسمی، جزئیات اجرایی و کارت‌های استعلام میدانی
+              جمع‌بندی مستند همراه با منابع رسمی و جزئیات اجرایی
             </p>
           </div>
         </div>
@@ -66,14 +66,8 @@ export const SectionDossierBanner: React.FC<SectionDossierBannerProps> = ({
             <div className="min-w-0 space-y-1">
               <div className="flex flex-wrap items-center gap-1.5 text-[10.5px] font-extrabold">
                 <span className="rounded bg-[var(--yellow)]/80 px-1.5 py-0.5 text-[#111]">
-                  موج {unit.wave}
+                  {unit.category}
                 </span>
-                <span className="font-mono text-[var(--ink-3)] ltr-inline">v{unit.revision}</span>
-                {unit.fieldGapIds.length > 0 && (
-                  <span className="text-[var(--ink-3)]">
-                    · {unit.fieldGapIds.length} استعلام میدانی
-                  </span>
-                )}
               </div>
               <div className="text-xs sm:text-[13px] font-black text-[var(--ink)] leading-snug">
                 {unit.title}
@@ -93,9 +87,7 @@ export const SectionDossierBanner: React.FC<SectionDossierBannerProps> = ({
 
       <div className="flex items-center gap-1.5 text-[11px] text-[var(--ink-3)]">
         <BookMarked className="size-3.5 shrink-0" />
-        <span>
-          پرونده‌ها از بسته پژوهشی <span className="font-mono ltr-inline">IraqYar-Dossier-v2</span> در شاخه داده بارگذاری می‌شوند.
-        </span>
+        <span>مطالعه متن کامل با منابع رسمی در آرشیو راهنماهای عراقیار.</span>
       </div>
     </section>
   );

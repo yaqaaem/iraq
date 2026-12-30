@@ -160,8 +160,18 @@ export function resolveRouteMeta(route: string): {
   if (route === '#/dossiers' || route.startsWith('#/dossier/')) {
     return {
       isHome: false,
-      title: route === '#/dossiers' ? 'آرشیو ۲۳ پرونده پژوهشی مستند' : 'مطالعه پرونده پژوهشی مستند',
-      categoryTitle: 'بسته پژوهشی IraqYar-Dossier-v2',
+      title: route === '#/dossiers' ? 'آرشیو راهنماها و پرونده‌های جامع' : 'مطالعه پرونده جامع',
+      categoryTitle: 'آرشیو راهنماهای مستند',
+      categoryId: 'all',
+      catKey: 'mint',
+      icon: FileText,
+    };
+  }
+  if (route === '#/admin') {
+    return {
+      isHome: false,
+      title: 'میز بازبینی محتوا و سلامت سامانه',
+      categoryTitle: 'مدیریت تحریریه',
       categoryId: 'all',
       catKey: 'mint',
       icon: FileText,

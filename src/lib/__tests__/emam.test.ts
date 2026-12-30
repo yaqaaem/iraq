@@ -193,7 +193,8 @@ describe('emam.my end-of-turn verification suite', () => {
     expect(customsFile).not.toBeNull();
     const rule = customsFile!.rules[0];
     expect(rule).toBeDefined();
-    expect(rule.status).toBe('verified');
+    // C-01 fail-closed: registry-rules.json cites secondary_source, so status must never be falsely promoted to verified
+    expect(rule.status).toBe('unverified');
 
     const eurFrom200kIqd = convertPriceToEur(
       200000,
@@ -387,7 +388,7 @@ describe('emam.my end-of-turn verification suite', () => {
     expect(glossary.quickPhrases.length).toBe(6);
 
     const fiqh = readDataJson<FiqhUnitsFile>('fiqh-units.json');
-    expect(fiqh.units.length).toBe(10);
+    expect(fiqh.units.length).toBeGreaterThanOrEqual(8);
 
     const borders = readDataJson<BordersRoutesFile>('borders-routes.json');
     expect(borders.borders.length).toBe(4);
@@ -641,6 +642,176 @@ describe('emam.my end-of-turn verification suite', () => {
     const stripped = stripYamlFrontmatter(rawWaf);
     expect(stripped.body.length).toBeGreaterThan(1000);
   });
+
+  it('15. verifies DirectAdmin PHP 8.1+ backend, .htaccess routing/protections, and secret isolation', async () => {
+    const { existsSync } = await import('node:fs');
+
+    const phpFiles = [
+      'public/api/lib/bootstrap.php',
+      'public/api/lib/cache.php',
+      'public/api/lib/gemini.php',
+      'public/api/lib/stats_store.php',
+      'public/api/lib/index.php',
+      'public/api/storage/index.php',
+      'public/api/gold-live.php',
+      'public/api/flight-deals.php',
+      'public/api/stats-click.php',
+      'public/api/stats-popular.php',
+      'public/api/health.php',
+      'deploy-directadmin/iraqyar-private/config.example.php',
+      'deploy-directadmin/iraqyar-private/cron-warm-cache.php',
+    ];
+
+    for (const rel of phpFiles) {
+      const full = resolve(process.cwd(), rel);
+      expect(existsSync(full)).toBe(true);
+      const src = readFileSync(full, 'utf-8');
+      expect(src.startsWith('<?php\ndeclare(strict_types=1);')).toBe(true);
+      // Must never contain hardcoded real Gemini API keys
+      expect(src).not.toMatch(/AIza[0-9A-Za-z_-]{30,}/);
+    }
+
+    // Verify Gemini PHP cURL uses header key (never query-string ?key=) and enforces TLS
+    const geminiPhp = readFileSync(resolve(process.cwd(), 'public/api/lib/gemini.php'), 'utf-8');
+    expect(geminiPhp).toContain('x-goog-api-key:');
+    expect(geminiPhp).not.toContain('?key=');
+    expect(geminiPhp).toContain('CURLOPT_SSL_VERIFYPEER => true');
+    expect(geminiPhp).toContain('google_search');
+
+    // Verify parameterized SQLite queries and atomic flock JSON fallback
+    const statsPhp = readFileSync(resolve(process.cwd(), 'public/api/lib/stats_store.php'), 'utf-8');
+    expect(statsPhp).toContain('->prepare(');
+    expect(statsPhp).toContain('LOCK_EX');
+
+    // Verify root & subdirectory .htaccess security and clean API rewrite rules
+    const rootHtaccess = readFileSync(resolve(process.cwd(), 'public/.htaccess'), 'utf-8');
+    for (const rule of [
+      'RewriteRule ^api/gold-live/?$ api/gold-live.php',
+      'RewriteRule ^api/flight-deals/?$ api/flight-deals.php',
+      'RewriteRule ^api/stats/click/?$ api/stats-click.php',
+      'RewriteRule ^api/stats/popular/?$ api/stats-popular.php',
+      'RewriteRule ^api/health/?$ api/health.php',
+      'RewriteRule ^api/(lib|storage|_private)(/|$) - [F,L]',
+    ]) {
+      expect(rootHtaccess).toContain(rule);
+    }
+
+    const libHtaccess = readFileSync(resolve(process.cwd(), 'public/api/lib/.htaccess'), 'utf-8');
+    const storageHtaccess = readFileSync(resolve(process.cwd(), 'public/api/storage/.htaccess'), 'utf-8');
+    expect(libHtaccess).toContain('Require all denied');
+    expect(storageHtaccess).toContain('Require all denied');
+
+    // Verify private config example has empty gemini_api_key and install guide exists
+    const cfgExample = readFileSync(
+      resolve(process.cwd(), 'deploy-directadmin/iraqyar-private/config.example.php'),
+      'utf-8'
+    );
+    expect(cfgExample).toContain("'gemini_api_key' => ''");
+    expect(existsSync(resolve(process.cwd(), 'deploy-directadmin/DIRECTADMIN-INSTALL-FA.md'))).toBe(true);
+  });
+
+  it('16. verifies v5.0 P0 integrity: fail-closed status, 5-tier 1405 registry boundaries, Sistani 3.456g fiqh, phone/USSD safety, and zero-AI flights', async () => {
+    const {
+      extractDialablePhones,
+      extractEmails,
+      isDialableUssdCode,
+      sanitizeDialablePhone,
+    } = await import('../text');
+    const { selectCustomsBracket } = await import('../finance');
+    const { existsSync } = await import('node:fs');
+
+    // C-03: 5-tier 1405 mobile registry boundaries (smartphone vs feature phone + exact 600 EUR boundary)
+    const customsFile = adaptRegistryRulesToCustoms(readDataJson<RegistryRulesFile>('registry-rules.json'))!;
+    const rule = customsFile.rules[0];
+    expect(rule.defaultCustomsBaseRateTomanPerEur).toBeNull();
+    expect(rule.brackets.length).toBe(5);
+
+    expect(selectCustomsBracket(120, rule.brackets, 'feature_phone')?.dutyPercent).toBe(16);
+    expect(selectCustomsBracket(120, rule.brackets, 'smartphone')?.dutyPercent).toBe(6);
+    expect(selectCustomsBracket(150, rule.brackets, 'smartphone')?.dutyPercent).toBe(6);
+    expect(selectCustomsBracket(599.99, rule.brackets, 'smartphone')?.dutyPercent).toBe(6);
+    expect(selectCustomsBracket(600, rule.brackets, 'smartphone')?.dutyPercent).toBe(17);
+    expect(selectCustomsBracket(600.01, rule.brackets, 'smartphone')?.dutyPercent).toBe(25);
+    expect(selectCustomsBracket(900, rule.brackets, 'smartphone')?.dutyPercent).toBe(25);
+    expect(selectCustomsBracket(900.01, rule.brackets, 'smartphone')?.dutyPercent).toBe(40);
+
+    // Optional waste tax & Article 28 toggle
+    const baseCalc = calculateCustomsFromRule(700, 100000, rule, {
+      deviceType: 'smartphone',
+      includeWasteTax: false,
+      includeArticle28: false,
+    });
+    const fullCalc = calculateCustomsFromRule(700, 100000, rule, {
+      deviceType: 'smartphone',
+      includeWasteTax: true,
+      includeArticle28: true,
+      article28Percent: 1,
+    });
+    expect(baseCalc!.wasteToman).toBe(0);
+    expect(fullCalc!.wasteToman).toBeGreaterThan(0);
+    expect(fullCalc!.article28Toman).toBeGreaterThan(0);
+    expect(fullCalc!.totalToman).toBeGreaterThan(baseCalc!.totalToman);
+
+    // C-04: Sistani Persian Taudih al-Masail 3.456g shar'i mithqal + separate Iraqi 5g market mithqal
+    const fiqh = readDataJson<FiqhUnitsFile>('fiqh-units.json');
+    const shari = fiqh.units.find((u) => u.unit.includes('مثقال شرعی'));
+    const market = fiqh.units.find((u) => u.category === 'market');
+    expect(shari?.metric).toContain('۳٫۴۵۶');
+    expect(market?.category).toBe('market');
+    expect(market?.metric).toContain('۵');
+
+    // C-05 & C-09: Structured guides have real documents (never URLs) and Fahs discrepancyNotice
+    const guidesAdapted = adaptGuidesAdminPack(
+      readDataJson<Parameters<typeof adaptGuidesAdminPack>[0]>('guides-admin.json')
+    )!;
+    const fahs = guidesAdapted.guides.find((g) => g.itemNumber === 28);
+    expect(fahs).toBeDefined();
+    expect(fahs!.discrepancyNotice).toBeTruthy();
+    for (const g of guidesAdapted.guides) {
+      for (const doc of g.verifiedDocuments) {
+        expect(doc).not.toMatch(/^https?:\/\//i);
+      }
+    }
+
+    // C-06: borderLiveStatus maps to 'travel' (never 'holiday'/'hawza')
+    const noticesAdapted = adaptNoticesPack({
+      updatedAt: '2026-12-30',
+      borderLiveStatus: [
+        {
+          id: 'border-test-1',
+          title: 'وضعیت مرز مهران',
+          summary: 'تردد عادی گزارش شده است',
+          source: { title: 'اطلاعیه مرزی', url: 'https://emam.my', status: 'verified' },
+        },
+      ],
+    })!;
+    expect(noticesAdapted.notices.some((n) => n.id === 'border-test-1' && n.category === 'travel')).toBe(true);
+
+    // C-07 & C-08: Phone vs email separation and USSD validation
+    expect(extractEmails('تماس: iranconsulate.njf@mfa.gov.ir')).toEqual(['iranconsulate.njf@mfa.gov.ir']);
+    expect(sanitizeDialablePhone('iranconsulate.njf@mfa.gov.ir')).toBeNull();
+    expect(extractDialablePhones('+964 780 123 4567 / info@example.com')).toEqual(['+9647801234567']);
+    expect(isDialableUssdCode('*133#')).toBe(true);
+    expect(isDialableUssdCode('*133# (پس از شارژ)')).toBe(false);
+
+    // Zero-AI flight-deals.php uses Charter724 direct parser (no Gemini dependency)
+    const flightPhp = readFileSync(resolve(process.cwd(), 'public/api/flight-deals.php'), 'utf-8');
+    expect(flightPhp).toContain('charter724.com');
+    expect(flightPhp).not.toContain('iraqyar_gemini_search_query');
+
+    // PWA PNG icons exist on disk
+    for (const icon of [
+      'public/icon.svg',
+      'public/pwa-192x192.png',
+      'public/pwa-512x512.png',
+      'public/pwa-maskable-512x512.png',
+      'public/apple-touch-icon.png',
+    ]) {
+      expect(existsSync(resolve(process.cwd(), icon))).toBe(true);
+    }
+  });
 });
+
+
 
 

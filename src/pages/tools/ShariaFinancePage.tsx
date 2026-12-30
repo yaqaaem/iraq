@@ -236,7 +236,7 @@ export const ShariaFinancePage: React.FC<ShariaFinancePageProps> = ({
                 </div>
               </div>
               <div className="rounded-[var(--r)] border border-[var(--edge)] bg-[var(--paper-2)] p-3.5">
-                <div className="text-[11px] font-bold text-[var(--ink-2)]">معادل تومانی (rates.json)</div>
+                <div className="text-[11px] font-bold text-[var(--ink-2)]">معادل تومانی (نرخ روز)</div>
                 <div className="mt-1 text-lg font-black tabular-nums">
                   {fitrahResult.totalToman ? fmtToman(fitrahResult.totalToman) : '—'}
                 </div>
