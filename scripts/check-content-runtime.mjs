@@ -21,9 +21,9 @@ try {
   const [adapter, catalog, finance, extras, gold, rates] = await Promise.all([
     load('contentPackAdapter'),load('catalog'),load('finance'),load('iraqExtras'),load('iraqV3Extras'),load('ratesFeed')
   ]);
-  const review = JSON.parse(readFileSync('docs/content-audit-53-services.json','utf8'));
+  const review = JSON.parse(readFileSync('docs/content-audit-92-services.json','utf8'));
   assert.equal(catalog.ACTIVE_ITEMS.length, 92);
-  assert.equal(review.services.length,53);
+  assert.equal(review.services.length,92);
   assert(review.services.every(s=>catalog.ACTIVE_ITEMS.some(i=>i.route===s.route)));
   const app = readFileSync('src/App.tsx','utf8');
   for(const item of catalog.ACTIVE_ITEMS.filter(i=>review.services.some(s=>s.route===i.route))) {
@@ -31,6 +31,7 @@ try {
     assert(service && readFileSync(service.page,'utf8').length>0,item.route);
     if(item.route.startsWith('#/tool/')) assert(new RegExp('id === '+item.id+'\\b').test(app),item.route);
     if(item.route.startsWith('#/community/')) assert(app.includes(item.route),item.route);
+    if(item.route.startsWith('#/scenario/')) assert(app.includes(item.route.split('/').at(-1)),item.route);
   }
   const holidays = adapter.adaptHolidaysPack(data('holidays.json'));
   const iq27 = holidays.records.filter(x=>x.country==='IQ'&&x.date.startsWith('2027-'));
@@ -68,7 +69,7 @@ try {
   const amount = gold.convertIraqIranGold({amount:1,unit:'iraqi_mithqal',karat:21,unitPrice:null,priceCurrency:'IQD',iqdToman:null,usdToman:null,iran18kGramToman:null});
   assert.equal(amount.pure24kGrams,4.375);
   assert(rates.parseExternalRatesFeed(data('rates.json')).ok);
-  console.log('Runtime content checks passed: 53 routes, 6 schools, 2027 holidays, phone parsing, source confidence, guide routing, currency/customs/fiqh/gold calculations.');
+  console.log('Runtime content checks passed: 92 routes, 6 schools, 2027 holidays, phone parsing, source confidence, guide routing, currency/customs/fiqh/gold calculations.');
 } finally {
   rmSync(dir,{recursive:true,force:true});
 }

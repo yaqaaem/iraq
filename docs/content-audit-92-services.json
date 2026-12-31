@@ -1,0 +1,1335 @@
+{
+  "reviewedAt": "2026-12-31",
+  "scope": "static content and initial route audit; requirements, rates, legal/medical/safety and external services not field verified",
+  "count": 92,
+  "services": [
+    {
+      "id": 1,
+      "route": "#/tool/1",
+      "title": "مبدل هم‌زمان چهارارزی (دینار ↔ تومان ↔ دلار ↔ یورو)",
+      "page": "src/pages/tools/CurrencyToolsPage.tsx",
+      "evidence": "rates.json / نرخ دستی",
+      "result": "نرخ صرافی و نرخ مرجع تفکیک و زمان ثبت نمایش داده می‌شود؛ نرخ لحظه‌ای تضمین نیست.",
+      "remaining": "بررسی تازگی در استقرار و تطبیق نرخ معامله",
+      "status": "reviewed_with_scope",
+      "articles": [
+        "guide-budget-family",
+        "guide-money-exchange",
+        "guide-gold-unit",
+        "guide-bank-account",
+        "guide-shared-expense",
+        "guide-unit-shopping",
+        "guide-rate-reading",
+        "guide-khums-record"
+      ]
+    },
+    {
+      "id": 2,
+      "route": "#/tool/2",
+      "title": "محاسبه‌گر هزینه رجیستری گوشی مسافری ایران",
+      "page": "src/pages/tools/CurrencyToolsPage.tsx",
+      "evidence": "registry-rules.json / guide-phone-customs",
+      "result": "تعرفه پله‌ای گزارش ثانویه است؛ نتیجه برآورد مشروط، نه مبلغ قطعی.",
+      "remaining": "متن بخشنامه و ارزش TSC جاری",
+      "status": "reviewed_with_scope",
+      "articles": [
+        "01-01-phone-registry-1405",
+        "01-02-exit-tax-customs-1405",
+        "guide-phone-customs"
+      ]
+    },
+    {
+      "id": 3,
+      "route": "#/tool/3",
+      "title": "مقایسه‌گر خرید گوشی و کالا (ایران ↔ عراق)",
+      "page": "src/pages/tools/CurrencyToolsPage.tsx",
+      "evidence": "registry-rules.json / rates.json",
+      "result": "مقایسه قیمت خرید با نرخ متفاوت گمرک و اجرت/هزینه‌های واردشده.",
+      "remaining": "قیمت واقعی فروشنده و عوارض",
+      "status": "reviewed_with_scope",
+      "articles": [
+        "01-01-phone-registry-1405",
+        "guide-rate-reading",
+        "guide-phone-customs"
+      ]
+    },
+    {
+      "id": 4,
+      "route": "#/tool/4",
+      "title": "مقایسه کارمزد و روش‌های قانونی انتقال پول (ایران ↔ عراق)",
+      "page": "src/pages/tools/EconomyAndUtilitySuitePage.tsx",
+      "evidence": "بازبینی کد صفحه، کاتالوگ، راهنما و داده مرجع/نمونه",
+      "result": "خالص دریافتی را در هر روش با مبلغ یکسان مقایسه کنید. اختلاف نرخ خرید و فروش، هزینه ثابت، هزینه دریافت‌کننده و مدت انتقال را جداگانه از ارائه‌دهنده مجاز بپرسید؛ اعداد پیش‌فرض محاسبه فقط سناریو هستند و مجاز بودن مسیر انتقال را ثابت نمی‌کنند.",
+      "remaining": "کارمزدهای نمونه و مدل محاسباتی؛ مجوز و نرخ واقعی ارائه‌دهنده نیازمند استعلام.",
+      "status": "reviewed_with_scope",
+      "articles": [
+        "guide-transfer-observatory"
+      ]
+    },
+    {
+      "id": 5,
+      "route": "#/tool/5",
+      "title": "تقسیم هزینه چندارزی (دنگ‌حساب)",
+      "page": "src/pages/tools/FinanceExtrasPage.tsx",
+      "evidence": "iraqExtras.ts / guide-shared-expense",
+      "result": "نرخ نمونه صریح، پیش‌فرض هزینه خالی، جهت پرداخت روشن و حذف عضو دارای خرج مسدود شد.",
+      "remaining": "نرخ توافقی و سهم نامساوی خارج از مدل",
+      "status": "reviewed_with_scope",
+      "articles": [
+        "guide-money-exchange",
+        "guide-shared-expense"
+      ]
+    },
+    {
+      "id": 6,
+      "route": "#/tool/6",
+      "title": "محاسبه‌گر قبض مولّده (آمپری)",
+      "page": "src/pages/tools/CurrencyToolsPage.tsx",
+      "evidence": "guide-electricity-water / نرخ دستی",
+      "result": "آمپر و نرخ محله ورودی است؛ نرخ عمومی سراسری فرض نمی‌شود.",
+      "remaining": "تعرفه و ساعات سرویس مولده در محله",
+      "status": "reviewed_with_scope",
+      "articles": [
+        "05-04-cost-of-living-2026",
+        "guide-budget-family",
+        "guide-electricity-water"
+      ]
+    },
+    {
+      "id": 7,
+      "route": "#/tool/7",
+      "title": "شمارنده اسکناس دینار عراق",
+      "page": "src/pages/tools/FinanceExtrasPage.tsx",
+      "evidence": "iraqExtras.ts / نرخ دستی",
+      "result": "شمارش اولیه صفر؛ نرخ نمونه در رسید و صفحه مشخص؛ اسکناس واقعی را ابزار احراز نمی‌کند.",
+      "remaining": "راستی‌آزمایی نرخ و اسکناس",
+      "status": "reviewed_with_scope",
+      "articles": [
+        "guide-money-exchange",
+        "guide-study-workflow",
+        "guide-shared-expense",
+        "guide-khums-record"
+      ]
+    },
+    {
+      "id": 8,
+      "route": "#/tool/8",
+      "title": "مقایسه زنده طلای ۲۱ عیار عراق ↔ ۱۸ عیار تهران",
+      "page": "src/pages/tools/GoldComparePage.tsx",
+      "evidence": "rates.json / guide-gold-unit",
+      "result": "حذف نرخ ثابت پنهان، برچسب برآورد عراق، عدم توصیه قطعی خرید و مقایسه حسابی عیار.",
+      "remaining": "نرخ فروشنده، اجرت و نرخ ارز",
+      "status": "reviewed_with_scope",
+      "articles": [
+        "guide-gold-unit",
+        "guide-fiqh-measures",
+        "guide-rate-reading"
+      ]
+    },
+    {
+      "id": 9,
+      "route": "#/tool/9",
+      "title": "مقایسه قیمت واحد خرید روزمره (کیلو / لیتر / عدد)",
+      "page": "src/pages/tools/UnitPriceComparePage.tsx",
+      "evidence": "iraqV3Extras.ts / guide-unit-shopping",
+      "result": "کیفیت، وزن خالص و هزینه جانبی از قیمت واحد جدا شد.",
+      "remaining": "ورودی کالا و واحدهای هم‌نوع",
+      "status": "reviewed_with_scope",
+      "articles": [
+        "05-04-cost-of-living-2026",
+        "guide-budget-family",
+        "guide-money-exchange",
+        "guide-unit-shopping"
+      ]
+    },
+    {
+      "id": 10,
+      "route": "#/tool/10",
+      "title": "ساعت و تاریخ دوگانه ایران و عراق",
+      "page": "src/pages/tools/CalendarToolsPage.tsx",
+      "evidence": "lunar-overrides.json / calendar.ts",
+      "result": "تقویم محاسباتی و اعلام رسمی جدا؛ هیچ اختلاف قمری ثابت فرض نشده.",
+      "remaining": "اعلام روز هلال از مرجع",
+      "status": "reviewed_with_scope",
+      "articles": [
+        "02-01-calendar-1405-official",
+        "guide-calendar-two-countries"
+      ]
+    },
+    {
+      "id": 11,
+      "route": "#/tool/11",
+      "title": "تقویم مشترک تعطیلات ایران و عراق",
+      "page": "src/pages/tools/CalendarToolsPage.tsx",
+      "evidence": "holidays.json / قانون ۱۲/۲۰۲۴",
+      "result": "اصلاح ۲۵ ژوئن عاشورا، پنج تعطیلی ثابت ۲۰۲۷، برچسب نیازمند بررسی و نبود رکورد نه روز کاری.",
+      "remaining": "تعطیلی قمری ۲۰۲۷ و ابلاغ استانی",
+      "status": "reviewed_with_scope",
+      "articles": [
+        "02-01-calendar-1405-official",
+        "guide-calendar-two-countries"
+      ]
+    },
+    {
+      "id": 12,
+      "route": "#/tool/12",
+      "title": "مبدل سه‌گانه تاریخ (شمسی ↔ میلادی ↔ قمری)",
+      "page": "src/pages/tools/CalendarToolsPage.tsx",
+      "evidence": "calendar.ts",
+      "result": "تبدیل قمری محاسباتی نام‌گذاری شده، نه جایگزین استهلال.",
+      "remaining": "کنترل اعتبار تاریخ و اعلام مرجع",
+      "status": "reviewed_with_scope",
+      "articles": [
+        "02-01-calendar-1405-official",
+        "guide-calendar-two-countries"
+      ]
+    },
+    {
+      "id": 13,
+      "route": "#/tool/13",
+      "title": "شمارش معکوس مناسبت‌ها",
+      "page": "src/pages/tools/CalendarToolsPage.tsx",
+      "evidence": "countdowns.json",
+      "result": "تاریخ قطعی/احتمالی، توضیح و ثبت فایل تقویم تفکیک دارد.",
+      "remaining": "اعلام رسمی مناسبت و تحویل سال",
+      "status": "reviewed_with_scope",
+      "articles": [
+        "02-01-calendar-1405-official",
+        "guide-calendar-two-countries"
+      ]
+    },
+    {
+      "id": 14,
+      "route": "#/tool/14",
+      "title": "اوقات شرعی و مقایسه افق دو شهر",
+      "page": "src/pages/tools/CalendarToolsPage.tsx",
+      "evidence": "prayer-cities.json / calendar.ts",
+      "result": "محاسبه نجومی با روش انتخابی؛ راهنمای جداگانه نماز در سفر.",
+      "remaining": "تطبیق پارامتر افق با مرجع تقلید",
+      "status": "reviewed_with_scope",
+      "articles": [
+        "02-01-calendar-1405-official",
+        "guide-prayer-travel"
+      ]
+    },
+    {
+      "id": 15,
+      "route": "#/tool/15",
+      "title": "فاصله‌سنج تاریخ و محاسبه مهلت ویزا و اقامت",
+      "page": "src/pages/tools/DateDeadlinePage.tsx",
+      "evidence": "guide-residency-renewal",
+      "result": "مهلت‌های آماده صرفاً نمونه محاسباتی‌اند؛ مدرک شخص مقدم است.",
+      "remaining": "مهلت واقعی و نقطه شروع شمارش",
+      "status": "reviewed_with_scope",
+      "articles": [
+        "05-01-entry-visa-residency",
+        "guide-entry-first-week",
+        "guide-residency-renewal",
+        "guide-school-year-plan",
+        "guide-calendar-two-countries",
+        "guide-temporary-car"
+      ]
+    },
+    {
+      "id": 16,
+      "route": "#/tool/16",
+      "title": "تقویم رویدادهای فرهنگی، حوزوی و مناسبت‌های شخصی + خروجی .ics",
+      "page": "src/pages/tools/HawzaAndCultureSuitePage.tsx",
+      "evidence": "بازبینی کد صفحه، کاتالوگ، راهنما و داده مرجع/نمونه",
+      "result": "رویداد را با تاریخ، ساعت عراق، محل و برگزارکننده ثبت کنید. پس از وارد کردن فایل ICS در تقویم شخصی، زمان و منطقه زمانی آن را کنترل کنید؛ دعوت‌نامه ذخیره‌شده جانشین اطلاعیه جدید برگزارکننده نیست.",
+      "remaining": "رویدادها و خروجی تقویم؛ تاریخ و برگزاری نیازمند تأیید صاحب رویداد.",
+      "status": "reviewed_with_scope",
+      "articles": [
+        "guide-academic-calendar"
+      ]
+    },
+    {
+      "id": 17,
+      "route": "#/tool/17",
+      "title": "تابلوی وضعیت دروس و حوزه نجف",
+      "page": "src/pages/tools/HawzaNoticesPage.tsx",
+      "evidence": "notices.json / guide-study-workflow",
+      "result": "نبود گزارش معادل دایر بودن درس نیست؛ اطلاعیه تاریخ و منبع دارد.",
+      "remaining": "دفتر استاد و برنامه روز",
+      "status": "reviewed_with_scope",
+      "articles": [
+        "03-01-hawza-seminaries",
+        "guide-hawza-study",
+        "guide-hawza-library",
+        "guide-study-workflow"
+      ]
+    },
+    {
+      "id": 18,
+      "route": "#/tool/18",
+      "title": "تابلوی پرداخت شهریه دفاتر مراجع",
+      "page": "src/pages/tools/HawzaNoticesPage.tsx",
+      "evidence": "notices.json / guide-hawza-study",
+      "result": "گزارش شهریه با زمان و منبع و وضعیت انقضا جدا می‌شود.",
+      "remaining": "دفتر مرجع، موعد و استحقاق فردی",
+      "status": "reviewed_with_scope",
+      "articles": [
+        "03-02-maraji-libraries",
+        "guide-hawza-study"
+      ]
+    },
+    {
+      "id": 19,
+      "route": "#/tool/19",
+      "title": "خبرخوان فشرده اطلاعیه‌های طلاب",
+      "page": "src/pages/tools/HawzaNoticesPage.tsx",
+      "evidence": "notices.json",
+      "result": "اطلاعیه منقضی جدا؛ گزارش جایگزین منبع اصلی نیست.",
+      "remaining": "پیگیری اعلان رسمی و زمان نشر",
+      "status": "reviewed_with_scope",
+      "articles": [
+        "03-02-maraji-libraries",
+        "guide-hawza-study"
+      ]
+    },
+    {
+      "id": 20,
+      "route": "#/tool/20",
+      "title": "تقویم آموزشی و جست‌وجوی دروس حوزه علمیه نجف",
+      "page": "src/pages/tools/HawzaAndCultureSuitePage.tsx",
+      "evidence": "بازبینی کد صفحه، کاتالوگ، راهنما و داده مرجع/نمونه",
+      "result": "نام استاد، سطح، زبان تدریس و زمان مورد نیاز را مشخص کنید؛ گزینه مناسب را در فهرست پیدا کنید، سپس از مدرسه یا دفتر استاد محل و برنامه همان هفته را بپرسید. تغییر فصل یا تعطیلی محلی می‌تواند برنامه را عوض کند.",
+      "remaining": "فهرست جست‌وجو و الگوی آموزشی؛ حضور و ظرفیت نیازمند تماس.",
+      "status": "reviewed_with_scope",
+      "articles": [
+        "guide-academic-calendar"
+      ]
+    },
+    {
+      "id": 21,
+      "route": "#/tool/21",
+      "title": "کتابخانه‌های تخصصی نجف و فراخوان‌های علمی و پژوهشی",
+      "page": "src/pages/tools/HawzaAndCultureSuitePage.tsx",
+      "evidence": "بازبینی کد صفحه، کاتالوگ، راهنما و داده مرجع/نمونه",
+      "result": "نام دقیق کتاب یا موضوع را جست‌وجو کنید. قبل از مراجعه، عضویت، امکان مطالعه نسخه خطی، ساعات دسترسی و ضوابط تصویربرداری را از خود کتابخانه بپرسید؛ فراخوان را با تاریخ پایان و برگزارکننده اصلی بسنجید.",
+      "remaining": "فهرست کتابخانه و فراخوان؛ امکان دسترسی نیازمند استعلام.",
+      "status": "reviewed_with_scope",
+      "articles": [
+        "guide-library-collaboration"
+      ]
+    },
+    {
+      "id": 22,
+      "route": "#/tool/22",
+      "title": "برنامه‌ریز هفتگی مباحثه و پاورقی‌ساز پژوهشی",
+      "page": "src/pages/tools/HawzaAndCultureSuitePage.tsx",
+      "evidence": "بازبینی کد صفحه، کاتالوگ، راهنما و داده مرجع/نمونه",
+      "result": "برای مباحثه موضوع مشخص، منبع اصلی، زمان و مسئول ارائه تعیین کنید. خروجی پاورقی را با صفحه واقعی و مشخصات همان چاپ کتاب تطبیق دهید؛ صفحه یا شماره جلد نمونه را به عنوان سند استفاده نکنید.",
+      "remaining": "برنامه محلی و قالب پاورقی؛ تطبیق با نسخه اصلی.",
+      "status": "reviewed_with_scope",
+      "articles": [
+        "guide-academic-calendar"
+      ]
+    },
+    {
+      "id": 23,
+      "route": "#/guide/23",
+      "title": "چک‌لیست و راهنمای مدارک ورود به عراق",
+      "page": "src/pages/GuidePage.tsx",
+      "evidence": "guides-admin.json / entry-visa-iraq",
+      "result": "حذف تعمیم ۳۰ روز از سؤال و راهنمای سفر؛ شرایط فردی و مسیر استعلام.",
+      "remaining": "نوع ورود، سمت مرز و گذرنامه",
+      "status": "reviewed_with_scope",
+      "articles": [
+        "01-02-exit-tax-customs-1405",
+        "05-01-entry-visa-residency",
+        "guide-entry-first-week",
+        "guide-school-choice",
+        "guide-travel-total-cost"
+      ]
+    },
+    {
+      "id": 24,
+      "route": "#/guide/24",
+      "title": "راهنمای اقامت حوزوی و تمدید آن",
+      "page": "src/pages/GuidePage.tsx",
+      "evidence": "guides-admin.json / residency-iqama-hawza",
+      "result": "مهلت و جریمه وابسته به وضعیت، مدارک و رسید مشخص.",
+      "remaining": "اداره استان و نوع اقامت",
+      "status": "reviewed_with_scope",
+      "articles": [
+        "05-01-entry-visa-residency",
+        "05-02-wafideen",
+        "guide-entry-first-week",
+        "guide-residency-renewal",
+        "guide-documents-privacy",
+        "guide-consular-loss"
+      ]
+    },
+    {
+      "id": 25,
+      "route": "#/tool/25",
+      "title": "برآوردگر هزینه‌های اولیه و بودجه ماهانه زندگی",
+      "page": "src/pages/tools/BudgetPage.tsx",
+      "evidence": "guide-budget-family / cost-of-living",
+      "result": "نمونه بودجه نه تعرفه محلی؛ ودیعه و مخارج ماهانه تفکیک شده‌اند.",
+      "remaining": "قیمت محله و نیاز خانواده",
+      "status": "reviewed_with_scope",
+      "articles": [
+        "05-04-cost-of-living-2026",
+        "guide-housing-contract",
+        "guide-budget-family",
+        "guide-electricity-water"
+      ]
+    },
+    {
+      "id": 26,
+      "route": "#/tool/26",
+      "title": "راهنمای اجاره منزل و چک‌لیست تحویل خانه",
+      "page": "src/pages/tools/HousingChecklistsPage.tsx",
+      "evidence": "guides-admin.json / guide-housing-handover",
+      "result": "ودیعه و کمیسیون توافقی؛ صورت تحویل، مالکیت، قبوض.",
+      "remaining": "اختیار مالک، مبلغ و متن قرارداد",
+      "status": "reviewed_with_scope",
+      "articles": [
+        "05-03-housing-setup",
+        "06-02-glossary-admin-housing",
+        "guide-housing-contract",
+        "guide-electricity-water",
+        "guide-housing-handover"
+      ]
+    },
+    {
+      "id": 27,
+      "route": "#/tool/27",
+      "title": "چک‌لیست تشکیل خانه جدید و سکونت اولیه",
+      "page": "src/pages/tools/HousingChecklistsPage.tsx",
+      "evidence": "guide-electricity-water",
+      "result": "چک‌لیست وسایل و انشعاب با اولویت نیاز؛ قیمت نمونه الزام نیست.",
+      "remaining": "زیرساخت محله و هزینه واقعی",
+      "status": "reviewed_with_scope",
+      "articles": [
+        "05-03-housing-setup",
+        "guide-housing-contract",
+        "guide-electricity-water",
+        "guide-housing-handover"
+      ]
+    },
+    {
+      "id": 28,
+      "route": "#/guide/28",
+      "title": "راهنمای بررسی سلامت بدو اقامت",
+      "page": "src/pages/GuidePage.tsx",
+      "evidence": "guides-admin.json / medical-screening-wafideen",
+      "result": "اختلاف مهلت و شمول فحص اعلام شده، مسیر مراجعه از مرجع.",
+      "remaining": "مرکز مجاز، معافیت، آزمایش و مهلت",
+      "status": "reviewed_with_scope",
+      "articles": [
+        "05-02-wafideen",
+        "guide-entry-first-week"
+      ]
+    },
+    {
+      "id": 29,
+      "route": "#/directory/29",
+      "title": "مدارس بچه‌ها (ایرانی و عراقی)",
+      "page": "src/pages/DirectoryPage.tsx",
+      "evidence": "schools-iraq.json",
+      "result": "شش مدرسه و انتخاب شهر از خود داده؛ هزینه و پذیرش استعلامی.",
+      "remaining": "پایه فعال، ظرفیت، شهریه و نشانی‌های بدون تماس",
+      "status": "reviewed_with_scope",
+      "articles": [
+        "09-01-iranian-schools",
+        "09-02-iraqi-schools-eschool",
+        "guide-school-choice",
+        "guide-school-transfer",
+        "guide-school-year-plan"
+      ]
+    },
+    {
+      "id": 30,
+      "route": "#/directory/30",
+      "title": "حوزه‌های ایرانی در عراق",
+      "page": "src/pages/DirectoryPage.tsx",
+      "evidence": "seminaries-and-libraries.json",
+      "result": "تفکیک مدرسه، دفتر و کتابخانه؛ راهنمای پژوهش و مباحثه.",
+      "remaining": "ارتباط جاری، ظرفیت و شرایط عضویت",
+      "status": "reviewed_with_scope",
+      "articles": [
+        "03-01-hawza-seminaries",
+        "guide-hawza-study",
+        "guide-hawza-library"
+      ]
+    },
+    {
+      "id": 31,
+      "route": "#/directory/31",
+      "title": "نمایندگی‌ها و نهادهای ایرانی در عراق",
+      "page": "src/pages/DirectoryPage.tsx",
+      "evidence": "missions-iraq.json",
+      "result": "شماره ناقص نجف حذف؛ اعتبار تماس/نشانی صریح.",
+      "remaining": "مراجعه و ساعات نمایندگی",
+      "status": "reviewed_with_scope",
+      "articles": [
+        "10-01-diplomatic-missions",
+        "10-02-iranian-institutions",
+        "guide-consular-loss"
+      ]
+    },
+    {
+      "id": 32,
+      "route": "#/directory/32",
+      "title": "مراکز درمانی ایرانی",
+      "page": "src/pages/DirectoryPage.tsx",
+      "evidence": "healthcare.json",
+      "result": "آدرس‌های قدیمی درمانگاه با هشدار استعلام؛ عدم تضمین فعالیت.",
+      "remaining": "درمانگاه فعال و زبان خدمات",
+      "status": "reviewed_with_scope",
+      "articles": [
+        "11-01-healthcare-directory",
+        "guide-clinic-visit",
+        "guide-medical-followup"
+      ]
+    },
+    {
+      "id": 33,
+      "route": "#/directory/33",
+      "title": "مراکز درمانی عراقی",
+      "page": "src/pages/DirectoryPage.tsx",
+      "evidence": "healthcare.json",
+      "result": "سه بیمارستان با صفحه تماس رسمی بررسی؛ شماره تخصصی و رزرو تفکیک.",
+      "remaining": "ساعات بخش، ظرفیت و هزینه پذیرش",
+      "status": "reviewed_with_scope",
+      "articles": [
+        "06-03-glossary-health-daily",
+        "11-01-healthcare-directory",
+        "guide-clinic-visit",
+        "guide-medical-followup"
+      ]
+    },
+    {
+      "id": 34,
+      "route": "#/directory/34",
+      "title": "امکانات و تسهیلات درمانی طلاب و عتبات",
+      "page": "src/pages/DirectoryPage.tsx",
+      "evidence": "healthcare.json / studentDiscountNote",
+      "result": "گزارش پیگیری تسهیلات، نه تأیید حق تخفیف.",
+      "remaining": "معرفی‌نامه، بیمه و شمول خانواده",
+      "status": "reviewed_with_scope",
+      "articles": [
+        "11-01-healthcare-directory",
+        "guide-clinic-visit"
+      ]
+    },
+    {
+      "id": 35,
+      "route": "#/directory/35",
+      "title": "پزشکان و خدمات سلامت فارسی‌زبان",
+      "page": "src/pages/DirectoryPage.tsx",
+      "evidence": "healthcare.json",
+      "result": "مسیر یافتن پزشک فارسی‌زبان، نه فهرست افراد تأییدشده.",
+      "remaining": "زبان، تخصص و نوبت پزشک",
+      "status": "reviewed_with_scope",
+      "articles": [
+        "11-01-healthcare-directory",
+        "guide-clinic-visit",
+        "guide-medical-followup"
+      ]
+    },
+    {
+      "id": 36,
+      "route": "#/guide/36",
+      "title": "دریافت گواهینامه رانندگی عراقی و بین‌المللی",
+      "page": "src/pages/GuidePage.tsx",
+      "evidence": "guides-admin.json / guide-driving-precheck",
+      "result": "حق رانندگی و گواهینامه/ترجمه تفکیک؛ استعلام فردی.",
+      "remaining": "مرجع ترافیک، بیمه، گواهینامه",
+      "status": "reviewed_with_scope",
+      "articles": [
+        "12-01-driving-license-idp",
+        "guide-temporary-car",
+        "guide-driving-precheck"
+      ]
+    },
+    {
+      "id": 37,
+      "route": "#/guide/37",
+      "title": "حساب بانکی و کارت بانکی بین‌المللی در عراق",
+      "page": "src/pages/GuidePage.tsx",
+      "evidence": "guides-admin.json / guide-bank-account",
+      "result": "حذف بازه مبلغ تأییدنشده و عدم تضمین پذیرش اتباع.",
+      "remaining": "بانک، شعبه، کارت و KYC",
+      "status": "reviewed_with_scope",
+      "articles": [
+        "12-02-banking-cards",
+        "guide-bank-account",
+        "guide-payment-security"
+      ]
+    },
+    {
+      "id": 38,
+      "route": "#/guide/38",
+      "title": "دریافت کارت سکن (بطاقة السكن)",
+      "page": "src/pages/GuidePage.tsx",
+      "evidence": "guides-admin.json / guide-documents-privacy",
+      "result": "سند سکن و تأیید مختار جدا؛ جایگزینی و هزینه تضمین نمی‌شود.",
+      "remaining": "اداره پذیرنده و شرایط شخص",
+      "status": "reviewed_with_scope",
+      "articles": [
+        "07-01-letter-templates",
+        "12-03-sakan-card",
+        "guide-residency-renewal",
+        "guide-housing-contract"
+      ]
+    },
+    {
+      "id": 39,
+      "route": "#/tool/39",
+      "title": "یادآور گذرنامه و اقامت خانواده",
+      "page": "src/pages/tools/DocumentReminderPage.tsx",
+      "evidence": "iraqExtras.ts / guide-documents-privacy",
+      "result": "یادداشت بدون داده حساس؛ هشدار تقویم وابسته به برنامه مقصد.",
+      "remaining": "ورود صحیح تاریخ و فعال‌سازی هشدار",
+      "status": "reviewed_with_scope",
+      "articles": [
+        "05-01-entry-visa-residency",
+        "guide-entry-first-week",
+        "guide-residency-renewal",
+        "guide-documents-privacy",
+        "guide-school-year-plan"
+      ]
+    },
+    {
+      "id": 40,
+      "route": "#/tool/40",
+      "title": "راهنمای مسیر و شرایط معمول گذرگاه‌های ایران ↔ عراق",
+      "page": "src/pages/tools/TravelAndAdminSuitePage.tsx",
+      "evidence": "بازبینی کد صفحه، کاتالوگ، راهنما و داده مرجع/نمونه",
+      "result": "جدول مرز را برای مقایسه مسیر و برنامه‌ریزی استفاده کنید، نه تأیید باز بودن لحظه‌ای. گذرگاه، جهت عبور، وسیله نقلیه، تاریخ و شرایط مسافر را در اطلاعیه مرجع مرزی یا شرکت حمل‌ونقل همان روز بررسی کنید.",
+      "remaining": "فاصله و وضعیت مرجع/برآوردی؛ وضعیت واقعی مرز نیازمند استعلام.",
+      "status": "reviewed_with_scope",
+      "articles": [
+        "guide-border-trip"
+      ]
+    },
+    {
+      "id": 41,
+      "route": "#/tool/41",
+      "title": "مقایسه هزینه سفر زمینی و هوایی + اضافه‌بار کتاب",
+      "page": "src/pages/tools/TravelCostComparePage.tsx",
+      "evidence": "iraqV4Extras.ts / guide-travel-total-cost",
+      "result": "مبالغ اولیه سناریو؛ بلیت و بار و عوارض قابل ویرایش.",
+      "remaining": "نرخ واقعی و مجموع هزینه خارج از ابزار",
+      "status": "reviewed_with_scope",
+      "articles": [
+        "05-05-borders-airports",
+        "guide-travel-total-cost",
+        "guide-prayer-travel",
+        "guide-flight-ticket-check"
+      ]
+    },
+    {
+      "id": 42,
+      "route": "#/tool/42",
+      "title": "چک‌لیست جامع سفر، مرز و خدمات کنسولی",
+      "page": "src/pages/tools/TravelAndAdminSuitePage.tsx",
+      "evidence": "بازبینی کد صفحه، کاتالوگ، راهنما و داده مرجع/نمونه",
+      "result": "چک‌لیست را بر اساس نوع سفر و همراهان تکمیل کنید؛ تاریخ انقضای گذرنامه، مدارک کودک و مجوز خودرو را جدا بررسی کنید. تیک زدن فقط یادداشت شخصی است و تأیید کنسولی یا مجوز ورود نیست.",
+      "remaining": "چک‌لیست محلی؛ شرایط ورود و اسناد مورد نیاز متغیر.",
+      "status": "reviewed_with_scope",
+      "articles": [
+        "guide-border-trip"
+      ]
+    },
+    {
+      "id": 43,
+      "route": "#/tool/43",
+      "title": "ساعات کاری معمول ادارات، بانک‌ها و مراکز عراق",
+      "page": "src/pages/tools/TravelAndAdminSuitePage.tsx",
+      "evidence": "بازبینی کد صفحه، کاتالوگ، راهنما و داده مرجع/نمونه",
+      "result": "وضعیت باز یا بسته از الگوی ساعت و روز کاری محاسبه می‌شود؛ تعطیلی استثنایی، شیفت پذیرش یا پایان پذیرش پرونده ممکن است متفاوت باشد. پیش از حرکت با همان شعبه یا اداره تماس بگیرید.",
+      "remaining": "برنامه معمول و وضعیت محاسباتی؛ نه تأیید لحظه‌ای شعبه.",
+      "status": "reviewed_with_scope",
+      "articles": [
+        "guide-admin-office"
+      ]
+    },
+    {
+      "id": 44,
+      "route": "#/links/44",
+      "title": "پیوندکده گروه‌ها و کانال‌های ایرانیان عراق",
+      "page": "src/pages/LinksPage.tsx",
+      "evidence": "guide-community-links",
+      "result": "راهنمای اختصاصی اعتبار گروه، عدم تضمین HTTPS و بررسی مدیر.",
+      "remaining": "عضویت، محتوای جاری، لینک‌های بسته",
+      "status": "reviewed_with_scope",
+      "articles": [
+        "guide-community-links"
+      ]
+    },
+    {
+      "id": 45,
+      "route": "#/links/45",
+      "title": "پیوندکده تخصصی طلاب نجف",
+      "page": "src/pages/LinksPage.tsx",
+      "evidence": "seminaries-and-libraries.json / guide-hawza-library",
+      "result": "مرجع جاری و زمان برنامه علمی را مستقل تطبیق دهید.",
+      "remaining": "ساعات و صحت کانال‌ها",
+      "status": "reviewed_with_scope",
+      "articles": [
+        "03-02-maraji-libraries",
+        "10-02-iranian-institutions",
+        "guide-hawza-library",
+        "guide-community-links"
+      ]
+    },
+    {
+      "id": 46,
+      "route": "#/links/46",
+      "title": "پرتال امن پیوندهای رسمی ایران و عراق",
+      "page": "src/pages/LinksPage.tsx",
+      "evidence": "official-links.json / guide-payment-security",
+      "result": "شناخت دامنه کامل و عدم تعمیم پسوند یا HTTPS به اعتبار.",
+      "remaining": "پیوندهای نیازمند بازبینی دوره‌ای",
+      "status": "reviewed_with_scope",
+      "articles": [
+        "10-01-diplomatic-missions",
+        "guide-consular-loss",
+        "guide-payment-security",
+        "guide-community-links"
+      ]
+    },
+    {
+      "id": 47,
+      "route": "#/tool/47",
+      "title": "دایرکتوری خدمات فارسی‌زبان و تعمیرات منزل در عراق",
+      "page": "src/pages/tools/HawzaAndCultureSuitePage.tsx",
+      "evidence": "بازبینی کد صفحه، کاتالوگ، راهنما و داده مرجع/نمونه",
+      "result": "نوع تعمیر یا خدمت را مشخص کنید و از چند ارائه‌دهنده قیمت و محدوده کار بخواهید. قبل از ورود فرد به منزل هویت و زمان مراجعه را با خانواده هماهنگ کنید؛ فهرست معرفی به معنی تضمین کیفیت یا صلاحیت حرفه‌ای نیست.",
+      "remaining": "دایرکتوری و عبارات خدمات؛ هویت، قیمت و کیفیت نیازمند بررسی.",
+      "status": "reviewed_with_scope",
+      "articles": [
+        "guide-local-support"
+      ]
+    },
+    {
+      "id": 48,
+      "route": "#/tool/48",
+      "title": "کتاب‌یار، امانت کتاب و فرصت‌های تدریس و همکاری",
+      "page": "src/pages/tools/HawzaAndCultureSuitePage.tsx",
+      "evidence": "بازبینی کد صفحه، کاتالوگ، راهنما و داده مرجع/نمونه",
+      "result": "عنوان، نویسنده، چاپ و وضعیت کتاب را برای امانت یا مبادله مشخص کنید و زمان بازگشت و مسئولیت خسارت را توافق کنید. برای تدریس یا همکاری، از انتشار شماره هویتی و اطلاعات غیرضروری پرهیز کنید و اعتبار درخواست‌کننده را مستقل بررسی کنید.",
+      "remaining": "معرفی همکاری و ثبت محلی؛ ثبت درخواست به معنای توافق یا پذیرش نیست.",
+      "status": "reviewed_with_scope",
+      "articles": [
+        "guide-library-collaboration"
+      ]
+    },
+    {
+      "id": 49,
+      "route": "#/tool/49",
+      "title": "کدهای USSD اپراتورهای عراق و شماره‌های اضطراری",
+      "page": "src/pages/tools/DailyIraqToolsPage.tsx",
+      "evidence": "telecom-ussd.json / emergency-contacts.json",
+      "result": "کدهای زین اصلاح، بسته‌های نمونه و اضطراری اقلیم تفکیک.",
+      "remaining": "تعرفه و کدهای متغیر اپراتور",
+      "status": "reviewed_with_scope",
+      "articles": [
+        "06-01-telecom-internet",
+        "guide-mobile-packages"
+      ]
+    },
+    {
+      "id": 50,
+      "route": "#/tool/50",
+      "title": "مقایسه بسته‌های اینترنت سیم‌کارت، رومینگ و اینترنت خانگی عراق",
+      "page": "src/pages/tools/EconomyAndUtilitySuitePage.tsx",
+      "evidence": "بازبینی کد صفحه، کاتالوگ، راهنما و داده مرجع/نمونه",
+      "result": "حجم، مدت اعتبار، قیمت نهایی، محدودیت مصرف و تمدید خودکار را در کنار هزینه هر گیگابایت مقایسه کنید. تعرفه‌ها نمونه‌اند؛ قبل از خرید در اپ یا وب‌سایت رسمی اپراتور بررسی کنید. آنتن‌دهی واقعی را در محل استفاده بسنجید.",
+      "remaining": "بسته و هزینه نمونه؛ تعرفه، کد و پوشش نیازمند استعلام.",
+      "status": "reviewed_with_scope",
+      "articles": [
+        "guide-internet-generator"
+      ]
+    },
+    {
+      "id": 51,
+      "route": "#/tool/51",
+      "title": "پایشگر زنده آب‌وهوا، گرما و گردوغبار عراق (AQI)",
+      "page": "src/pages/tools/EconomyAndUtilitySuitePage.tsx",
+      "evidence": "بازبینی کد صفحه، کاتالوگ، راهنما و داده مرجع/نمونه",
+      "result": "شهر، زمان ثبت و کیفیت داده را بررسی کنید. شاخص هوا تخمین وضعیت محیط است نه تشخیص پزشکی و ممکن است با محله شما متفاوت باشد؛ هشدارهای رسمی و توصیه متخصص برای شرایط شخصی اولویت دارند. در وضعیت حاد به خدمات درمانی مراجعه کنید.",
+      "remaining": "داده API هوا؛ تازگی، دسترس‌پذیری و توصیه بالینی نیازمند بررسی.",
+      "status": "reviewed_with_scope",
+      "articles": [
+        "guide-weather-health"
+      ]
+    },
+    {
+      "id": 52,
+      "route": "#/tool/52",
+      "title": "مکالمه لهجه عراقی و کارت نشانی تاکسی",
+      "page": "src/pages/tools/DailyIraqToolsPage.tsx",
+      "evidence": "glossary-phrases.json",
+      "result": "۲۰۲ واژه و ۱۵۳ عبارت؛ تفکیک عربی معیار و گفتار.",
+      "remaining": "لهجه منطقه‌ای و نمونه‌های اداری جدید",
+      "status": "reviewed_with_scope",
+      "articles": [
+        "06-02-glossary-admin-housing",
+        "06-03-glossary-health-daily",
+        "guide-school-choice",
+        "guide-clinic-visit",
+        "guide-mobile-packages",
+        "guide-medical-followup"
+      ]
+    },
+    {
+      "id": 53,
+      "route": "#/tool/53",
+      "title": "برآورد آمپر وسایل خانه، نرخ مولّده محله‌ها و دفتر قبوض",
+      "page": "src/pages/tools/EconomyAndUtilitySuitePage.tsx",
+      "evidence": "بازبینی کد صفحه، کاتالوگ، راهنما و داده مرجع/نمونه",
+      "result": "فهرست وسایل را با توان روی پلاک دستگاه و الگوی همزمانی مصرف تکمیل کنید. برآورد آمپر جایگزین بررسی سیم‌کشی، حفاظت و ظرفیت واقعی توسط برق‌کار نیست؛ اگر فیوز مرتب قطع می‌شود از افزایش خودسرانه ظرفیت پرهیز کنید. مبلغ قبض واقعی را جدا از نمونه محله ثبت کنید.",
+      "remaining": "توان و نرخ نمونه، دفتر محلی؛ تأیید فنی برق و قبض لازم است.",
+      "status": "reviewed_with_scope",
+      "articles": [
+        "guide-internet-generator"
+      ]
+    },
+    {
+      "id": 54,
+      "route": "#/tool/54",
+      "title": "تبدیل آفلاین PDF ↔ تصویر (برای درس و جزوه)",
+      "page": "src/pages/tools/PdfToolsPage.tsx",
+      "evidence": "guide-pdf-document",
+      "result": "راهنمای کیفیت اسکن، ترتیب و حفظ مدرک اصلی؛ پردازش محلی.",
+      "remaining": "بازکردن PDF واقعی و کیفیت خروجی در build",
+      "status": "reviewed_with_scope",
+      "articles": [
+        "guide-pdf-document"
+      ]
+    },
+    {
+      "id": 55,
+      "route": "#/tool/55",
+      "title": "آماده‌ساز و واترمارک امن مدارک ثبت‌نام",
+      "page": "src/pages/tools/DocWatermarkPage.tsx",
+      "evidence": "guide-pdf-document",
+      "result": "واترمارک تضمین امنیت نیست؛ پذیرش، عدم پوشاندن مهر و حفظ اصل.",
+      "remaining": "شرایط سامانه گیرنده و آزمون خروجی",
+      "status": "reviewed_with_scope",
+      "articles": [
+        "guide-documents-privacy",
+        "guide-school-transfer",
+        "guide-pdf-document"
+      ]
+    },
+    {
+      "id": 56,
+      "route": "#/tool/56",
+      "title": "الگوهای آماده نامه و عریضه عربی و دوزبانه",
+      "page": "src/pages/tools/DailyIraqToolsPage.tsx",
+      "evidence": "templates.json",
+      "result": "۱۵ قالب غیرتکراری و صریحاً پیش‌نویس؛ نه فرم رسمی.",
+      "remaining": "شرایط و فرمت اداره پذیرنده",
+      "status": "reviewed_with_scope",
+      "articles": [
+        "07-01-letter-templates",
+        "12-03-sakan-card",
+        "guide-documents-privacy",
+        "guide-school-transfer",
+        "guide-housing-handover",
+        "guide-pdf-document"
+      ]
+    },
+    {
+      "id": 57,
+      "route": "#/tool/57",
+      "title": "سازنده کارت نشانی دوزبانه با کد QR نقشه (چاپی)",
+      "page": "src/pages/tools/LanguageAndDocsSuitePage.tsx",
+      "evidence": "بازبینی کد صفحه، کاتالوگ، راهنما و داده مرجع/نمونه",
+      "result": "نام مکان عربی، شهر، نشانه نزدیک و پیوند نقشه صحیح را وارد کنید. پیش از چاپ QR را با گوشی دیگری آزمایش کنید که مقصد درست را باز کند. برای کارت قابل انتشار، نشانی دقیق خانه یا مدرسه کودک را تنها در صورت ضرورت درج کنید.",
+      "remaining": "QR و کارت محلی؛ مسیر نقشه و حریم خصوصی کنترل شود.",
+      "status": "reviewed_with_scope",
+      "articles": [
+        "guide-address-language"
+      ]
+    },
+    {
+      "id": 58,
+      "route": "#/tool/58",
+      "title": "مبدل اوزان فقهی، مرزها و مسافت شرعی عراق",
+      "page": "src/pages/tools/ShariaToolsPage.tsx",
+      "evidence": "fiqh-units.json / borders-routes.json",
+      "result": "وزن شرعی و عرفی، حجم کر، فدیه و مسافت تقریبی تفکیک.",
+      "remaining": "فتوای مرجع و مبدأ شرعی",
+      "status": "reviewed_with_scope",
+      "articles": [
+        "05-05-borders-airports",
+        "08-01-fiqh-units-verified",
+        "guide-gold-unit",
+        "guide-fiqh-measures",
+        "guide-prayer-travel",
+        "guide-fasting-obligations"
+      ]
+    },
+    {
+      "id": 59,
+      "route": "#/tool/59",
+      "title": "برآورد فطریه، کفاره و دفترچه سال خمسی چندارزی",
+      "page": "src/pages/tools/ShariaFinancePage.tsx",
+      "evidence": "guide-fasting-obligations / guide-khums-record",
+      "result": "تفکیک حکم و برآورد، فطریه/فدیه/کفاره، مشمول خمس از جمع حسابی جدا.",
+      "remaining": "تعیین احکام فردی و سایر مراجع",
+      "status": "reviewed_with_scope",
+      "articles": [
+        "08-01-fiqh-units-verified",
+        "guide-fiqh-measures",
+        "guide-fasting-obligations",
+        "guide-khums-record"
+      ]
+    },
+    {
+      "id": 62,
+      "route": "#/tool/62",
+      "title": "جست‌وجو و پایش بلیط‌های لحظه‌آخری نجف",
+      "page": "src/pages/tools/FlightDealsPage.tsx",
+      "evidence": "FlightDealsStrip / guide-flight-ticket-check",
+      "result": "قیمت ثبت‌شده و ذخیره‌شده نه قیمت یا موجودی تضمین‌شده.",
+      "remaining": "اعتبار بلیت، نرخ لحظه‌ای و فروشنده",
+      "status": "reviewed_with_scope",
+      "articles": [
+        "05-05-borders-airports",
+        "guide-travel-total-cost",
+        "guide-flight-ticket-check"
+      ]
+    },
+    {
+      "id": 63,
+      "route": "#/tool/63",
+      "title": "محاسبه‌گر و راهنمای کاپوتاژ خودرو (ایران ↔ عراق)",
+      "page": "src/pages/tools/CabotagePage.tsx",
+      "evidence": "iraqV4Extras.ts / guide-temporary-car",
+      "result": "مهلت فرضی ابزار حکم قانونی نیست؛ شرایط مجوز پیش از سفر.",
+      "remaining": "گمرک، مرز، بیمه و مجوز مشخص",
+      "status": "reviewed_with_scope",
+      "articles": [
+        "01-02-exit-tax-customs-1405",
+        "05-05-borders-airports",
+        "12-01-driving-license-idp",
+        "guide-travel-total-cost",
+        "guide-temporary-car",
+        "guide-driving-precheck"
+      ]
+    },
+    {
+      "id": 64,
+      "route": "#/tool/64",
+      "title": "راهنمای آی‌پی ایران و دسترسی امن به بانک‌ها از عراق",
+      "page": "src/pages/tools/IranIpGuidePage.tsx",
+      "evidence": "guide-payment-security",
+      "result": "محدودیت و امنیت شبکه بدون تضمین؛ اولویت پشتیبانی رسمی.",
+      "remaining": "سیاست جاری بانک و سامانه",
+      "status": "reviewed_with_scope",
+      "articles": [
+        "06-01-telecom-internet",
+        "12-02-banking-cards",
+        "guide-bank-account",
+        "guide-payment-security"
+      ]
+    },
+    {
+      "id": 65,
+      "route": "#/community/ziyarat",
+      "title": "زیارت رایگان شب‌های جمعه کربلا (هم‌سفری صلواتی)",
+      "page": "src/pages/community/ZiyaratCarpoolPage.tsx",
+      "evidence": "guide-community-fair-dealing",
+      "result": "رایگان، داوطلبانه و بدون تضمین هویت/خودرو؛ بررسی شرایط سفر.",
+      "remaining": "آگهی واقعی، بیمه و هماهنگی",
+      "status": "reviewed_with_scope",
+      "articles": [
+        "guide-community-fair-dealing",
+        "guide-community-ad"
+      ]
+    },
+    {
+      "id": 66,
+      "route": "#/community/translators",
+      "title": "سامانه درخواست مترجم و اعلام آمادگی مترجمی",
+      "page": "src/pages/community/TranslatorsPage.tsx",
+      "evidence": "guide-community-fair-dealing",
+      "result": "محرمانگی، هزینه و صلاحیت مترجم؛ ترجمه رسمی جدا.",
+      "remaining": "اعتبار مترجم و نوع مدرک",
+      "status": "reviewed_with_scope",
+      "articles": [
+        "guide-community-fair-dealing",
+        "guide-community-ad"
+      ]
+    },
+    {
+      "id": 67,
+      "route": "#/community/needs",
+      "title": "نیازمندی‌های ایرانیان در عراق",
+      "page": "src/pages/community/ClassifiedsPage.tsx",
+      "evidence": "guide-community-ad",
+      "result": "هویت و معامله تأییدشده فرض نشود؛ بررسی کالا/مدارک.",
+      "remaining": "محتوای کاربران و معامله",
+      "status": "reviewed_with_scope",
+      "articles": [
+        "guide-community-fair-dealing",
+        "guide-community-ad",
+        "guide-community-links"
+      ]
+    },
+    {
+      "id": 68,
+      "route": "#/community/kindness",
+      "title": "دیوار مهربانی ایرانیان در عراق",
+      "page": "src/pages/community/KindnessWallPage.tsx",
+      "evidence": "guide-community-ad",
+      "result": "اهدای رایگان و تحویل با حفظ حریم خصوصی.",
+      "remaining": "محتوای کاربران و هماهنگی",
+      "status": "reviewed_with_scope",
+      "articles": [
+        "guide-community-fair-dealing",
+        "guide-community-ad"
+      ]
+    },
+    {
+      "id": 69,
+      "route": "#/community/talabeh",
+      "title": "سامانه اعلامیه‌های طلاب (با حساب کاربری و ایمیل)",
+      "page": "src/pages/community/TalabehBoardPage.tsx",
+      "evidence": "guide-community-links",
+      "result": "ثبت کاربر به معنای تصدیق استاد یا مؤسسه نیست؛ راهنمای اعتبار گروه.",
+      "remaining": "محتوای تولید کاربران و مدیریت جامعه",
+      "status": "reviewed_with_scope",
+      "articles": [
+        "03-01-hawza-seminaries",
+        "guide-hawza-study",
+        "guide-study-workflow",
+        "guide-community-links"
+      ]
+    },
+    {
+      "id": 70,
+      "route": "#/scenario/my-iraqyar",
+      "title": "عراقیار من (میز کار شخصی مقیم، طلبه، خانواده و زائر)",
+      "page": "src/pages/scenarios/StrategicScenariosPage.tsx",
+      "evidence": "بازبینی کد صفحه، کاتالوگ، راهنما و داده مرجع/نمونه",
+      "result": "نقش خود را انتخاب کنید و فقط کارهای مرتبط را به فهرست اضافه کنید. یادآورهای محلی را بعد از تغییر وضعیت اقامت یا سفر بازبینی کنید؛ پاک شدن داده مرورگر ممکن است ثبت‌های شخصی را حذف کند. برای تاریخ‌های مهم، یک نسخه مستقل داشته باشید.",
+      "remaining": "تنظیم نقش و داده محلی؛ پشتیبان و یادآوری مستقل لازم است.",
+      "status": "reviewed_with_scope",
+      "articles": [
+        "guide-personal-city"
+      ]
+    },
+    {
+      "id": 71,
+      "route": "#/scenario/economy-hub",
+      "title": "رصدخانه اقتصادی ایران ↔ عراق",
+      "page": "src/pages/scenarios/StrategicScenariosPage.tsx",
+      "evidence": "بازبینی کد صفحه، کاتالوگ، راهنما و داده مرجع/نمونه",
+      "result": "در رصدخانه، تاریخ و واحد هر نرخ را قبل از مقایسه بخوانید. نرخ مستقیم بازار عراق را با نرخ متقاطع تومان اشتباه نگیرید. نتیجه فقط نقطه شروع مقایسه است؛ برای پرداخت یا قرارداد از نرخ قابل اجرا استعلام بگیرید.",
+      "remaining": "نرخ مستقیم، متقاطع، دستی و تازگی داده؛ صحت نرخ لحظه‌ای نیازمند کنترل روی سرور.",
+      "status": "reviewed_with_scope",
+      "articles": [
+        "guide-transfer-observatory"
+      ]
+    },
+    {
+      "id": 72,
+      "route": "#/scenario/assistant",
+      "title": "پرسش‌های پرتکرار مستند عراقیار",
+      "page": "src/pages/scenarios/StrategicScenariosPage.tsx",
+      "evidence": "بازبینی کد صفحه، کاتالوگ، راهنما و داده مرجع/نمونه",
+      "result": "سؤال را دقیق، کوتاه و همراه با شهر یا نوع خدمت بنویسید؛ اگر پاسخ مستند پیدا نشد، به منبع رسمی یا راهنمای مرتبط مراجعه کنید. پاسخ از مجموعه پرسش‌های آماده می‌آید و گفت‌وگوی آزاد یا استعلام زنده انجام نمی‌دهد.",
+      "remaining": "پرسش‌های پرتکرار و تطبیق کلیدواژه؛ منبع و تاریخ پاسخ را بررسی کنید.",
+      "status": "reviewed_with_scope",
+      "articles": [
+        "guide-photo-notice"
+      ]
+    },
+    {
+      "id": 73,
+      "route": "#/scenario/atlas",
+      "title": "اطلس زندگی شهرمحور در عراق (نجف، کربلا، بغداد، کاظمین، سامرا)",
+      "page": "src/pages/scenarios/StrategicScenariosPage.tsx",
+      "evidence": "بازبینی کد صفحه، کاتالوگ، راهنما و داده مرجع/نمونه",
+      "result": "شهر را انتخاب کنید و داده‌های مسکن، مدارس، درمانگاه و ساعات کاری را در کنار هم بخوانید. اطلس راهنمای مقدماتی است؛ مسیر، قیمت و ظرفیت را در خود شهر بررسی کنید و نبود یک مرکز را به نبود خدمت در شهر تعبیر نکنید.",
+      "remaining": "تجمیع داده شهر؛ فهرست کامل یا پوشش میدانی تضمین نیست.",
+      "status": "reviewed_with_scope",
+      "articles": [
+        "guide-personal-city"
+      ]
+    },
+    {
+      "id": 74,
+      "route": "#/scenario/community-hub",
+      "title": "شبکه جامعه و همیاری ایرانیان عراق",
+      "page": "src/pages/scenarios/StrategicScenariosPage.tsx",
+      "evidence": "بازبینی کد صفحه، کاتالوگ، راهنما و داده مرجع/نمونه",
+      "result": "کانال یا تابلوی مناسب را از موضوع درخواست انتخاب کنید: نیازمندی، اهدای کتاب، مترجم یا هم‌سفر. اطلاعات شخصی را محدود کنید، از پرداخت پیشاپیش به ناشناس بپرهیزید و بعد از رفع نیاز آگهی را به‌روز کنید.",
+      "remaining": "ورودی تابلوهای جامعه؛ ثبت و اعتبار کاربر در محیط واقعی نیازمند آزمون.",
+      "status": "reviewed_with_scope",
+      "articles": [
+        "guide-local-support"
+      ]
+    },
+    {
+      "id": 75,
+      "route": "#/scenario/hawza-hub",
+      "title": "حوزه‌یار نجف (میز کار جامع طلاب)",
+      "page": "src/pages/scenarios/StrategicScenariosPage.tsx",
+      "evidence": "بازبینی کد صفحه، کاتالوگ، راهنما و داده مرجع/نمونه",
+      "result": "در میز حوزه‌یار، ابتدا دروس سپس شهریه و اطلاعیه‌ها را مرور کنید و فقط موارد مرتبط با مدرسه، سطح و وضعیت تحصیل خود را نگه دارید. برای موارد زمان‌دار تاریخ آخرین اعلام را کنار یادداشت شخصی ثبت کنید.",
+      "remaining": "تجمیع ابزارهای حوزه؛ نیازمند تأیید دفتر و مدرسه.",
+      "status": "reviewed_with_scope",
+      "articles": [
+        "guide-academic-calendar"
+      ]
+    },
+    {
+      "id": 76,
+      "route": "#/scenario/admin-desk",
+      "title": "میز خدمات اداری و تصمیم‌یار پرونده",
+      "page": "src/pages/scenarios/StrategicScenariosPage.tsx",
+      "evidence": "بازبینی کد صفحه، کاتالوگ، راهنما و داده مرجع/نمونه",
+      "result": "نوع پرونده (اقامت، سکن، مدرسه یا خودرو) را انتخاب کنید، راهنمای مرتبط را بخوانید و مدارک را به دو گروه الزامی و نیازمند استعلام تقسیم کنید. پاسخ صادرکننده پرونده درباره وضعیت شما تعیین‌کننده است.",
+      "remaining": "راهنمای مسیر اداری؛ نه تشخیص قطعی ضوابط شخصی.",
+      "status": "reviewed_with_scope",
+      "articles": [
+        "guide-admin-office"
+      ]
+    },
+    {
+      "id": 77,
+      "route": "#/scenario/travel-hub",
+      "title": "همراه سفر ایران ↔ عراق (زمینی، هوایی و خودرو)",
+      "page": "src/pages/scenarios/StrategicScenariosPage.tsx",
+      "evidence": "بازبینی کد صفحه، کاتالوگ، راهنما و داده مرجع/نمونه",
+      "result": "برای سفر، مسیر مرزی یا پرواز را با هزینه رسیدن به پایانه، بار، زمان انتظار و شرایط لغو مقایسه کنید. پیش از خرید مسیر نهایی و زمان حرکت را از ارائه‌دهنده تأیید کنید و برای تغییر برنامه حاشیه زمانی بگذارید.",
+      "remaining": "تجمیع برنامه سفر و ابزارها؛ قیمت/تردد زنده نیازمند استعلام.",
+      "status": "reviewed_with_scope",
+      "articles": [
+        "guide-border-trip"
+      ]
+    },
+    {
+      "id": 78,
+      "route": "#/tool/78",
+      "title": "جست‌وجوی صوتی عبارات فارسی–عراقی و آموزش لهجه",
+      "page": "src/pages/tools/LanguageAndDocsSuitePage.tsx",
+      "evidence": "بازبینی کد صفحه، کاتالوگ، راهنما و داده مرجع/نمونه",
+      "result": "عبارت مورد نیاز را در جست‌وجوی متنی یا صوتی پیدا کنید و جملات نتیجه را پیش از استفاده بخوانید. این ابزار جست‌وجوی عبارت‌های آماده است، نه مترجم آزاد هر متن؛ کیفیت تشخیص و پخش به مرورگر وابسته است و گفتار ممکن است توسط سرویس مرورگر پردازش شود.",
+      "remaining": "عبارت آماده و قابلیت گفتار مرورگر؛ ترجمه آزاد تضمین نیست.",
+      "status": "reviewed_with_scope",
+      "articles": [
+        "guide-address-language"
+      ]
+    },
+    {
+      "id": 79,
+      "route": "#/tool/79",
+      "title": "تحلیل متن تابلو و رسید + پوشش محلی اطلاعات حساس",
+      "page": "src/pages/tools/LanguageAndDocsSuitePage.tsx",
+      "evidence": "بازبینی کد صفحه، کاتالوگ، راهنما و داده مرجع/نمونه",
+      "result": "قبل از پردازش، بخش‌های حساس عکس را بپوشانید و فایل خروجی را جدا بررسی کنید که پوشش در تصویر نهایی باقی مانده باشد. ابزار فعلاً OCR مستقل نیست؛ متن خوانده‌شده را خودتان در کادر بچسبانید. ابزار خارجی تشخیص متن ممکن است تصویر را پردازش کند، پس مدرک حساس را بارگذاری نکنید.",
+      "remaining": "پوشش تصویر و تحلیل متن ورودی؛ OCR خودکار و ترجمه کامل ندارد.",
+      "status": "reviewed_with_scope",
+      "articles": [
+        "guide-photo-notice"
+      ]
+    },
+    {
+      "id": 80,
+      "route": "#/tool/80",
+      "title": "تحلیل‌گر و توضیح‌دهنده اطلاعیه‌های اداری و حوزوی عربی",
+      "page": "src/pages/tools/LanguageAndDocsSuitePage.tsx",
+      "evidence": "بازبینی کد صفحه، کاتالوگ، راهنما و داده مرجع/نمونه",
+      "result": "متن کامل اطلاعیه را وارد کنید. تاریخ، مبلغ، محل و فعل الزامی را از اصل اطلاعیه تطبیق دهید؛ ابزار با قواعد و واژگان، سرنخ استخراج می‌کند و حکم اداری یا خلاصه رسمی صادر نمی‌کند. بخش‌های نیافته‌شده را از صادرکننده بپرسید.",
+      "remaining": "تحلیل قاعده‌محور؛ نتیجه کامل یا رسمی نیست.",
+      "status": "reviewed_with_scope",
+      "articles": [
+        "guide-photo-notice"
+      ]
+    },
+    {
+      "id": 81,
+      "route": "#/tool/81",
+      "title": "سازنده پیش‌نویس قرارداد اجاره دوزبانه فارسی–عربی (چاپی)",
+      "page": "src/pages/tools/HousingAndFamilySuitePage.tsx",
+      "evidence": "بازبینی کد صفحه، کاتالوگ، راهنما و داده مرجع/نمونه",
+      "result": "نام طرف‌ها، نشانی ملک، اجاره، ودیعه، مدت و مسئولیت قبوض و تعمیرات را با توافق واقعی وارد کنید. پیش‌نویس دوزبانه را با طرفین و مشاور حقوقی آشنا به مقررات محل بررسی کنید؛ قالب به‌تنهایی سند معتبر یا تضمین اجرای قرارداد نیست.",
+      "remaining": "پیش‌نویس، نه سند تأییدشده حقوقی.",
+      "status": "reviewed_with_scope",
+      "articles": [
+        "guide-housing-family"
+      ]
+    },
+    {
+      "id": 82,
+      "route": "#/tool/82",
+      "title": "مقایسه محله‌های سکونت و بانک بازه اجاره‌بها در عراق",
+      "page": "src/pages/tools/HousingAndFamilySuitePage.tsx",
+      "evidence": "بازبینی کد صفحه، کاتالوگ، راهنما و داده مرجع/نمونه",
+      "result": "بازه اجاره و فاصله محله را تخمین آغازین حساب کنید؛ زمان رفت‌وآمد، دسترسی مدرسه، آب، برق و وضعیت ساختمان را در بازدید واقعی ارزیابی کنید. قیمت آگهی و مبلغ قرارداد به فصل و ملک وابسته است.",
+      "remaining": "بازه و مشخصات نمونه؛ قیمت و مسافت نیازمند بازدید.",
+      "status": "reviewed_with_scope",
+      "articles": [
+        "guide-housing-family"
+      ]
+    },
+    {
+      "id": 83,
+      "route": "#/tool/83",
+      "title": "دفتر هزینه خانوار چندارزی و بودجه ماهانه طلاب نجف",
+      "page": "src/pages/tools/EconomyAndUtilitySuitePage.tsx",
+      "evidence": "بازبینی کد صفحه، کاتالوگ، راهنما و داده مرجع/نمونه",
+      "result": "درآمد و مخارج را با ارز اصلی، تاریخ و نوع هزینه ثبت و هزینه ثابت را از هزینه یک‌باره جدا کنید. خروجی CSV روی دستگاه اطلاعات مالی شخصی دارد؛ آن را قبل از اشتراک بررسی کنید. تبدیل به نرخ روز با نرخ زمان پرداخت یکی نیست.",
+      "remaining": "دفتر محلی و تبدیل نرخ؛ حریم خصوصی و نرخ ثبت واقعی.",
+      "status": "reviewed_with_scope",
+      "articles": [
+        "guide-housing-family"
+      ]
+    },
+    {
+      "id": 84,
+      "route": "#/tool/84",
+      "title": "هشدار شخصی نرخ ارز، طلا و بلیط لحظه‌آخری نجف",
+      "page": "src/pages/tools/EconomyAndUtilitySuitePage.tsx",
+      "evidence": "بازبینی کد صفحه، کاتالوگ، راهنما و داده مرجع/نمونه",
+      "result": "هدف و واحد را تعیین کنید، مثلاً قیمت به تومان یا دینار، سپس آستانه و جهت را تنظیم کنید. هشدار ذخیره‌شده محلی به معنای تضمین اطلاع‌رسانی در پس‌زمینه یا وجود بلیط نیست؛ صفحه را باز کنید و قیمت نهایی را در منبع فروش بررسی کنید.",
+      "remaining": "ذخیره محلی و مقایسه آستانه؛ اعلان پس‌زمینه و دسترسی زنده تضمین نیست.",
+      "status": "reviewed_with_scope",
+      "articles": [
+        "guide-transfer-observatory"
+      ]
+    },
+    {
+      "id": 85,
+      "route": "#/tool/85",
+      "title": "برنامه‌ریز حمل کتاب، بسته و انتقال لوازم منزل (ایران ↔ عراق)",
+      "page": "src/pages/tools/TravelAndAdminSuitePage.tsx",
+      "evidence": "بازبینی کد صفحه، کاتالوگ، راهنما و داده مرجع/نمونه",
+      "result": "وزن واقعی و ابعاد بسته، نوع محتوا و شهر مقصد را ثبت کنید. از شرکت حمل درباره وزن قابل محاسبه، بسته‌بندی، بیمه، موارد ممنوع و هزینه نهایی سؤال کنید. برآورد عراقیار جایگزین تعرفه یا تشریفات گمرکی نیست.",
+      "remaining": "محاسبه نمونه وزن/هزینه؛ تعرفه، گمرک و حمل نیازمند استعلام.",
+      "status": "reviewed_with_scope",
+      "articles": [
+        "guide-border-trip"
+      ]
+    },
+    {
+      "id": 86,
+      "route": "#/tool/86",
+      "title": "راهنمای خرید آنلاین در عراق و بررسی اصالت فروشگاه‌ها",
+      "page": "src/pages/tools/EconomyAndUtilitySuitePage.tsx",
+      "evidence": "بازبینی کد صفحه، کاتالوگ، راهنما و داده مرجع/نمونه",
+      "result": "در خرید اینترنتی، نشانی مستقل فروشگاه، شرایط بازگشت و قیمت نهایی شامل ارسال را بررسی کنید. صرف نمایش نام فروشگاه در عراقیار تأیید کالا یا ضمانت معامله نیست؛ از اشتراک رمز پرداخت یا کد تأیید خودداری کنید.",
+      "remaining": "معرفی دسته فروشگاه و معیار بررسی؛ اعتبار فروشگاه و قیمت متغیر.",
+      "status": "reviewed_with_scope",
+      "articles": [
+        "guide-local-support"
+      ]
+    },
+    {
+      "id": 87,
+      "route": "#/tool/87",
+      "title": "مکالمه بیمارستان و اورژانس + کارت اضطراری دوزبانه چاپی",
+      "page": "src/pages/tools/HousingAndFamilySuitePage.tsx",
+      "evidence": "بازبینی کد صفحه، کاتالوگ، راهنما و داده مرجع/نمونه",
+      "result": "کارت اضطراری را با زبان ساده و فقط اطلاعاتی که برای امداد لازم است آماده کنید. نام دارو یا حساسیت را خود فرد یا پزشک تأیید کند؛ کارت ترجمه جایگزین گفت‌وگو با کادر درمان یا اقدام اضطراری نیست.",
+      "remaining": "عبارات و کارت دوزبانه؛ تأیید پزشکی اطلاعات شخصی.",
+      "status": "reviewed_with_scope",
+      "articles": [
+        "guide-weather-health"
+      ]
+    },
+    {
+      "id": 88,
+      "route": "#/tool/88",
+      "title": "فیلتر هوشمند مراکز درمانی و داروخانه‌های شبانه‌روزی عراق",
+      "page": "src/pages/tools/HousingAndFamilySuitePage.tsx",
+      "evidence": "بازبینی کد صفحه، کاتالوگ، راهنما و داده مرجع/نمونه",
+      "result": "شهر، نوع مرکز و روش تماس را انتخاب کنید؛ داروخانه یا بیمارستان درج‌شده ممکن است زمان یا ظرفیت پذیرش متفاوت داشته باشد. پیش از مراجعه غیرفوری تماس بگیرید و در وضعیت اضطراری با خدمات امدادی محل تماس بگیرید.",
+      "remaining": "دایرکتوری و فیلتر؛ شبانه‌روزی بودن، پذیرش و خدمات نیازمند استعلام.",
+      "status": "reviewed_with_scope",
+      "articles": [
+        "guide-weather-health"
+      ]
+    },
+    {
+      "id": 89,
+      "route": "#/tool/89",
+      "title": "مسیر جامع خدمات خانواده ایرانی مقیم عراق",
+      "page": "src/pages/tools/HousingAndFamilySuitePage.tsx",
+      "evidence": "بازبینی کد صفحه، کاتالوگ، راهنما و داده مرجع/نمونه",
+      "result": "بر اساس وضعیت خانواده، مراحل مسکن، مدارک، مدرسه و درمان را مرتب کنید؛ الزامات هر عضو ممکن است متفاوت باشد. فهرست تیک‌خورده جای پذیرش اداره یا مرکز را نمی‌گیرد.",
+      "remaining": "مسیر پیشنهادی خانواده؛ ضوابط فردی نیازمند تأیید.",
+      "status": "reviewed_with_scope",
+      "articles": [
+        "guide-housing-family"
+      ]
+    },
+    {
+      "id": 90,
+      "route": "#/tool/90",
+      "title": "مقایسه‌گر مدارس ایرانی، دولتی عراقی و غیرانتفاعی (أهلی)",
+      "page": "src/pages/tools/HousingAndFamilySuitePage.tsx",
+      "evidence": "بازبینی کد صفحه، کاتالوگ، راهنما و داده مرجع/نمونه",
+      "result": "برای دو مدرسه ابتدا پایه، زبان، نظام آموزشی و امکان انتقال کارنامه را بسنجید. ظرفیت، شهریه و مدارک ثبت‌نام را از خود مدرسه به‌روز بپرسید و در تصمیم تنها به فاصله یا عنوان نوع مدرسه اکتفا نکنید.",
+      "remaining": "مقایسه فهرست موجود؛ ثبت‌نام، شهریه و ظرفیت نیازمند استعلام.",
+      "status": "reviewed_with_scope",
+      "articles": [
+        "guide-housing-family"
+      ]
+    },
+    {
+      "id": 91,
+      "route": "#/tool/91",
+      "title": "واژه‌نامه تخصصی حوزوی، حقوقی و اداری عراق",
+      "page": "src/pages/tools/LanguageAndDocsSuitePage.tsx",
+      "evidence": "بازبینی کد صفحه، کاتالوگ، راهنما و داده مرجع/نمونه",
+      "result": "اصطلاح را بر حسب حوزه کاربرد جست‌وجو کنید. یک اصطلاح اداری ممکن است در فرم رسمی معنی محدودتری داشته باشد؛ برای قرارداد، سند و متن حوزوی حساس معنای نهایی را در متن اصلی و با متخصص بررسی کنید.",
+      "remaining": "فرهنگ تخصصی و نمونه عبارت؛ معادل حقوقی قطعی نیست.",
+      "status": "reviewed_with_scope",
+      "articles": [
+        "guide-address-language"
+      ]
+    },
+    {
+      "id": 92,
+      "route": "#/tool/92",
+      "title": "رصد تغییر مقررات رسمی و تجربه مراجعه به ادارات عراق",
+      "page": "src/pages/tools/TravelAndAdminSuitePage.tsx",
+      "evidence": "بازبینی کد صفحه، کاتالوگ، راهنما و داده مرجع/نمونه",
+      "result": "تاریخ انتشار، صادرکننده و دامنه مخاطبان را در خبر مقررات ثبت کنید. تجربه مراجعه دیگران را از متن رسمی جدا نگه دارید و تصویر بخشنامه را بدون بررسی اصالت و تاریخ مبنا قرار ندهید.",
+      "remaining": "خبر و تجربه مراجعه؛ اصل ابلاغ و اعتبار فعلی نیازمند استعلام.",
+      "status": "reviewed_with_scope",
+      "articles": [
+        "guide-admin-office"
+      ]
+    },
+    {
+      "id": 93,
+      "route": "#/tool/93",
+      "title": "طراح دعوت‌نامه و آگهی رسمی دوزبانه فارسی–عربی (چاپی)",
+      "page": "src/pages/tools/LanguageAndDocsSuitePage.tsx",
+      "evidence": "بازبینی کد صفحه، کاتالوگ، راهنما و داده مرجع/نمونه",
+      "result": "عنوان، نام برگزارکننده، زمان و محل را از برنامه تأییدشده بردارید. نسخه عربی و فارسی را جدا بخوانید و نام رسمی نهاد و سمت افراد را بررسی کنید. قالب خروجی به معنی مجوز انتشار یا اعلام رسمی از طرف نهاد نیست.",
+      "remaining": "قالب تولید متن و چاپ؛ بازبینی انسانی و تأیید برگزارکننده.",
+      "status": "reviewed_with_scope",
+      "articles": [
+        "guide-photo-notice"
+      ]
+    },
+    {
+      "id": 94,
+      "route": "#/tool/94",
+      "title": "سازنده پرونده اداری آماده چاپ با جلد دوزبانه",
+      "page": "src/pages/tools/LanguageAndDocsSuitePage.tsx",
+      "evidence": "بازبینی کد صفحه، کاتالوگ، راهنما و داده مرجع/نمونه",
+      "result": "نام پرونده و فهرست مدارک را مطابق مقصد اصلاح کنید؛ نسخه اصلی، کپی و ترجمه را جدا علامت بزنید. جلد تولیدشده قالب شخصی است و مهر رسمی، تأیید مدارک یا نامه صادره از اداره نیست.",
+      "remaining": "قالب چاپی و ترتیب اسناد؛ نسخه و الزامات مرجع باید کنترل شود.",
+      "status": "reviewed_with_scope",
+      "articles": [
+        "guide-admin-office"
+      ]
+    }
+  ]
+}

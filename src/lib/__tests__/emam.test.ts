@@ -618,12 +618,12 @@ describe('emam.my end-of-turn verification suite', () => {
     const manifest = readDataJson<{ unitsCount: number; preservesLiveRatesJson: boolean }>('wave-1-manifest.json');
     const sources = readDataJson<import('../dossiers').Wave1SourcesFile>('wave-1-sources-index.json');
 
-    expect(index.unitsCount).toBeGreaterThanOrEqual(60);
+    expect(index.unitsCount).toBe(73);
     expect(index.units.length).toBe(index.unitsCount);
     expect(index.units.filter((u) => !u.id.startsWith('guide-')).length).toBe(23);
     const { ACTIVE_ITEMS } = await import('../../data/catalog');
-    const auditedRoutes = JSON.parse((await import('node:fs')).readFileSync(resolve(process.cwd(), 'docs/content-audit-53-services.json'), 'utf8')).services.map((s: {route: string}) => s.route) as string[];
-    expect(auditedRoutes).toHaveLength(53);
+    const auditedRoutes = JSON.parse((await import('node:fs')).readFileSync(resolve(process.cwd(), 'docs/content-audit-92-services.json'), 'utf8')).services.map((s: {route: string}) => s.route) as string[];
+    expect(auditedRoutes).toHaveLength(92);
     expect(auditedRoutes.every(route => ACTIVE_ITEMS.some(item => item.route === route) && getDossiersForRoute(index, route).length > 0)).toBe(true);
     expect(manifest.unitsCount).toBe(8);
     expect(manifest.preservesLiveRatesJson).toBe(true);

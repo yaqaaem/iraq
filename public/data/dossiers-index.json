@@ -4,7 +4,7 @@
   "updatedAt": "2026-12-31",
   "updatedAtJalali": "1405-10-10",
   "preservesLiveRatesJson": true,
-  "unitsCount": 61,
+  "unitsCount": 73,
   "wave1ManifestFile": "data/wave-1-manifest.json",
   "wave1SourcesFile": "data/wave-1-sources-index.json",
   "fieldChecklistFile": "data/dossiers/FIELD-CHECKLIST-WAVE-1.md",
@@ -1247,6 +1247,237 @@
       "checkedAt": "2026-12-31",
       "confidence": "editorial_guidance",
       "sizeBytes": 4564,
+      "fieldGapIds": []
+    },
+    {
+      "id": "guide-transfer-observatory",
+      "title": "انتقال پول و رصد بازار؛ از نرخ نمایش تا مبلغ قابل وصول",
+      "summary": "خالص دریافتی را در هر روش با مبلغ یکسان مقایسه کنید؛ نکات راستی‌آزمایی و استفاده مسئولانه از خدمات مرتبط.",
+      "file": "data/dossiers/guide-transfer-observatory.md",
+      "filename": "guide-transfer-observatory.md",
+      "revision": "1.0",
+      "wave": 6,
+      "category": "مالی و گمرک",
+      "routes": [
+        "#/tool/4",
+        "#/scenario/economy-hub",
+        "#/tool/84"
+      ],
+      "checkedAt": "2026-12-31",
+      "confidence": "editorial_guidance",
+      "sizeBytes": 3432,
+      "fieldGapIds": []
+    },
+    {
+      "id": "guide-academic-calendar",
+      "title": "تقویم علمی حوزه؛ از اطلاعیه تا برنامه مطالعه قابل اجرا",
+      "summary": "رویداد را با تاریخ، ساعت عراق، محل و برگزارکننده ثبت کنید؛ نکات راستی‌آزمایی و استفاده مسئولانه از خدمات مرتبط.",
+      "file": "data/dossiers/guide-academic-calendar.md",
+      "filename": "guide-academic-calendar.md",
+      "revision": "1.0",
+      "wave": 6,
+      "category": "حوزه و تحصیل",
+      "routes": [
+        "#/tool/16",
+        "#/tool/20",
+        "#/tool/22",
+        "#/scenario/hawza-hub"
+      ],
+      "checkedAt": "2026-12-31",
+      "confidence": "editorial_guidance",
+      "sizeBytes": 3498,
+      "fieldGapIds": []
+    },
+    {
+      "id": "guide-library-collaboration",
+      "title": "کتابخانه، امانت و همکاری علمی؛ راهنمای حفظ حقوق پژوهشگر",
+      "summary": "نام دقیق کتاب یا موضوع را جست‌وجو کنید؛ نکات راستی‌آزمایی و استفاده مسئولانه از خدمات مرتبط.",
+      "file": "data/dossiers/guide-library-collaboration.md",
+      "filename": "guide-library-collaboration.md",
+      "revision": "1.0",
+      "wave": 6,
+      "category": "حوزه و تحصیل",
+      "routes": [
+        "#/tool/21",
+        "#/tool/48"
+      ],
+      "checkedAt": "2026-12-31",
+      "confidence": "editorial_guidance",
+      "sizeBytes": 2300,
+      "fieldGapIds": []
+    },
+    {
+      "id": "guide-border-trip",
+      "title": "مرز، سفر و حمل بار؛ تصمیم‌گیری پیش از حرکت",
+      "summary": "جدول مرز را برای مقایسه مسیر و برنامه‌ریزی استفاده کنید، نه تأیید باز بودن لحظه‌ای؛ نکات راستی‌آزمایی و استفاده مسئولانه از خدمات مرتبط.",
+      "file": "data/dossiers/guide-border-trip.md",
+      "filename": "guide-border-trip.md",
+      "revision": "1.0",
+      "wave": 6,
+      "category": "سفر و اقامت",
+      "routes": [
+        "#/tool/40",
+        "#/tool/42",
+        "#/tool/85",
+        "#/scenario/travel-hub"
+      ],
+      "checkedAt": "2026-12-31",
+      "confidence": "editorial_guidance",
+      "sizeBytes": 3509,
+      "fieldGapIds": []
+    },
+    {
+      "id": "guide-admin-office",
+      "title": "مراجعه اداری، تغییر مقررات و پرونده دوزبانه",
+      "summary": "وضعیت باز یا بسته از الگوی ساعت و روز کاری محاسبه می‌شود؛ نکات راستی‌آزمایی و استفاده مسئولانه از خدمات مرتبط.",
+      "file": "data/dossiers/guide-admin-office.md",
+      "filename": "guide-admin-office.md",
+      "revision": "1.0",
+      "wave": 6,
+      "category": "بانک و مدارک",
+      "routes": [
+        "#/tool/43",
+        "#/scenario/admin-desk",
+        "#/tool/92",
+        "#/tool/94"
+      ],
+      "checkedAt": "2026-12-31",
+      "confidence": "editorial_guidance",
+      "sizeBytes": 3621,
+      "fieldGapIds": []
+    },
+    {
+      "id": "guide-local-support",
+      "title": "خدمات محله و شبکه همیاری؛ اعتمادسازی بدون افشای اطلاعات",
+      "summary": "نوع تعمیر یا خدمت را مشخص کنید و از چند ارائه‌دهنده قیمت و محدوده کار بخواهید؛ نکات راستی‌آزمایی و استفاده مسئولانه از خدمات مرتبط.",
+      "file": "data/dossiers/guide-local-support.md",
+      "filename": "guide-local-support.md",
+      "revision": "1.0",
+      "wave": 6,
+      "category": "ارتباطات و زندگی روزمره",
+      "routes": [
+        "#/tool/47",
+        "#/scenario/community-hub",
+        "#/tool/86"
+      ],
+      "checkedAt": "2026-12-31",
+      "confidence": "editorial_guidance",
+      "sizeBytes": 2911,
+      "fieldGapIds": []
+    },
+    {
+      "id": "guide-internet-generator",
+      "title": "اینترنت، برق مولّده و ثبت قبض؛ مقایسه مصرف واقعی",
+      "summary": "حجم، مدت اعتبار، قیمت نهایی، محدودیت مصرف و تمدید خودکار را در کنار هزینه هر گیگابایت مقایسه کنید؛ نکات راستی‌آزمایی و استفاده مسئولانه از خدمات مرتبط.",
+      "file": "data/dossiers/guide-internet-generator.md",
+      "filename": "guide-internet-generator.md",
+      "revision": "1.0",
+      "wave": 6,
+      "category": "زندگی و ارتباطات روزمره",
+      "routes": [
+        "#/tool/50",
+        "#/tool/53"
+      ],
+      "checkedAt": "2026-12-31",
+      "confidence": "editorial_guidance",
+      "sizeBytes": 2326,
+      "fieldGapIds": []
+    },
+    {
+      "id": "guide-weather-health",
+      "title": "هوا، گردوغبار و خدمات درمانی؛ خواندن داده و مراجعه مطمئن",
+      "summary": "شهر، زمان ثبت و کیفیت داده را بررسی کنید؛ نکات راستی‌آزمایی و استفاده مسئولانه از خدمات مرتبط.",
+      "file": "data/dossiers/guide-weather-health.md",
+      "filename": "guide-weather-health.md",
+      "revision": "1.0",
+      "wave": 6,
+      "category": "بهداشت و درمان",
+      "routes": [
+        "#/tool/51",
+        "#/tool/87",
+        "#/tool/88"
+      ],
+      "checkedAt": "2026-12-31",
+      "confidence": "editorial_guidance",
+      "sizeBytes": 3214,
+      "fieldGapIds": []
+    },
+    {
+      "id": "guide-address-language",
+      "title": "کارت نشانی و مکالمه عراقی؛ از عبارت آماده تا گفت‌وگوی دقیق",
+      "summary": "نام مکان عربی، شهر، نشانه نزدیک و پیوند نقشه صحیح را وارد کنید؛ نکات راستی‌آزمایی و استفاده مسئولانه از خدمات مرتبط.",
+      "file": "data/dossiers/guide-address-language.md",
+      "filename": "guide-address-language.md",
+      "revision": "1.0",
+      "wave": 6,
+      "category": "ارتباطات و زندگی روزمره",
+      "routes": [
+        "#/tool/57",
+        "#/tool/78",
+        "#/tool/91"
+      ],
+      "checkedAt": "2026-12-31",
+      "confidence": "editorial_guidance",
+      "sizeBytes": 2863,
+      "fieldGapIds": []
+    },
+    {
+      "id": "guide-photo-notice",
+      "title": "خواندن تصویر، رسید و اطلاعیه؛ تحلیل زبانی با حفظ حریم خصوصی",
+      "summary": "قبل از پردازش، بخش‌های حساس عکس را بپوشانید و فایل خروجی را جدا بررسی کنید که پوشش در تصویر نهایی باقی مانده باشد؛ نکات راستی‌آزمایی و استفاده مسئولانه از خدمات مرتبط.",
+      "file": "data/dossiers/guide-photo-notice.md",
+      "filename": "guide-photo-notice.md",
+      "revision": "1.0",
+      "wave": 6,
+      "category": "اسناد و متن",
+      "routes": [
+        "#/tool/79",
+        "#/tool/80",
+        "#/scenario/assistant",
+        "#/tool/93"
+      ],
+      "checkedAt": "2026-12-31",
+      "confidence": "editorial_guidance",
+      "sizeBytes": 3765,
+      "fieldGapIds": []
+    },
+    {
+      "id": "guide-housing-family",
+      "title": "سکونت، خانواده و مدرسه؛ برنامه‌ریزی پیش از قرارداد و ثبت‌نام",
+      "summary": "نام طرف‌ها، نشانی ملک، اجاره، ودیعه، مدت و مسئولیت قبوض و تعمیرات را با توافق واقعی وارد کنید؛ نکات راستی‌آزمایی و استفاده مسئولانه از خدمات مرتبط.",
+      "file": "data/dossiers/guide-housing-family.md",
+      "filename": "guide-housing-family.md",
+      "revision": "1.0",
+      "wave": 6,
+      "category": "ورود و اسکان",
+      "routes": [
+        "#/tool/81",
+        "#/tool/82",
+        "#/tool/83",
+        "#/tool/89",
+        "#/tool/90"
+      ],
+      "checkedAt": "2026-12-31",
+      "confidence": "editorial_guidance",
+      "sizeBytes": 4222,
+      "fieldGapIds": []
+    },
+    {
+      "id": "guide-personal-city",
+      "title": "میز شخصی و اطلس شهر؛ برنامه ورود و زندگی بر اساس نیاز",
+      "summary": "نقش خود را انتخاب کنید و فقط کارهای مرتبط را به فهرست اضافه کنید؛ نکات راستی‌آزمایی و استفاده مسئولانه از خدمات مرتبط.",
+      "file": "data/dossiers/guide-personal-city.md",
+      "filename": "guide-personal-city.md",
+      "revision": "1.0",
+      "wave": 6,
+      "category": "ورود و اسکان",
+      "routes": [
+        "#/scenario/my-iraqyar",
+        "#/scenario/atlas"
+      ],
+      "checkedAt": "2026-12-31",
+      "confidence": "editorial_guidance",
+      "sizeBytes": 2352,
       "fieldGapIds": []
     }
   ]

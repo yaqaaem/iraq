@@ -42,7 +42,7 @@ export const SectionDossierBanner: React.FC<SectionDossierBannerProps> = ({
               پرونده جامع و مستند این بخش
             </h2>
             <p className="text-[11.5px] text-[var(--ink-3)]">
-              جمع‌بندی مستند همراه با منابع رسمی و جزئیات اجرایی
+              راهنمای کاربردی، حدود اعتبار داده و مسیر استعلام
             </p>
           </div>
         </div>
@@ -87,7 +87,7 @@ export const SectionDossierBanner: React.FC<SectionDossierBannerProps> = ({
 
       <div className="flex items-center gap-1.5 text-[11px] text-[var(--ink-3)]">
         <BookMarked className="size-3.5 shrink-0" />
-        <span>مطالعه متن کامل با منابع رسمی در آرشیو راهنماهای عراقیار.</span>
+        <span>مطالعه متن کامل و مسیرهای استعلام در آرشیو عراقیار.</span>
       </div>
     </section>
   );

@@ -518,13 +518,13 @@ export function computeIraqOfficeStatuses(now: Date = new Date()): OfficeLiveSta
       entry.openHour === 0 && entry.closeHour === 24
         ? true
         : isWorkDay && hourDec >= entry.openHour && hourDec < entry.closeHour;
-    let statusLabel = 'اکنون بسته است';
+    let statusLabel = 'خارج از بازه کاری معمول';
     if (entry.openHour === 0 && entry.closeHour === 24) {
-      statusLabel = 'فعال شبانه‌روزی (۲۴ ساعته)';
+      statusLabel = 'برنامه معمول شبانه‌روزی';
     } else if (isOpenNow) {
       statusLabel = 'در بازه ساعات کاری معمول';
     } else if (!isWorkDay) {
-      statusLabel = 'تعطیل آخر هفته عراقی';
+      statusLabel = 'خارج از روزهای کاری معمول';
     }
     return { entry, isOpenNow, statusLabel, iraqTimeLabel };
   });
@@ -649,7 +649,7 @@ export function answerGroundedQuestion(
       shortAnswer: bestFaq.faq.shortAnswer,
       nextAction: bestFaq.faq.nextStep,
       sourceLabel: bestFaq.faq.sourceLabel,
-      checkedAtLabel: 'منبع بازبینی‌شده نسخه ۵',
+      checkedAtLabel: 'مرور محتوایی ۲۰۲۶-۱۲-۳۱؛ تطبیق با منبع جاری لازم است',
       matchedFaqId: bestFaq.faq.id,
       matchedTools: scoredTools.map((x) => ({
         id: x.item.id,
