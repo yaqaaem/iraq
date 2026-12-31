@@ -30,6 +30,7 @@ for(const unit of index.units){
     assert.equal(bytes.length,unit.sizeBytes,unit.file);
     assert(bytes.toString('utf8').includes('## '),unit.file);
     for(const route of unit.routes) assert(catalog.includes("route: '"+route+"'"),route);
+    for(const match of bytes.toString('utf8').matchAll(/\[[^\]]+\]\((#\/[^)]+)\)/g)) assert(audit.services.some(s=>s.route===match[1]),match[1]);
   }
 }
 const glossary=data('glossary-phrases.json');

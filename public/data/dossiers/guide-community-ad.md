@@ -28,7 +28,7 @@
 
 ## خدمات مرتبط در عراقیار
 
-- [خدمت مرتبط needs](#/community/needs)
-- [خدمت مرتبط kindness](#/community/kindness)
-- [خدمت مرتبط translators](#/community/translators)
-- [خدمت مرتبط ziyarat](#/community/ziyarat)
+- [نیازمندی‌های ایرانیان در عراق](#/community/needs)
+- [دیوار مهربانی ایرانیان در عراق](#/community/kindness)
+- [سامانه درخواست مترجم و اعلام آمادگی مترجمی](#/community/translators)
+- [زیارت رایگان شب‌های جمعه کربلا (هم‌سفری صلواتی)](#/community/ziyarat)
