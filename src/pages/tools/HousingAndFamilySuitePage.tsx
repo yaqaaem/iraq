@@ -624,7 +624,7 @@ export const HousingAndFamilySuitePage: React.FC<HousingAndFamilySuitePageProps>
                       کارت اضطراری دوزبانه · بطاقة الطوارئ
                     </div>
                     <div className="text-[11px] font-bold text-[var(--ink-3)]">
-                      اورژانس سراسری عراق: ۹۱۱ · آمبولانس: ۱۲۲ · پلیس: ۱۰۴
+                      عراق فدرال: ۹۱۱ · اقلیم کردستان: پلیس ۱۰۴، آمبولانس ۱۱۲، امداد ۱۱۵
                     </div>
                   </div>
                   <span className="rounded-lg bg-rose-700 text-white px-2.5 py-1 text-sm font-black ltr-inline">

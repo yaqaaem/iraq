@@ -16,7 +16,7 @@ const WEIGHT_UNITS: { id: FiqhWeightUnit; label: string; note: string }[] = [
   { id: 'sharia_mithqal', label: 'مثقال شرعی (۱۸ نخود)', note: '۳٫۴۵۶ گرم (مطابق توضیح‌المسائل فارسی آیت‌الله سیستانی · مبنای نصاب زکات)' },
   { id: 'sayrafi_mithqal', label: 'مثقال صیرفی (۲۴ نخود)', note: '۴٫۶۰۸ گرم · مثقال متعارف طلافروشان ایران (متفاوت با مثقال ۵ گرمی عراق)' },
   { id: 'gram', label: 'گرم (g)', note: 'واحد وزنی استاندارد' },
-  { id: 'mudd', label: 'مُدّ شرعی', note: '≈ ۷۵۰ گرم (کفاره روزه)' },
+  { id: 'mudd', label: 'مُدّ شرعی', note: '≈ ۷۵۰ گرم (در موارد مشخص فدیه یا کفاره؛ طبق فتوای مرجع)' },
   { id: 'saa', label: 'صاع شرعی (۴ مُدّ)', note: '≈ ۳ کیلوگرم (زکات فطره)' },
 ];
 
@@ -178,10 +178,10 @@ export const ShariaToolsPage: React.FC<ShariaToolsPageProps> = ({
           <div className="rounded-xl border border-[var(--edge)] bg-[var(--paper-2)] p-4 space-y-1.5">
             <div className="text-xs font-black text-[var(--ink)]">مقدار آب کُرّ (تقریبی)</div>
             <div className="text-base font-black text-[var(--ink)] tabular-nums">
-              ≈ ۳۷۷ تا ۳۸۴ کیلوگرم / لیتر
+              حدود ۳۸۴ لیتر
             </div>
             <p className="text-[11px] text-[var(--ink-3)] leading-relaxed">
-              مطابق جدول آیت‌الله سیستانی حدود ۳۷۷ کیلوگرم و در برخی منابع حدود ۳۸۴ لیتر (۳۶ وجب مکعب) بیان شده است.
+              طبق مسئله ۲۷ توضیح‌المسائل جامع آیت‌الله سیستانی، حجم کر ۳۶ وجب مکعب، حدود ۳۸۴ لیتر است. معیار هر مرجع را از رساله همان مرجع بررسی کنید.
             </p>
           </div>
         </div>
@@ -342,7 +342,7 @@ export const ShariaToolsPage: React.FC<ShariaToolsPageProps> = ({
           </table>
         </div>
         <p className="text-[11.5px] text-[var(--ink-3)]">
-          تذکر: مسافت شرعی از انتهای شهر (آخِرُ البَلَد) محاسبه می‌شود و ملاک نهایی در موارد شک (مثل حومه‌های پیوسته نجف و کوفه) رجوع به رساله مرجع تقلید است.
+          تذکر: فاصله جدول جاده‌ای و تقریبی است و به‌تنهایی حکم نماز و روزه مسافر را تعیین نمی‌کند. مبدأ شرعی، قصد مسافت و شرایط سفر را مطابق فتوای مرجع تقلید بررسی کنید.
         </p>
       </section>
     </div>

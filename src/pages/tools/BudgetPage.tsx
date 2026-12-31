@@ -229,7 +229,7 @@ export const BudgetPage: React.FC<BudgetPageProps> = ({
                 className="jk-chip !min-h-[32px] !px-2.5 !text-[11.5px]"
               >
                 <Sparkles className="size-3.5" />
-                <span>الگوی طلبه مجرد نجف</span>
+                <span>نمونه فرضی طلبه مجرد نجف</span>
               </button>
               <button
                 type="button"
@@ -237,7 +237,7 @@ export const BudgetPage: React.FC<BudgetPageProps> = ({
                 className="jk-chip !min-h-[32px] !px-2.5 !text-[11.5px]"
               >
                 <Sparkles className="size-3.5" />
-                <span>الگوی خانواده ۴ نفره نجف</span>
+                <span>نمونه فرضی خانواده ۴ نفره نجف</span>
               </button>
               <button
                 type="button"
@@ -435,7 +435,7 @@ export const BudgetPage: React.FC<BudgetPageProps> = ({
 
               <div className="pt-3 border-t border-[var(--edge)] space-y-1.5 text-xs sm:text-sm tabular-nums">
                 <div className="flex justify-between">
-                  <span>جمع هزینه واقعی ماهانه</span>
+                  <span>جمع هزینه ماهانه با ارقام واردشده</span>
                   <strong>{formatFaNumber(metrics.monthlyTotal)} {unit}</strong>
                 </div>
                 <div className="flex justify-between">

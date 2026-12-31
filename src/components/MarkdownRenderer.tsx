@@ -1,6 +1,9 @@
 import React, { useState } from 'react';
 import { Check, Copy, ExternalLink } from 'lucide-react';
 import { isSafeHttpUrl } from '../lib/text';
+import { ACTIVE_ITEMS } from '../data/catalog';
+
+const activeRoutes = new Set(ACTIVE_ITEMS.map((item) => item.route));
 
 type MdBlock =
   | { type: 'heading'; level: 1 | 2 | 3 | 4; text: string; id: string }
@@ -148,7 +151,7 @@ export function parseMarkdownToBlocks(markdown: string): MdBlock[] {
 function renderInline(text: string): React.ReactNode[] {
   const tokens: React.ReactNode[] = [];
   const pattern =
-    /(\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)|`([^`]+)`|\*\*([^*]+)\*\*|(https?:\/\/[^\s<>()]+))/g;
+    /(\[([^\]]+)\]\(((?:https?:\/\/|#\/)[^\s)]+)\)|`([^`]+)`|\*\*([^*]+)\*\*|(https?:\/\/[^\s<>()]+))/g;
   let lastIndex = 0;
   let match: RegExpExecArray | null;
   let key = 0;
@@ -161,7 +164,9 @@ function renderInline(text: string): React.ReactNode[] {
     if (match[2] && match[3]) {
       const label = match[2];
       const href = match[3];
-      if (isSafeHttpUrl(href)) {
+      if (activeRoutes.has(href)) {
+        tokens.push(<a key={key++} href={href} className="font-bold text-teal-700 dark:text-teal-300 underline underline-offset-2 hover:opacity-80">{label}</a>);
+      } else if (isSafeHttpUrl(href)) {
         tokens.push(
           <a
             key={key++}

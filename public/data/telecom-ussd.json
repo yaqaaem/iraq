@@ -1,31 +1,32 @@
 {
-  "updatedAt": "2026-12-30",
+  "updatedAt": "2026-12-31",
   "operators": [
     {
       "id": "zain-iraq",
       "name": "Zain Iraq (زین عراق)",
-      "website": "https://www.iq.zain.com/en/web/iraq/useful-numbers",
+      "website": "https://www.iq.zain.com/en/web/iraq/q-and-a",
       "ussdCodes": [
         {
-          "action": "استعلام اعتبار خط اعتباری",
-          "code": "*142#",
+          "action": "استعلام اعتبار خط اعتباری (پس از باز شدن منو عدد ۱ را انتخاب کنید)",
+          "code": "*100#",
           "status": "verified",
           "source": {
-            "title": "Zain Iraq — Useful Numbers",
-            "url": "https://www.iq.zain.com/en/web/iraq/useful-numbers",
-            "checkedAt": "2026-12-30",
+            "title": "پرسش‌های متداول رسمی زین عراق",
+            "url": "https://www.iq.zain.com/en/web/iraq/q-and-a",
+            "checkedAt": "2026-12-31",
             "status": "verified"
           }
         },
         {
-          "action": "شارژ خط با کارت شارژ",
-          "code": "*141*VoucherID#",
-          "notes": "به‌جای VoucherID رمز ۱۴ رقمی کارت شارژ را وارد کنید یا از سازنده کد بالا استفاده نمایید.",
+          "action": "شارژ کارت اعتباری از طریق منوی رسمی",
+          "code": "*101#",
+          "notes": "در شماره‌گیر *101# را وارد کنید؛ سپس طبق پیام اپراتور، رمز ۱۶ رقمی کارت و # را وارد کنید. رمز را برای کسی ارسال نکنید.",
           "status": "verified",
+          "confirmBeforeDial": true,
           "source": {
-            "title": "Zain Iraq — Useful Numbers",
-            "url": "https://www.iq.zain.com/en/web/iraq/useful-numbers",
-            "checkedAt": "2026-12-30",
+            "title": "پرسش‌های متداول رسمی زین عراق",
+            "url": "https://www.iq.zain.com/en/web/iraq/q-and-a",
+            "checkedAt": "2026-12-31",
             "status": "verified"
           }
         },
@@ -36,9 +37,9 @@
           "warning": "از طریق این منو بسته‌های اینترنت قابل خرید یا تمدید هستند؛ پیش از تأیید نهایی تعرفه بسته را بررسی کنید.",
           "status": "verified",
           "source": {
-            "title": "Zain Iraq — 4.5G+ Internet Bundles",
-            "url": "https://www.iq.zain.com/en/personal/services/internet/4g-lte-bundles",
-            "checkedAt": "2026-12-30",
+            "title": "بسته‌های رسمی زین",
+            "url": "https://www.iq.zain.com/en/knowledge-center/prepaid-category/offers/4g-offers",
+            "checkedAt": "2026-12-31",
             "status": "verified"
           }
         },
@@ -59,25 +60,19 @@
           "code": "107",
           "status": "verified",
           "source": {
-            "title": "Zain Iraq — Useful Numbers",
-            "url": "https://www.iq.zain.com/en/web/iraq/useful-numbers",
-            "checkedAt": "2026-12-30",
+            "title": "پرسش‌های متداول رسمی زین عراق",
+            "url": "https://www.iq.zain.com/en/web/iraq/q-and-a",
+            "checkedAt": "2026-12-31",
             "status": "verified"
           }
         }
       ],
-      "smsShortcode": "21777 (ارسال کد بسته از طریق پیامک)",
-      "sampleBundlesDec2026": [
-        { "name": "بسته روزانه 2GB (۲۴ ساعته)", "iqd": 2000, "sms": "11" },
-        { "name": "بسته هفتگی 7GB", "iqd": 7000, "sms": "12" },
-        { "name": "بسته ماهانه 15GB", "iqd": 15000, "sms": "15" },
-        { "name": "بسته ماهانه 30GB", "iqd": 25000, "sms": "16" }
-      ],
-      "priceChangeNote": "تعرفه و حجم بسته‌های اینترنت ممکن است بدون اطلاع قبلی توسط اپراتور تغییر کند؛ پیش از خرید، فهرست زنده را در منوی *321# یا اپلیکیشن رسمی زین بررسی کنید.",
+      "smsShortcode": "۲۱۷۷۷ (برای اطلاع از بسته‌ها، منوی *321# یا صفحه رسمی را بررسی کنید.)",
+      "priceChangeNote": "هزینه، حجم و تمدید را هنگام خرید از منوی رسمی بررسی کنید.",
       "source": {
-        "title": "Zain Iraq Official Website",
-        "url": "https://www.iq.zain.com/en/personal/services/internet/4g-lte-bundles",
-        "checkedAt": "2026-12-30",
+        "title": "بسته‌های رسمی زین عراق",
+        "url": "https://www.iq.zain.com/en/knowledge-center/prepaid-category/offers/4g-offers",
+        "checkedAt": "2026-12-31",
         "status": "verified"
       }
     },
@@ -91,9 +86,9 @@
           "code": "*133#",
           "status": "verified",
           "source": {
-            "title": "Asiacell Official Support",
-            "url": "https://www.asiacell.com/",
-            "checkedAt": "2026-12-30",
+            "title": "خط اعتباری آسیاسل",
+            "url": "https://www.asiacell.com/en/personal/my-services/prepaid-n/prepaid-line",
+            "checkedAt": "2026-12-31",
             "status": "verified"
           }
         },
@@ -103,9 +98,9 @@
           "notes": "به‌جای VoucherID رمز کارت شارژ را وارد کنید یا از سازنده کد بالا استفاده نمایید.",
           "status": "verified",
           "source": {
-            "title": "Asiacell Official Support",
-            "url": "https://www.asiacell.com/",
-            "checkedAt": "2026-12-30",
+            "title": "راهنمای رسمی کارت شارژ آسیاسل",
+            "url": "https://www.asiacell.com/en/speedo/speedoo-products/ScratchCardMain",
+            "checkedAt": "2026-12-31",
             "status": "verified"
           }
         },
@@ -116,9 +111,9 @@
           "warning": "شامل گزینه‌های خرید بسته و لغو تمدید خودکار است؛ پیش از تأیید عدد گزینه را دقیق بخوانید.",
           "status": "verified",
           "source": {
-            "title": "Asiacell Internet Bundles",
-            "url": "https://www.asiacell.com/",
-            "checkedAt": "2026-12-30",
+            "title": "بسته‌های رسمی آسیاسل",
+            "url": "https://www.asiacell.com/en/personal/promotions-and-offers/4GUnliBund",
+            "checkedAt": "2026-12-31",
             "status": "verified"
           }
         },
@@ -148,9 +143,18 @@
         }
       ],
       "sampleUnlimitedBundles": [
-        { "name": "بسته روزانه نامحدود (سیاست مصرف منصفانه)", "iqd": 2500 },
-        { "name": "بسته هفتگی اینترنت", "iqd": 10000 },
-        { "name": "بسته ماهانه اینترنت", "iqd": 30000 }
+        {
+          "name": "بسته روزانه نامحدود (سیاست مصرف منصفانه)",
+          "iqd": 2500
+        },
+        {
+          "name": "بسته هفتگی اینترنت",
+          "iqd": 10000
+        },
+        {
+          "name": "بسته ماهانه اینترنت",
+          "iqd": 30000
+        }
       ],
       "priceChangeNote": "تعرفه‌ها تقریبی و مرجع هستند؛ قیمت و حجم به‌روز را در اپلیکیشن آسیاسل یا کد *299# بررسی کنید.",
       "source": {
@@ -168,19 +172,19 @@
         {
           "action": "استعلام اعتبار و وضعیت خط",
           "code": "*211#",
-          "notes": "کد اصلی بررسی اعتبار سیم‌کارت کورک. برای برخی بسته‌ها ممکن است از منوی *250# استفاده شود.",
-          "status": "verified",
+          "notes": "کد اصلی بررسی اعتبار سیم‌کارت کورک. برای برخی بسته‌ها ممکن است از منوی *250# استفاده شود. پیش از استفاده با پشتیبانی رسمی اپراتور تطبیق دهید.",
+          "status": "needs_field_check",
           "source": {
             "title": "Korek Telecom Official",
             "url": "https://www.korektel.com/",
             "checkedAt": "2026-12-30",
-            "status": "verified"
+            "status": "needs_field_check"
           }
         },
         {
           "action": "شارژ خط با کارت شارژ",
           "code": "*221*VoucherID#",
-          "notes": "به‌جای VoucherID رمز کارت شارژ را وارد کنید.",
+          "notes": "به‌جای VoucherID رمز کارت شارژ را وارد کنید. پیش از استفاده با پشتیبانی رسمی اپراتور تطبیق دهید.",
           "status": "needs_field_check",
           "source": {
             "title": "Korek Telecom Support",
@@ -200,7 +204,8 @@
             "url": "https://www.korektel.com/",
             "checkedAt": "2026-12-30",
             "status": "needs_field_check"
-          }
+          },
+          "notes": "پیش از استفاده با پشتیبانی رسمی اپراتور تطبیق دهید."
         },
         {
           "action": "تماس با پشتیبانی کورک",

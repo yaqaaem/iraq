@@ -45,11 +45,14 @@ export const FinanceExtrasPage: React.FC<FinanceExtrasPageProps> = ({
   const activeEurToIqd = resolvedFx.eurToIqd?.rate ?? ((resolvedFx.eurToman?.rate ?? 311220) / activeIqd);
   const iraqMarketLabel = resolvedFx.usdToIqd?.badgeFa ?? 'نرخ متقاطع تخمینی';
 
+  const usesSampleRate = !resolvedFx.iqdToman || !resolvedFx.usdToman || !resolvedFx.usdToIqd || (toolId === 7 && !resolvedFx.eurToIqd);
+  const rateLabel = usesSampleRate ? 'سناریوی نرخ نمونه ثابت؛ نرخ روز احراز نشده' : 'نرخ مرجع موجود یا دستی؛ زمان ثبت را بررسی کنید';
+
   // Tool 7: Banknote counter state
   const [counts, setCounts] = useState<Record<number, number>>({
     50000: 0,
-    25000: 4,
-    10000: 2,
+    25000: 0,
+    10000: 0,
     5000: 0,
     1000: 0,
     500: 0,
@@ -78,6 +81,7 @@ export const FinanceExtrasPage: React.FC<FinanceExtrasPageProps> = ({
     const usd = activeUsdToIqd > 0 ? banknoteSummary.totalIqd / activeUsdToIqd : 0;
     const text = [
       'رسید شمارش اسکناس دینار عراقی (عراقیار)',
+      rateLabel,
       ...lines,
       `جمع کل: ${formatFaNumber(banknoteSummary.totalIqd)} دینار (${formatFaNumber(
         banknoteSummary.totalNotes
@@ -96,10 +100,7 @@ export const FinanceExtrasPage: React.FC<FinanceExtrasPageProps> = ({
   // Tool 5: Multi-currency group expense splitter (persisted locally)
   const DENG_STORAGE_KEY = 'iraqyar_deng_v1';
   const DEFAULT_PARTICIPANTS = ['نفر اول', 'نفر دوم', 'نفر سوم'];
-  const DEFAULT_EXPENSES: GroupExpenseItem[] = [
-    { id: 'ex-1', title: 'کرایه تاکسی مشترک', payer: 'نفر اول', amount: 25000, currency: 'IQD' },
-    { id: 'ex-2', title: 'خرید خواربار خانه', payer: 'نفر دوم', amount: 40000, currency: 'IQD' },
-  ];
+  const DEFAULT_EXPENSES: GroupExpenseItem[] = [];
 
   const [participants, setParticipants] = useState<string[]>(() => {
     try {
@@ -182,7 +183,8 @@ export const FinanceExtrasPage: React.FC<FinanceExtrasPageProps> = ({
   const copySplitSummary = async () => {
     if (!splitResult) return;
     const lines = [
-      'تسویه دنگ‌حساب چندارزی (عراقیار)',
+      'تسویه پیشنهادی دنگ‌حساب چندارزی (عراقیار)',
+      rateLabel,
       `جمع کل هزینه‌ها: ${formatFaNumber(splitResult.totalToman, 0)} تومان (≈ ${formatFaNumber(
         splitResult.totalToman / activeIqd,
         0
@@ -195,7 +197,7 @@ export const FinanceExtrasPage: React.FC<FinanceExtrasPageProps> = ({
       ...(splitResult.transfers.length > 0
         ? splitResult.transfers.map(
             (t) =>
-              `• ${t.from} ← ${t.to}: ${formatFaNumber(t.amountToman, 0)} تومان (≈ ${formatFaNumber(
+              `• ${t.from} به ${t.to} پرداخت کند: ${formatFaNumber(t.amountToman, 0)} تومان (≈ ${formatFaNumber(
                 t.amountToman / activeIqd,
                 0
               )} دینار)`
@@ -229,14 +231,15 @@ export const FinanceExtrasPage: React.FC<FinanceExtrasPageProps> = ({
         }
         subtitle={
           toolId === 7
-            ? 'تعداد هر اسکناس دینار (از ۲۵۰ تا ۵۰٬۰۰۰ دینار) را بزنید تا جمع کل دینار، معادل تومان، دلار و یورو با نرخ روز فوری محاسبه شود.'
-            : 'هزینه‌های پرداخت‌شده به دینار، تومان یا دلار را وارد کنید تا سهم هر نفر و دقیق‌ترین مسیر تسویه محاسبه شود.'
+            ? 'تعداد هر اسکناس دینار (از ۲۵۰ تا ۵۰٬۰۰۰ دینار) را بزنید تا جمع کل دینار و معادل ارزها با نرخ مرجع یا نمونه محاسبه شود.'
+            : 'هزینه‌های پرداخت‌شده به دینار، تومان یا دلار را وارد کنید تا سهم مساوی و پیشنهاد تسویه با نرخ مرجع یا نمونه محاسبه شود؛ سهم نامساوی را جداگانه توافق کنید.'
         }
         isBookmarked={isBookmarked}
         onToggleBookmark={onToggleBookmark}
         onBack={onBack}
       />
 
+      <p className="text-xs text-[var(--ink-2)]">{rateLabel}. نرخ نمونه برای تسویه واقعی مناسب نیست؛ نرخ توافقی را در مبدل ارز وارد کنید.</p>
       {/* Shared Finance Tabs */}
       <div className="flex items-center gap-2 overflow-x-auto pb-1">
         {tabs.map((tab) => (
@@ -333,7 +336,7 @@ export const FinanceExtrasPage: React.FC<FinanceExtrasPageProps> = ({
 
             <div className="space-y-2.5 text-sm tabular-nums">
               <div className="flex items-center justify-between rounded-xl bg-white/8 px-3.5 py-2.5">
-                <span className="text-[#c6d8d2]">معادل تومان (نرخ روز)</span>
+                <span className="text-[#c6d8d2]">معادل تومان (نرخ مرجع/نمونه)</span>
                 <strong className="text-white">
                   {formatFaNumber(banknoteSummary.totalIqd * activeIqd, 0)} تومان
                 </strong>
@@ -423,7 +426,10 @@ export const FinanceExtrasPage: React.FC<FinanceExtrasPageProps> = ({
                   {participants.length > 2 && (
                     <button
                       type="button"
-                      onClick={() => setParticipants((prev) => prev.filter((x) => x !== p))}
+                      onClick={() => {
+                        if (expenses.some((x) => x.payer === p)) { showToast('ابتدا هزینه ثبت‌شده این فرد را حذف یا اصلاح کنید.'); return; }
+                        setParticipants((prev) => prev.filter((x) => x !== p));
+                      }}
                       aria-label={`حذف ${p}`}
                       className="text-[var(--ink-3)] hover:text-[var(--danger)] cursor-pointer"
                     >
@@ -530,7 +536,7 @@ export const FinanceExtrasPage: React.FC<FinanceExtrasPageProps> = ({
                   <div key={ex.id} className="py-2.5 flex items-center justify-between gap-2">
                     <div>
                       <div className="text-sm font-bold">{ex.title}</div>
-                      <div className="text-xs text-[var(--ink-3)]">پرداخت توسط: {ex.payer}</div>
+                      <div className="text-xs text-[var(--ink-3)]">پرداخت توسط: {ex.payer}{ex.id === 'ex-1' || ex.id === 'ex-2' ? ' (نمونه قبلی؛ پیش از تسویه بررسی یا حذف کنید)' : ''}</div>
                     </div>
                     <div className="flex items-center gap-2 shrink-0">
                       <span className="text-sm font-black tabular-nums">
@@ -553,7 +559,7 @@ export const FinanceExtrasPage: React.FC<FinanceExtrasPageProps> = ({
 
             {/* Settlement Result */}
             <aside className="jk-card-ink p-5 space-y-4">
-              <div className="text-xs font-bold text-[#c6d8d2]">خلاصه تسویه (بر اساس نرخ روز)</div>
+              <div className="text-xs font-bold text-[#c6d8d2]">خلاصه تسویه پیشنهادی (نرخ مرجع/نمونه)</div>
               {splitResult && (
                 <>
                   <div className="grid grid-cols-2 gap-3 tabular-nums">
@@ -581,10 +587,10 @@ export const FinanceExtrasPage: React.FC<FinanceExtrasPageProps> = ({
 
                   <div className="space-y-2">
                     <div className="text-xs font-extrabold text-[#e5c158]">
-                      بهینه‌ترین روش تسویه حساب:
+                      پیشنهاد تسویه حساب:
                     </div>
                     {splitResult.transfers.length === 0 ? (
-                      <p className="text-sm text-[#7bf3de] font-bold">همه حساب‌ها دقیقاً مساوی و تسویه است.</p>
+                      <p className="text-sm text-[#7bf3de] font-bold">در این محاسبه، انتقال دیگری پیشنهاد نشده است.</p>
                     ) : (
                       splitResult.transfers.map((tr, i) => (
                         <div
@@ -592,7 +598,7 @@ export const FinanceExtrasPage: React.FC<FinanceExtrasPageProps> = ({
                           className="rounded-xl border border-[#2fd4ba]/30 bg-white/8 p-3 text-xs sm:text-sm space-y-0.5 tabular-nums"
                         >
                           <div className="font-black text-white">
-                            {tr.from} ← پرداخت به {tr.to}
+                            {tr.from} به {tr.to} پرداخت کند
                           </div>
                           <div className="text-[#ffe48f] font-bold">
                             {formatFaNumber(tr.amountToman, 0)} تومان · معادل{' '}

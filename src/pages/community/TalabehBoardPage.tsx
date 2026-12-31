@@ -178,7 +178,7 @@ export const TalabehBoardPage: React.FC<TalabehBoardPageProps> = ({
     <div className="space-y-5">
       <PageHeader
         title="سامانه اعلامیه‌های طلاب (با حساب کاربری و ایمیل)"
-        subtitle="ثبت و مشاهده اعلامیه‌های دروس، حلقه‌های مباحثه، نشست‌های علمی، اسکان و فراخوان‌های طلاب نجف و عتبات"
+        subtitle="ثبت و مشاهده اعلامیه‌های کاربران درباره درس، مباحثه، نشست و اسکان؛ انتشار با حساب کاربری به معنای تأیید رسمی استاد یا مدرسه نیست. منبع و زمان را بررسی کنید."
         isBookmarked={isBookmarked}
         onToggleBookmark={onToggleBookmark}
         onBack={onBack}

@@ -381,11 +381,15 @@ describe('emam.my end-of-turn verification suite', () => {
 
     const telecom = readDataJson<TelecomUssdFile>('telecom-ussd.json');
     expect(telecom.operators.length).toBe(3);
-    expect(telecom.operators[0].ussdCodes.some((u) => u.code === '*142#')).toBe(true);
+    const zain = telecom.operators.find((op) => op.id === 'zain-iraq');
+    expect(zain?.ussdCodes.some((u) => u.code === '*100#')).toBe(true);
+    expect(zain?.ussdCodes.some((u) => u.code === '*101#')).toBe(true);
+    expect(zain?.ussdCodes.some((u) => u.code === '*142#' || u.code.includes('*141'))).toBe(false);
 
     const glossary = readDataJson<GlossaryPhrasesFile>('glossary-phrases.json');
-    expect(glossary.terms.length).toBe(18);
-    expect(glossary.quickPhrases.length).toBe(6);
+    expect(glossary.terms.length).toBeGreaterThanOrEqual(200);
+    expect(new Set(glossary.terms.map((term) => term.ar)).size).toBe(glossary.terms.length);
+    expect(glossary.quickPhrases.length).toBeGreaterThanOrEqual(150);
 
     const fiqh = readDataJson<FiqhUnitsFile>('fiqh-units.json');
     expect(fiqh.units.length).toBeGreaterThanOrEqual(8);
@@ -395,7 +399,8 @@ describe('emam.my end-of-turn verification suite', () => {
     expect(borders.internalRoutes.length).toBe(2);
 
     const templates = readDataJson<TemplatesFile>('templates.json');
-    expect(templates.templates.length).toBe(3);
+    expect(templates.templates.length).toBeGreaterThanOrEqual(15);
+    expect(new Set(templates.templates.map((template) => template.id)).size).toBe(templates.templates.length);
   });
 
   it('12. verifies v3.0 contextual feedback engine, Iraq/Iran gold math, legal deadlines, Qibla bearing, and tools #8/#15/#55', async () => {
@@ -605,7 +610,7 @@ describe('emam.my end-of-turn verification suite', () => {
     }
   });
 
-  it('14. verifies synced Google Drive dossier pack (23 units + wave-1 zip manifests) and route mappings', async () => {
+  it('14. verifies the expanded dossier pack, preserved originals, wave-1 manifests and route mappings', async () => {
     const { existsSync } = await import('node:fs');
     const { getDossiersForRoute, stripYamlFrontmatter } = await import('../dossiers');
 
@@ -613,8 +618,13 @@ describe('emam.my end-of-turn verification suite', () => {
     const manifest = readDataJson<{ unitsCount: number; preservesLiveRatesJson: boolean }>('wave-1-manifest.json');
     const sources = readDataJson<import('../dossiers').Wave1SourcesFile>('wave-1-sources-index.json');
 
-    expect(index.unitsCount).toBe(23);
-    expect(index.units.length).toBe(23);
+    expect(index.unitsCount).toBe(73);
+    expect(index.units.length).toBe(index.unitsCount);
+    expect(index.units.filter((u) => !u.id.startsWith('guide-')).length).toBe(23);
+    const { ACTIVE_ITEMS } = await import('../../data/catalog');
+    const auditedRoutes = JSON.parse((await import('node:fs')).readFileSync(resolve(process.cwd(), 'docs/content-audit-92-services.json'), 'utf8')).services.map((s: {route: string}) => s.route) as string[];
+    expect(auditedRoutes).toHaveLength(92);
+    expect(auditedRoutes.every(route => ACTIVE_ITEMS.some(item => item.route === route) && getDossiersForRoute(index, route).length > 0)).toBe(true);
     expect(manifest.unitsCount).toBe(8);
     expect(manifest.preservesLiveRatesJson).toBe(true);
     expect(sources.primaryPortals.length).toBeGreaterThanOrEqual(10);

@@ -108,7 +108,7 @@ export const ShariaFinancePage: React.FC<ShariaFinancePageProps> = ({
     const text =
       tab === 'fitrah'
         ? `برآورد زکات فطره (${formatFaNumber(parseLocalizedNumber(peopleStr) ?? 1)} نفر، معادل ${formatFaNumber(fitrahResult.totalKg)} کیلوگرم قوت غالب):\n• دینار: ${fitrahResult.totalIqd ? formatFaNumber(Math.round(fitrahResult.totalIqd), 0) : '—'}\n• تومان: ${fitrahResult.totalToman ? fmtToman(fitrahResult.totalToman) : '—'}`
-        : `دفترچه سال خمسی (${khumsDate}) — عراقیار:\n• جمع دارایی مشمول: ${fmtToman(khumsResult.grossAssetsToman)}\n• مازاد خالص: ${fmtToman(khumsResult.netSurplusToman)}\n• خمس متعلقه (۲۰٪): ${fmtToman(khumsResult.khumsDueToman)}${khumsResult.khumsDueIqd ? ` (${formatFaNumber(Math.round(khumsResult.khumsDueIqd), 0)} دینار)` : ''}`;
+        : `دفترچه سال خمسی (${khumsDate}) — عراقیار:\n• جمع دارایی مشمول: ${fmtToman(khumsResult.grossAssetsToman)}\n• مازاد خالص: ${fmtToman(khumsResult.netSurplusToman)}\n• برآورد حسابی ۲۰٪ (نه تعیین تکلیف شرعی): ${fmtToman(khumsResult.khumsDueToman)}${khumsResult.khumsDueIqd ? ` (${formatFaNumber(Math.round(khumsResult.khumsDueIqd), 0)} دینار)` : ''}`;
     try {
       await navigator.clipboard.writeText(text);
       showToast('خلاصه محاسبه کپی شد');
@@ -162,7 +162,7 @@ export const ShariaFinancePage: React.FC<ShariaFinancePageProps> = ({
               <span>ورودی محاسبه فطریه (هر نفر ≈ ۳ کیلوگرم)</span>
             </h2>
             <div>
-              <label className="block text-xs font-extrabold mb-1">تعداد نفرات (خانواده + میهمان شب عید)</label>
+              <label className="block text-xs font-extrabold mb-1">تعداد افرادی که پرداخت فطریه آنان طبق فتوای مرجع بر عهده شماست</label>
               <input
                 type="text"
                 inputMode="numeric"
@@ -205,7 +205,7 @@ export const ShariaFinancePage: React.FC<ShariaFinancePageProps> = ({
                 }}
                 className="jk-chip !text-[11px]"
               >
-                آرد/گندم عراق (۱۵۰۰ دینار)
+                نمونه فرضی گندم (۱۵۰۰ دینار)
               </button>
               <button
                 type="button"
@@ -215,7 +215,7 @@ export const ShariaFinancePage: React.FC<ShariaFinancePageProps> = ({
                 }}
                 className="jk-chip !text-[11px]"
               >
-                برنج عراق (۲۵۰۰ دینار)
+                نمونه فرضی برنج (۲۵۰۰ دینار)
               </button>
             </div>
           </div>
@@ -249,7 +249,7 @@ export const ShariaFinancePage: React.FC<ShariaFinancePageProps> = ({
               </div>
             </div>
             <p className="text-xs text-[var(--ink-2)] leading-6">
-              توجه فقهی: مبنای این ابزار کمکی، تقریر رایج «۱ صاع ≈ ۳ کیلوگرم» است؛ برای مبلغ نهایی سالانه در نجف و ایران، اطلاعیه رسمی دفتر مرجع تقلید خود را ملاک قرار دهید. کفاره غیرعمد (فدیه) برای هر روز معادل یک مُد (حدود ۷۵۰ گرم طعام = یک‌چهارم فطریه یک نفر) است.
+              توجه فقهی: مبنای این ابزار کمکی، تقریر رایج «۱ صاع ≈ ۳ کیلوگرم» است؛ برای مبلغ نهایی سالانه در نجف و ایران، اطلاعیه رسمی دفتر مرجع تقلید خود را ملاک قرار دهید. یک مُد (حدود ۷۵۰ گرم طعام) در برخی موارد فدیه و کفاره تأخیر مطرح است، نه هر روزه فوت‌شده غیرعمدی. کفاره افطار عمدی عنوان و حکم جداگانه دارد. برآورد هزینه طعام به معنای ادای تکلیف نیست؛ حکم قضا، مستحق و شیوه پرداخت را از دفتر مرجع خود بپرسید.
             </p>
           </div>
         </div>
@@ -381,7 +381,7 @@ export const ShariaFinancePage: React.FC<ShariaFinancePageProps> = ({
                 <span className="font-black tabular-nums">{fmtToman(khumsResult.netSurplusToman)}</span>
               </div>
               <div className="pt-2.5 border-t border-[var(--line-soft)] flex justify-between text-sm">
-                <span className="font-black text-[var(--ink)]">مبلغ خمس (یک‌پنجم / ۲۰٪):</span>
+                <span className="font-black text-[var(--ink)]">برآورد حسابی یک‌پنجم (۲۰٪):</span>
                 <span className="font-black text-emerald-700 dark:text-emerald-400 tabular-nums">
                   {fmtToman(khumsResult.khumsDueToman)}
                 </span>
@@ -405,7 +405,7 @@ export const ShariaFinancePage: React.FC<ShariaFinancePageProps> = ({
             </div>
 
             <p className="text-[11.5px] text-[var(--ink-3)] leading-relaxed">
-              اطلاعات مالی شما صرفاً در مرورگر خودتان نگهداری می‌شود و به هیچ سروری ارسال نمی‌گردد. برای مسائل خاص (مثل هدیه، شهریه، قسط وام و ارث) طبق رساله مرجع تقلید عمل کنید.
+              اطلاعات مالی شما صرفاً در مرورگر خودتان نگهداری می‌شود و به هیچ سروری ارسال نمی‌گردد. پیش از ورود ارقام، شمول خمس و قابلیت کسر بدهی را طبق فتوای مرجع احراز کنید؛ همه دارایی‌ها و همه بدهی‌ها حکم یکسان ندارند. نتیجه صرفاً حساب ریاضی است.
             </p>
           </div>
         </div>

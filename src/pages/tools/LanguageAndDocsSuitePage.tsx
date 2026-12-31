@@ -535,12 +535,12 @@ export const LanguageAndDocsSuitePage: React.FC<LanguageAndDocsSuitePageProps> =
       subtitle: 'کارت نشانی مدرسه، منزل یا کلینیک را به فارسی و عربی بسازید تا راننده تاکسی یا سرویس با اسکن کد QR مستقیم مسیر را باز کند.',
     },
     78: {
-      title: 'مترجم صوتی فارسی↔عراقی و آموزش گام‌به‌گام لهجه عراقی',
-      subtitle: 'جست‌وجوی صوتی و متنی مکالمات واقعی نجف و کربلا با تلفظ صوتی عربی عراقی + درس‌های کوتاه و آزمون تعاملی لهجه.',
+      title: 'جست‌وجوی صوتی عبارات فارسی–عراقی و آموزش لهجه',
+      subtitle: 'پیدا کردن عبارت‌های آماده با جست‌وجوی صوتی/متنی و تمرین لهجه؛ ترجمه آزاد نیست. تشخیص گفتار ممکن است از سرویس مرورگر استفاده کند.',
     },
     79: {
-      title: 'ترجمه متن عکس، تابلو و رسید + پوشش محلی اطلاعات حساس',
-      subtitle: 'روی دستگاه خودتان اطلاعات حساس تصویر (شماره گذرنامه یا کارت) را سیاه کنید، خوانایی عکس را بالا ببرید و متن عربی آن را تحلیل کنید.',
+      title: 'تحلیل متن تابلو و رسید + پوشش محلی اطلاعات حساس',
+      subtitle: 'پوشش اطلاعات حساس روی دستگاه و تحلیل متن عربی که خودتان وارد می‌کنید؛ استخراج خودکار متن از عکس انجام نمی‌شود.',
     },
     80: {
       title: 'تحلیل‌گر و توضیح‌دهنده اطلاعیه‌های اداری و حوزوی عربی',
@@ -561,7 +561,7 @@ export const LanguageAndDocsSuitePage: React.FC<LanguageAndDocsSuitePageProps> =
   };
 
   const tabs: Array<{ id: LanguageDocsToolId; label: string }> = [
-    { id: 78, label: 'مترجم صوتی و لهجه' },
+    { id: 78, label: 'عبارات صوتی و لهجه' },
     { id: 80, label: 'تحلیل اطلاعیه عربی' },
     { id: 79, label: 'عکس و پوشش محلی' },
     { id: 91, label: 'واژه‌نامه تخصصی' },
@@ -807,7 +807,7 @@ export const LanguageAndDocsSuitePage: React.FC<LanguageAndDocsSuitePageProps> =
               }`}
             >
               <Mic className="size-4" />
-              <span>مترجم صوتی و عبارات فوری</span>
+              <span>جست‌وجوی صوتی و عبارات فوری</span>
             </button>
             <button
               type="button"
@@ -1087,7 +1087,7 @@ export const LanguageAndDocsSuitePage: React.FC<LanguageAndDocsSuitePageProps> =
           <section className="lg:col-span-5 jk-card p-5 space-y-3.5">
             <h2 className="text-sm font-black flex items-center gap-2">
               <Languages className="size-4 text-[var(--accent)]" />
-              <span>ترجمه و رمزگشایی متن روی تصویر یا رسید</span>
+              <span>تحلیل متن خوانده‌شده از تصویر یا رسید</span>
             </h2>
             <p className="text-xs text-[var(--ink-2)] leading-6">
               متن عربی روی عکس (با کمک انتخاب متن گوشی / Google Lens) را اینجا بچسبانید تا واژگان اداری، مبالغ، تاریخ‌ها و اقدام لازم به فارسی تفکیک شود:

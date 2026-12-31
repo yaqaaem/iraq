@@ -354,7 +354,7 @@ export const GoldComparePage: React.FC<GoldComparePageProps> = ({
               )}
               {liveInfo.iraq21kMithqalIqd && (
                 <span className="font-bold text-[var(--ink)] tabular-nums">
-                  مثقال ۲۱ عراق: <strong>{formatFaNumber(liveInfo.iraq21kMithqalIqd, 0)} دینار</strong>
+                  برآورد مثقال ۲۱ عراق: <strong>{formatFaNumber(liveInfo.iraq21kMithqalIqd, 0)} دینار</strong>
                 </span>
               )}
               {liveInfo.fetchedAt && (
@@ -527,7 +527,7 @@ export const GoldComparePage: React.FC<GoldComparePageProps> = ({
               className="jk-field w-full min-h-[42px] px-3 text-sm font-bold"
             />
             <p className="mt-1 text-[11px] text-[var(--ink-2)]">
-              پس از وارد کردن یا استعلام زنده نرخ ۱۸ عیار تهران، گران‌تر یا ارزان‌تر بودن خرید در عراق بلافاصله مشخص می‌شود.
+              پس از ورود نرخ تهران، اختلاف حسابی مشخص می‌شود؛ اجرت، مالیات، هزینه تبدیل ارز و شرایط خرید و فروش مجدد ممکن است نتیجه واقعی را تغییر دهند.
             </p>
           </div>
         </div>
@@ -553,8 +553,8 @@ export const GoldComparePage: React.FC<GoldComparePageProps> = ({
                     )}
                     <span>
                       {result.diffVsIranToman <= 0
-                        ? 'خرید در عراق ارزان‌تر و به‌صرفه‌تر از نرخ روز تهران است'
-                        : 'خرید در عراق گران‌تر از نرخ روز تهران است'}
+                        ? 'با ارقام واردشده، قیمت معادل طلای عراق کمتر از نرخ مرجع تهران است'
+                        : 'با ارقام واردشده، قیمت معادل طلای عراق بیشتر از نرخ مرجع تهران است'}
                     </span>
                   </div>
                   <p className="text-xs text-[var(--ink-2)] leading-relaxed">

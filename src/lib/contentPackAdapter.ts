@@ -55,9 +55,15 @@ export function mapSourceOrigin(raw?: string, url?: string): SourceOrigin {
   const s = (raw ?? '').trim().toLowerCase();
   if (s.includes('official_plus_cross_checked')) return 'official_plus_cross_checked';
   if (s.includes('secondary') || s.includes('media')) return 'secondary_media';
-  if (s.includes('field')) return 'field_report';
+  if (s === 'field_report' || s === 'field_verified') return 'field_report';
   if (s.includes('estimate')) return 'internal_estimate';
-  if (url && /\.(gov\.iq|gov\.ir|iq|ir)\b/i.test(url)) return 'official_primary';
+  if (url) {
+    try {
+      const host = new URL(url).hostname.toLowerCase();
+      const primary = ['iranianschools.org', 'sistani.org', 'leader.ir', 'miuiraq.net', 'iq.zain.com', 'asiacell.com', 'gov.uk', 'iraqld.msla.iq', 'cabinet.iq', 'amirhsp.com', 'kh.iq', 'zainalabidenhospital.org', 'imamali.net'];
+      if (/\.(gov\.iq|gov\.ir)$/.test(host) || host === 'gov.iq' || host === 'gov.ir' || primary.some((domain) => host === domain || host.endsWith('.' + domain))) return 'official_primary';
+    } catch { /* unrecognised source */ }
+  }
   return 'unknown';
 }
 
@@ -210,6 +216,7 @@ interface RawHolidaysPack {
     type?: string;
     source?: ContentPackSource;
   }[];
+  iraq2027FixedHolidays?: { gregorian: string; title: string; type?: string; source?: ContentPackSource }[];
   iraq2026FixedAndHijriHolidays?: {
     gregorian: string;
     title: string;
@@ -238,10 +245,10 @@ export function adaptHolidaysPack(raw: RawHolidaysPack | null): HolidaysFile | n
     });
   });
 
-  (raw.iraq2026FixedAndHijriHolidays ?? []).forEach((h, idx) => {
+  [...(raw.iraq2026FixedAndHijriHolidays ?? []), ...(raw.iraq2027FixedHolidays ?? [])].forEach((h, idx) => {
     if (!h.gregorian || !/^\d{4}-\d{2}-\d{2}$/.test(h.gregorian)) return;
     records.push({
-      id: `iq-2026-${idx + 1}`,
+      id: `iq-holiday-${h.gregorian}-${idx + 1}`,
       title: h.title,
       city: 'سراسری عراق',
       scope: h.type || 'قانون ۱۲ عراق',
@@ -583,6 +590,7 @@ interface RawSchoolsPack {
     city: string;
     address?: string;
     phones?: string[];
+    email?: string;
     levels?: string;
     url?: string;
     source?: ContentPackSource;
@@ -696,7 +704,7 @@ function buildContactFields(rawPhones?: string[], rawEmail?: string): {
     ...extractEmails(rawEmail),
     ...extractEmails(joined),
   ];
-  const phoneNumbers = extractDialablePhones(joined);
+  const phoneNumbers = Array.from(new Set((rawPhones ?? []).flatMap((phone) => extractDialablePhones(phone))));
   return {
     phone: phoneNumbers[0] ?? '',
     phoneNumbers,
@@ -742,7 +750,7 @@ export function adaptDirectoryPacks(
 
   // 29: Schools
   (schoolsRaw?.iranianSchoolsInIraq ?? []).forEach((s) => {
-    const contact = buildContactFields(s.phones);
+    const contact = buildContactFields(s.phones, s.email);
     const addr = buildAddressFields(s.address, s.city);
     items.push({
       id: `school-${s.id}`,

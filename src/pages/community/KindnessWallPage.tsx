@@ -179,7 +179,7 @@ export const KindnessWallPage: React.FC<KindnessWallPageProps> = ({
     <div className="space-y-5">
       <PageHeader
         title="دیوار مهربانی ایرانیان در عراق"
-        subtitle="نیاز نداری بگذار، نیاز داری بردار — اهدای رایگان لوازم منزل، کتاب‌های درسی، پوشاک و اقلام ضروری خانواده‌ها و طلاب"
+        subtitle="اهدای رایگان کتاب، پوشاک و لوازم خانواده‌ها و طلاب؛ نشانی دقیق منزل و مدارک شخصی را عمومی نکنید و تحویل را در محل مناسب هماهنگ کنید."
         isBookmarked={isBookmarked}
         onToggleBookmark={onToggleBookmark}
         onBack={onBack}

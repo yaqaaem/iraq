@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-25",
+  "updatedAt": "2026-12-31",
   "iranianSchoolsInIraq": [
     {
       "id": "alavi-najaf",
@@ -10,9 +10,14 @@
       "source": {
         "title": "سرپرستی مدارس جمهوری اسلامی ایران",
         "url": "https://iranianschools.org/alavi-najaf",
-        "checkedAt": "2026-12-25",
+        "checkedAt": "2026-12-31",
         "status": "verified"
-      }
+      },
+      "address": "نجف، خیابان ابوصخیر، جنب پمپ بنزین حی‌القدس",
+      "phones": [
+        "+9647887957123"
+      ],
+      "email": "schoolalavi58@gmail.com"
     },
     {
       "id": "hosseini-karbala",
@@ -23,9 +28,14 @@
       "source": {
         "title": "سرپرستی مدارس جمهوری اسلامی ایران",
         "url": "https://iranianschools.org/hosseini-karbala",
-        "checkedAt": "2026-12-25",
+        "checkedAt": "2026-12-31",
         "status": "verified"
-      }
+      },
+      "address": "بعد از خیمه‌گاه، کوچه روبه‌روی هتل المعمار، انتهای کوچه بعد از مؤسسه ام ابیها",
+      "phones": [
+        "07822812816"
+      ],
+      "email": "hoseini.karbala.school@gmail.com"
     },
     {
       "id": "soleimani-baghdad",
@@ -36,7 +46,46 @@
       "source": {
         "title": "سرپرستی مدارس جمهوری اسلامی ایران",
         "url": "https://iranianschools.org/soleimani-baghdad",
-        "checkedAt": "2026-12-25",
+        "checkedAt": "2026-12-31",
+        "status": "verified"
+      }
+    },
+    {
+      "id": "erbil",
+      "title": "مدرسه ایرانی اربیل",
+      "city": "اربیل",
+      "url": "https://iranianschools.org/erbil",
+      "levels": "پایه‌های فعال را از مدرسه استعلام کنید",
+      "source": {
+        "title": "سرپرستی مدارس جمهوری اسلامی ایران",
+        "url": "https://iranianschools.org/erbil",
+        "checkedAt": "2026-12-31",
+        "status": "verified"
+      }
+    },
+    {
+      "id": "soleimani-basra",
+      "title": "مدرسه شهید سلیمانی بصره",
+      "city": "بصره",
+      "url": "https://iranianschools.org/soleimani-basra",
+      "levels": "پایه‌های فعال را از مدرسه استعلام کنید",
+      "source": {
+        "title": "سرپرستی مدارس جمهوری اسلامی ایران",
+        "url": "https://iranianschools.org/soleimani-basra",
+        "checkedAt": "2026-12-31",
+        "status": "verified"
+      }
+    },
+    {
+      "id": "sulaymaniyah",
+      "title": "مدرسه ایرانی سلیمانیه",
+      "city": "سلیمانیه",
+      "url": "https://iranianschools.org/sulaymaniyah",
+      "levels": "پایه‌های فعال را از مدرسه استعلام کنید",
+      "source": {
+        "title": "سرپرستی مدارس جمهوری اسلامی ایران",
+        "url": "https://iranianschools.org/sulaymaniyah",
+        "checkedAt": "2026-12-31",
         "status": "verified"
       }
     }
@@ -45,13 +94,13 @@
     {
       "title": "سامانه E-School عراق (مدرسه الکترونیک و ثبت‌نام امتحانات خارجی)",
       "url": "https://eschool.iq/en/enrollment/",
-      "levels": "ششم ابتدایی تا ششم اعدادی",
-      "notes": "شهریه سالانه گزارش‌شده برای پایه ابتدایی ۱۷۰ هزار دینار و متوسطه ۲۲۵ هزار دینار؛ مهلت ثبت‌نام خارجی سال تحصیلی ۲۰۲۶–۲۰۲۷ تا ۳۱ دسامبر ۲۰۲۶ تمدید شده است.",
+      "levels": "پایه‌های قابل پذیرش طبق اطلاعیه جاری",
+      "notes": "هزینه، پایه‌های قابل پذیرش، مهلت و شرایط آزمون خارجی را برای سال تحصیلی مورد نظر مستقیماً از سامانه و اداره آموزش استعلام کنید؛ ارقام و مهلت‌های قدیمی قابل تعمیم نیستند.",
       "source": {
         "title": "eschool.iq",
         "url": "https://eschool.iq/en/enrollment/",
         "checkedAt": "2026-12-25",
-        "status": "verified"
+        "status": "needs_field_check"
       }
     },
     {
@@ -66,5 +115,5 @@
       }
     }
   ],
-  "note": "آدرس دقیق خیابان، شماره تلفن دفتر و شهریه سالانه مدارس ایرانی نجف، کربلا و بغداد و نیز رویه دقیق پذیرش دانش‌آموزان ایرانی در مدارس دولتی/غیردولتی عراق (به‌ویژه معادل‌سازی کارنامه) باید از سرپرستی مدارس یا اداره آموزش استان (مدیریة التربیة) استعلام شود."
+  "note": "شش مدرسه در فهرست سرپرستی مدارس ایران معرفی شده‌اند. وجود صفحه رسمی به معنای تأیید ظرفیت یا پذیرش فعلی نیست. قبل از مراجعه، پایه فعال، ظرفیت، شهریه، انتقال پرونده و نشانی را از مدرسه استعلام کنید؛ در مدارس عراق معادل‌سازی را از مدیریة التربیة بپرسید."
 }

@@ -53,7 +53,7 @@ const DIRECTORY_META: Record<
   31: {
     group: 'missions',
     title: 'نمایندگی‌ها، کنسولگری‌ها و نهادهای ایرانی در عراق',
-    subtitle: 'شماره‌های معتبر، ایمیل رسمی، وب‌سایت و نشانی سفارت و سرکنسولگری‌های ایران.',
+    subtitle: 'شماره‌های منتشرشده، وضعیت اعتبار، وب‌سایت و نشانی نمایندگی‌ها؛ پیش از مراجعه تماس و ساعات را بررسی کنید.',
   },
   32: {
     group: 'medical_iranian',
@@ -73,7 +73,7 @@ const DIRECTORY_META: Record<
   35: {
     group: 'persian_doctors',
     title: 'پزشکان و خدمات سلامت فارسی‌زبان',
-    subtitle: 'مسیر امن دسترسی به پزشک فارسی‌زبان از طریق مراکز معتبر درمانی و مرکز خدمات.',
+    subtitle: 'مسیر استعلام پزشک فارسی‌زبان از مراکز درمانی؛ زبان، تخصص و نوبت را از مرکز بررسی کنید.',
   },
 };
 
@@ -164,7 +164,7 @@ export const DirectoryPage: React.FC<DirectoryPageProps> = ({
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5">
-          {['همه', defaultCity, ...CITIES.filter((c) => c !== defaultCity)].map((c) => (
+          {Array.from(new Set(['همه', defaultCity, ...CITIES, ...groupItems.map((item) => item.city).filter((city) => city && city !== 'سراسری عراق')])).map((c) => (
             <button
               key={c}
               type="button"

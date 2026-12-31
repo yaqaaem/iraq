@@ -187,7 +187,7 @@ export const ClassifiedsPage: React.FC<ClassifiedsPageProps> = ({
     <div className="space-y-5">
       <PageHeader
         title="نیازمندی‌های ایرانیان در عراق"
-        subtitle="تابلوی ارتباط مستقیم ایرانیان نجف، کربلا و بغداد برای مسکن، هم‌خانه، لوازم منزل، کتاب، کار و خدمات فارسی‌زبان"
+        subtitle="ارتباط مستقیم برای مسکن، هم‌خانه، لوازم، کتاب، کار و خدمات؛ ثبت آگهی به معنای تأیید هویت یا اعتبار معامله نیست. پیش از پرداخت، کالا و مدارک را بررسی کنید."
         isBookmarked={isBookmarked}
         onToggleBookmark={onToggleBookmark}
         onBack={onBack}
