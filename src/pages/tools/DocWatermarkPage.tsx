@@ -168,8 +168,8 @@ export const DocWatermarkPage: React.FC<DocWatermarkPageProps> = ({
   return (
     <div className="space-y-5">
       <PageHeader
-        title="آماده‌ساز و واترمارک امن مدارک ثبت‌نام"
-        subtitle="درج متن هدف روی تصویر گذرنامه/اقامت و کاهش حجم فایل برای بارگذاری در سامانه‌های دولتی (۱۰۰٪ آفلاین روی دستگاه شما)"
+        title="آماده‌ساز و واترمارک مدارک ثبت‌نام"
+        subtitle="درج متن هدف و کاهش حجم نسخه ارسالی؛ اصل مدرک را حفظ کنید، نوشته و مهر را نپوشانید و پذیرش واترمارک را از سامانه مقصد بپرسید. پردازش روی دستگاه انجام می‌شود."
         isBookmarked={isBookmarked}
         onToggleBookmark={onToggleBookmark}
         onBack={onBack}

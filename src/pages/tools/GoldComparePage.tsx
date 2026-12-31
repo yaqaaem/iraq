@@ -70,7 +70,7 @@ export const GoldComparePage: React.FC<GoldComparePageProps> = ({
   const [unitPriceStr, setUnitPriceStr] = useState(() =>
     fileGold?.iraq21kMithqalEstimatedIqd
       ? String(Math.round(fileGold.iraq21kMithqalEstimatedIqd))
-      : '796000'
+      : ''
   );
   const [priceCurrency, setPriceCurrency] = useState<GoldCurrency>('IQD');
   const [iran18kGramStr, setIran18kGramStr] = useState(() =>
@@ -134,13 +134,13 @@ export const GoldComparePage: React.FC<GoldComparePageProps> = ({
         iran18kGramToman: resolved18,
         iranMesghalToman: mes,
         iraq21kMithqalIqd: iraqM,
-        summaryFa: stamp ? `نرخ روز طلا (${stamp}) بارگذاری شد.` : 'نرخ روز طلا بارگذاری شد.',
+        summaryFa: stamp ? `نرخ فایل طلا (${stamp}) بارگذاری شد.` : 'نرخ فایل طلا با زمان نامشخص بارگذاری شد.',
         fetchedAt: new Date().toISOString(),
         sources: [{ url: 'https://www.tgju.org/', title: 'شبکه اطلاع‌رسانی طلا و ارز' }],
         cached: true,
-        stale: false,
+        stale: undefined,
       });
-      showToast('نرخ روز طلا به‌روزرسانی شد');
+      showToast('نرخ طلا از منبع انتخابی دریافت شد؛ زمان ثبت را بررسی کنید.');
     } catch {
       setLiveError('دریافت نرخ روز ناموفق بود. می‌توانید نرخ تهران را دستی وارد کنید.');
     } finally {
@@ -271,7 +271,7 @@ export const GoldComparePage: React.FC<GoldComparePageProps> = ({
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
               <span className="inline-flex items-center gap-1.5 font-extrabold text-emerald-700 dark:text-emerald-400">
                 <CheckCircle2 className="w-3.5 h-3.5" />
-                نرخ روز بازار:
+                نرخ ثبت‌شده بازار (تاریخ منبع را بررسی کنید):
               </span>
               {fileGold.tehran18kGramToman && (
                 <span className="font-bold text-[var(--ink)] tabular-nums">
@@ -339,7 +339,7 @@ export const GoldComparePage: React.FC<GoldComparePageProps> = ({
               )}
               {liveInfo.iraq21kMithqalIqd && (
                 <span className="font-bold text-[var(--ink)] tabular-nums">
-                  مثقال ۲۱ عراق: <strong>{formatFaNumber(liveInfo.iraq21kMithqalIqd, 0)} دینار</strong>
+                  برآورد مثقال ۲۱ عراق: <strong>{formatFaNumber(liveInfo.iraq21kMithqalIqd, 0)} دینار</strong>
                 </span>
               )}
               {liveInfo.fetchedAt && (
@@ -512,7 +512,7 @@ export const GoldComparePage: React.FC<GoldComparePageProps> = ({
               className="jk-field w-full min-h-[42px] px-3 text-sm font-bold"
             />
             <p className="mt-1 text-[11px] text-[var(--ink-2)]">
-              پس از وارد کردن یا استعلام زنده نرخ ۱۸ عیار تهران، گران‌تر یا ارزان‌تر بودن خرید در عراق بلافاصله مشخص می‌شود.
+              پس از ورود نرخ تهران، اختلاف حسابی مشخص می‌شود؛ اجرت، مالیات، هزینه تبدیل ارز و شرایط خرید و فروش مجدد ممکن است نتیجه واقعی را تغییر دهند.
             </p>
           </div>
         </div>
@@ -538,8 +538,8 @@ export const GoldComparePage: React.FC<GoldComparePageProps> = ({
                     )}
                     <span>
                       {result.diffVsIranToman <= 0
-                        ? 'خرید در عراق ارزان‌تر و به‌صرفه‌تر از نرخ روز تهران است'
-                        : 'خرید در عراق گران‌تر از نرخ روز تهران است'}
+                        ? 'با ارقام واردشده، قیمت معادل طلای عراق کمتر از نرخ مرجع تهران است'
+                        : 'با ارقام واردشده، قیمت معادل طلای عراق بیشتر از نرخ مرجع تهران است'}
                     </span>
                   </div>
                   <p className="text-xs text-[var(--ink-2)] leading-relaxed">

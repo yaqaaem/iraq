@@ -86,7 +86,7 @@ export const CalendarToolsPage: React.FC<CalendarToolsPageProps> = ({
     11: {
       title: 'تقویم مشترک تعطیلات ایران و عراق',
       subtitle:
-        'مقایسه روزبه‌روز تعطیلات رسمی دو کشور با تفکیک آخر هفته (ایران: جمعه · عراق: جمعه و شنبه)، تعطیلی استانی نجف و حوزه.',
+        'تعطیلات ثابت و اطلاعیه‌های ثبت‌شده دو کشور؛ نبود رکورد تعطیلی، تضمین روز کاری نیست. تاریخ قمری و تعطیلی محلی را از مرجع مربوط بررسی کنید.',
     },
     12: {
       title: 'مبدل سه‌گانه تاریخ (شمسی ↔ میلادی ↔ قمری محاسباتی)',
@@ -432,13 +432,13 @@ export const CalendarToolsPage: React.FC<CalendarToolsPageProps> = ({
                           {row.irRecs.length > 0 ? (
                             row.irRecs.map((r) => (
                               <div key={r.id} className="font-medium text-rose-700 dark:text-rose-400">
-                                تعطیل رسمی: {r.title}
+                                {r.status === 'verified' ? 'تعطیل رسمی: ' : 'تعطیلی گزارش‌شده/نیازمند بررسی: '}{r.title}
                               </div>
                             ))
                           ) : row.irWeekend ? (
                             <span className="text-amber-700 dark:text-amber-400">تعطیل آخر هفته (جمعه)</span>
                           ) : (
-                            <span className="text-[var(--ink-2)]">روز کاری</span>
+                            <span className="text-[var(--ink-2)]">تعطیلی ثبت نشده</span>
                           )}
                         </td>
                         <td className="py-2.5 px-2">
@@ -446,6 +446,7 @@ export const CalendarToolsPage: React.FC<CalendarToolsPageProps> = ({
                             row.iqRecs.map((r) => (
                               <div key={r.id} className="font-medium text-rose-700 dark:text-rose-400">
                                 {r.isFixture ? '[آزمایشی] ' : ''}
+                                {r.status !== 'verified' ? 'نیازمند بررسی: ' : ''}
                                 {r.kind === 'najaf_provincial'
                                   ? 'تعطیلی استانی نجف: '
                                   : r.kind === 'hawza'
@@ -459,7 +460,7 @@ export const CalendarToolsPage: React.FC<CalendarToolsPageProps> = ({
                               تعطیل آخر هفته عراق ({row.dow === 5 ? 'جمعه' : 'شنبه'})
                             </span>
                           ) : (
-                            <span className="text-[var(--ink-2)]">روز کاری</span>
+                            <span className="text-[var(--ink-2)]">تعطیلی ثبت نشده</span>
                           )}
                         </td>
                       </tr>

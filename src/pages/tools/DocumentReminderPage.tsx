@@ -90,7 +90,7 @@ export const DocumentReminderPage: React.FC<DocumentReminderPageProps> = ({
     <div className="space-y-5">
       <PageHeader
         title="یادآور گذرنامه و اقامت خانواده"
-        subtitle="فقط با نام مستعار و تاریخ انقضا روی مرورگر خودتان ذخیره می‌شود. شماره گذرنامه، اطلاعات بانکی و تصویر مدرک هرگز جمع‌آوری نمی‌شود."
+        subtitle="نام مستعار و تاریخ انقضا و یادداشت اختیاری در مرورگر ذخیره می‌شوند؛ شماره گذرنامه یا اطلاعات حساس را در یادداشت وارد نکنید. هشدار فایل تقویم به برنامه تقویم مقصد بستگی دارد."
         isBookmarked={isBookmarked}
         onToggleBookmark={onToggleBookmark}
         onBack={onBack}

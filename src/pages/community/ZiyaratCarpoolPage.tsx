@@ -213,7 +213,7 @@ export const ZiyaratCarpoolPage: React.FC<ZiyaratCarpoolPageProps> = ({
     <div className="space-y-5">
       <PageHeader
         title="زیارت رایگان شب‌های جمعه کربلا (هم‌سفری صلواتی)"
-        subtitle="واسطه‌گری خیرخواهانه بین دارندگان خودرو و زائران امام حسین (ع) — کاملاً رایگان و بدون دریافت کرایه"
+        subtitle="هماهنگی داوطلبانه سفر رایگان زائران امام حسین (ع)؛ آگهی به معنای تأیید راننده یا خودرو نیست. هویت، شرایط سفر، ظرفیت و بیمه را پیش از حرکت بررسی کنید."
         isBookmarked={isBookmarked}
         onToggleBookmark={onToggleBookmark}
         onBack={onBack}

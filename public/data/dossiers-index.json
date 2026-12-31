@@ -4,7 +4,7 @@
   "updatedAt": "2026-12-31",
   "updatedAtJalali": "1405-10-10",
   "preservesLiveRatesJson": true,
-  "unitsCount": 60,
+  "unitsCount": 61,
   "wave1ManifestFile": "data/wave-1-manifest.json",
   "wave1SourcesFile": "data/wave-1-sources-index.json",
   "fieldChecklistFile": "data/dossiers/FIELD-CHECKLIST-WAVE-1.md",
@@ -76,7 +76,7 @@
       ],
       "checkedAt": "2026-12-25",
       "confidence": "mixed_requires_field_check",
-      "sizeBytes": 19128,
+      "sizeBytes": 19480,
       "fieldGapIds": [
         "FQ-CAL-01",
         "FQ-CAL-02"
@@ -444,7 +444,7 @@
       ],
       "checkedAt": "2026-12-25",
       "confidence": "mixed_requires_field_check",
-      "sizeBytes": 11213,
+      "sizeBytes": 11551,
       "fieldGapIds": [
         "FQ-HLC-01",
         "FQ-HLC-02"
@@ -1226,6 +1226,27 @@
       "checkedAt": "2026-12-31",
       "confidence": "editorial_guidance",
       "sizeBytes": 1922,
+      "fieldGapIds": []
+    },
+    {
+      "id": "guide-community-links",
+      "title": "گروه‌ها و کانال‌های ایرانیان عراق؛ استفاده هدفمند و تشخیص اعتبار",
+      "summary": "تفکیک تجربه محلی از مرجع رسمی، روش ارزیابی اعتبار گروه و جلوگیری از انتشار اطلاعات حساس.",
+      "file": "data/dossiers/guide-community-links.md",
+      "filename": "guide-community-links.md",
+      "revision": "1.0",
+      "wave": 4,
+      "category": "ارتباطات و زندگی روزمره",
+      "routes": [
+        "#/links/44",
+        "#/links/45",
+        "#/links/46",
+        "#/community/talabeh",
+        "#/community/needs"
+      ],
+      "checkedAt": "2026-12-31",
+      "confidence": "editorial_guidance",
+      "sizeBytes": 4564,
       "fieldGapIds": []
     }
   ]

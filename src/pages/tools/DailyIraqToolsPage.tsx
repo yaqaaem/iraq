@@ -344,10 +344,10 @@ export const DailyIraqToolsPage: React.FC<DailyIraqToolsPageProps> = ({
 
   const pageSubtitle =
     toolId === 49
-      ? 'کدهای زین، آسیاسل و کورک، نمونه بسته‌های اینترنت با معادل تومانی روز و شماره‌های اضطراری عراق فدرال و اقلیم.'
+      ? 'کدهای منتشرشده اپراتورها، نمونه بسته‌های اینترنت و شماره‌های اضطراری تفکیکی عراق فدرال و اقلیم؛ تعرفه را پیش از فعال‌سازی بررسی کنید.'
       : toolId === 52
       ? 'اصطلاحات پرکاربرد اداری و ملکی عراق (کارت سکن، مختار، طابو، مشتمل)، جملات کاربردی با نمایش تمام‌صفحه برای راننده و ذخیره نشانی شخصی.'
-      : 'قالب‌های آماده تأییدیه سکونت از مختار محله، اطلاعیه تلگرامی درس و درخواست اداری اقامت/مدرسه با تکمیل خودکار فیلدها.';
+      : '۱۵ پیش‌نویس کاربردی عربی و دوزبانه، از اقامت و مدرسه تا تعمیر خانه، رسید، بانک و نوبت درمان؛ قالب جایگزین فرم رسمی نیست.';
 
   return (
     <div className="space-y-5">
@@ -776,7 +776,7 @@ export const DailyIraqToolsPage: React.FC<DailyIraqToolsPageProps> = ({
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="flex items-center gap-2">
                 <BookOpen className="size-4 text-[var(--accent)]" aria-hidden="true" />
-                <h2 className="text-base font-black">واژه‌نامه اداری و ملکی عراق</h2>
+                <h2 className="text-base font-black">واژه‌نامه عربی–فارسی زندگی در عراق</h2>
               </div>
               <div className="relative w-full sm:w-80">
                 <Search className="size-4 text-[var(--ink-3)] absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />

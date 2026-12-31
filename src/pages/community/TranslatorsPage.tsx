@@ -190,7 +190,7 @@ export const TranslatorsPage: React.FC<TranslatorsPageProps> = ({
     <div className="space-y-5">
       <PageHeader
         title="سامانه درخواست مترجم و اعلام آمادگی مترجمی"
-        subtitle="اتصال مستقیم ایرانیان مقیم و زائران به مترجمان عربی↔فارسی برای بیمارستان، اداره اقامت، مسکن و امور اداری"
+        subtitle="ارتباط مستقیم با مترجم داوطلب یا حرفه‌ای؛ صلاحیت، هزینه، محرمانگی و نیاز به ترجمه رسمی را پیش از توافق بررسی کنید. اطلاعات پزشکی و هویتی را عمومی نکنید."
         isBookmarked={isBookmarked}
         onToggleBookmark={onToggleBookmark}
         onBack={onBack}
