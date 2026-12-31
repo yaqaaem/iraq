@@ -648,7 +648,7 @@ export const HomePage: React.FC<HomePageProps> = ({
               className="jk-chip !min-h-[34px] !text-xs"
             >
               <BookOpen className="size-3.5" aria-hidden="true" />
-              <span>آرشیو ۲۳ پرونده جامع</span>
+              <span>کتابخانه راهنماها و پرونده‌ها</span>
             </button>
           </div>
 

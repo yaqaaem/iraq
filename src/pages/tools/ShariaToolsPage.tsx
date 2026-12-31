@@ -178,10 +178,10 @@ export const ShariaToolsPage: React.FC<ShariaToolsPageProps> = ({
           <div className="rounded-xl border border-[var(--edge)] bg-[var(--paper-2)] p-4 space-y-1.5">
             <div className="text-xs font-black text-[var(--ink)]">مقدار آب کُرّ (تقریبی)</div>
             <div className="text-base font-black text-[var(--ink)] tabular-nums">
-              ≈ ۳۷۷ تا ۳۸۴ کیلوگرم / لیتر
+              حدود ۳۸۴ لیتر
             </div>
             <p className="text-[11px] text-[var(--ink-3)] leading-relaxed">
-              مطابق جدول آیت‌الله سیستانی حدود ۳۷۷ کیلوگرم و در برخی منابع حدود ۳۸۴ لیتر (۳۶ وجب مکعب) بیان شده است.
+              طبق مسئله ۲۷ توضیح‌المسائل جامع آیت‌الله سیستانی، حجم کر ۳۶ وجب مکعب، حدود ۳۸۴ لیتر است. معیار هر مرجع را از رساله همان مرجع بررسی کنید.
             </p>
           </div>
         </div>

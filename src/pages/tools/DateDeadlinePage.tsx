@@ -21,10 +21,10 @@ interface DateDeadlinePageProps {
 }
 
 const PRESETS = [
-  { label: '۱۰ روز (آزمایش فحص الوافدین)', days: 10, docType: 'residency' as const },
-  { label: '۱۵ روز (پیگیری اقامت)', days: 15, docType: 'residency' as const },
-  { label: '۳۰ روز (ویزای توریستی)', days: 30, docType: 'visa' as const },
-  { label: '۹۰ روز (اقامت کوتاه)', days: 90, docType: 'residency' as const },
+  { label: '۱۰ روز (نمونه محاسباتی)', days: 10, docType: 'residency' as const },
+  { label: '۱۵ روز (نمونه محاسباتی)', days: 15, docType: 'residency' as const },
+  { label: '۳۰ روز (نمونه محاسباتی)', days: 30, docType: 'visa' as const },
+  { label: '۹۰ روز (نمونه محاسباتی)', days: 90, docType: 'residency' as const },
   { label: '۱۸۰ روز (۶ ماهه)', days: 180, docType: 'residency' as const },
   { label: '۳۶۵ روز (یک‌ساله)', days: 365, docType: 'residency' as const },
 ];
@@ -119,7 +119,7 @@ export const DateDeadlinePage: React.FC<DateDeadlinePageProps> = ({
     <div className="space-y-5">
       <PageHeader
         title="فاصله‌سنج تاریخ و محاسبه مهلت ویزا و اقامت"
-        subtitle="محاسبه دقیق تاریخ سررسیدهای اداری عراق (فحص، اقامت، ویزا، قرارداد اجاره) با تبدیل هم‌زمان شمسی، میلادی و قمری"
+        subtitle="تاریخ سررسید را از مدت درج‌شده در مدرک یا اعلام مرجع رسمی حساب کنید. اعداد آماده نمونه محاسباتی‌اند، نه مهلت قانونی فحص، ویزا یا اقامت."
         isBookmarked={isBookmarked}
         onToggleBookmark={onToggleBookmark}
         onBack={onBack}

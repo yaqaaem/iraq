@@ -89,7 +89,7 @@ export const DossiersPage: React.FC<DossiersPageProps> = ({
   const filteredUnits = useMemo(() => {
     if (!index) return [];
     const q = normalizeSearchText(query);
-    return index.units.filter((u) => {
+    return [...index.units].sort((a, b) => Number(b.confidence === 'editorial_guidance') - Number(a.confidence === 'editorial_guidance')).filter((u) => {
       if (waveFilter > 0 && u.wave !== waveFilter) return false;
       if (!q) return true;
       const hay = normalizeSearchText(`${u.title} ${u.summary} ${u.category} ${u.id}`);
@@ -128,7 +128,7 @@ export const DossiersPage: React.FC<DossiersPageProps> = ({
             className="jk-btn !min-h-[38px] !px-3 !text-xs"
           >
             <ArrowRight className="size-3.5" />
-            <span>بازگشت به آرشیو ۲۳ پرونده</span>
+            <span>بازگشت به کتابخانه عراقیار</span>
           </button>
 
           {selectedUnit && (
@@ -267,7 +267,7 @@ export const DossiersPage: React.FC<DossiersPageProps> = ({
                 آرشیو راهنماها و پرونده‌های جامع عراقیار
               </h1>
               <p className="text-xs sm:text-sm text-[var(--ink-2)] mt-1 leading-relaxed">
-                مجموعه ۲۳ پرونده مستند درباره اقامت، رجیستری، سلامت، مسکن، حوزه، زبان و زندگی روزمره در عراق به همراه درگاه‌های رسمی.
+                راهنماهای عملی و پرونده‌های پژوهشی برای اقامت، خانواده، خرید، حوزه و زندگی روزمره. برای مقررات متغیر، تاریخ و منبع هر مطلب را بررسی کنید.
               </p>
             </div>
           </div>
@@ -286,7 +286,7 @@ export const DossiersPage: React.FC<DossiersPageProps> = ({
         <div className="flex flex-wrap gap-2 pt-2 border-t border-[var(--line-soft)]">
           {(
             [
-              { id: 'dossiers', label: `پرونده‌های جامع (${index?.unitsCount ?? 23})`, icon: FileCheck2 },
+              { id: 'dossiers', label: `راهنماها و پرونده‌ها (${index?.unitsCount ?? 0})`, icon: FileCheck2 },
               { id: 'sources', label: `درگاه‌های رسمی (${sources?.primaryPortals.length ?? 10})`, icon: Globe },
             ] as const
           ).map((tab) => {
@@ -321,7 +321,7 @@ export const DossiersPage: React.FC<DossiersPageProps> = ({
                 type="text"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="جست‌وجو در ۲۳ پرونده (مثلاً رجیستری، فحص الوافدین، کارت سکن، گواهینامه، بانک...)"
+                placeholder="جست‌وجو در راهنماها و پرونده‌ها (مثلاً رجیستری، فحص الوافدین، کارت سکن، گواهینامه، بانک...)"
                 className="jk-field w-full ps-9 pe-3 py-2 text-xs sm:text-sm"
               />
             </div>
@@ -367,6 +367,7 @@ export const DossiersPage: React.FC<DossiersPageProps> = ({
                       <span className="rounded bg-[var(--mint)]/75 border border-[var(--edge)] px-1.5 py-0.5 text-[#111]">
                         {u.category}
                       </span>
+                      {u.confidence === 'editorial_guidance' && <span className="text-[var(--ink-3)]">راهنمای عملی</span>}
                     </div>
                     <h2 className="text-sm font-black text-[var(--ink)] leading-snug">
                       {u.title}
@@ -381,7 +382,7 @@ export const DossiersPage: React.FC<DossiersPageProps> = ({
                       <FileText className="size-3.5" />
                       {(u.sizeBytes / 1024).toFixed(1)} KB
                     </span>
-                    <span className="text-[var(--ink)] font-extrabold">مطالعه پرونده ←</span>
+                    <span className="text-[var(--ink)] font-extrabold">مطالعه مطلب ←</span>
                   </div>
                 </button>
               ))}

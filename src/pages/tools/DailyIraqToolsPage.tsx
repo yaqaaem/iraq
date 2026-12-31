@@ -42,9 +42,9 @@ const FALLBACK_OPERATORS: TelecomOperatorPack[] = [
     id: 'zain-iraq',
     name: 'Zain Iraq (زین عراق)',
     ussdCodes: [
-      { action: 'استعلام اعتبار خط اعتباری', code: '*142#' },
-      { action: 'شارژ با کارت شارژ', code: '*141*VoucherID#' },
-      { action: 'منوی بسته‌های اینترنت 4.5G+', code: '*321#' },
+      { action: 'استعلام اعتبار خط اعتباری', code: '*100#', status: 'verified' },
+      { action: 'شارژ با کارت شارژ', code: '*101#', status: 'verified', notes: 'پس از باز شدن منو، رمز کارت را طبق راهنمای اپراتور وارد کنید.' },
+      { action: 'منوی بسته‌های اینترنت 4.5G+', code: '*321#', status: 'verified' },
     ],
   },
   {
@@ -59,7 +59,7 @@ const FALLBACK_OPERATORS: TelecomOperatorPack[] = [
   {
     id: 'korek',
     name: 'Korek Telecom (کورک)',
-    ussdCodes: [{ action: 'استعلام اعتبار و اینترنت', code: '*211#' }],
+    ussdCodes: [{ action: 'استعلام اعتبار و اینترنت', code: '*211#', status: 'needs_field_check' }],
   },
 ];
 
@@ -89,9 +89,9 @@ const SUPPLEMENTAL_PHRASES: PhraseItem[] = [
   {
     id: 'sup-3',
     situation: 'درمان',
-    fa: 'فرزندم تب دارد، لطفاً شربت تب‌بر مناسب بدهید.',
-    ar: 'ابني عنده سخونة، أريد شراب خافض حرارة مناسب لعمره.',
-    pronunciation: 'اِبنی عِندَه صُخونه، اَرید شَراب خافِض حَراره مُناسِب لِعُمرَه.',
+    fa: 'فرزندم تب دارد؛ لطفاً برای ارزیابی و درمان مناسب راهنمایی‌ام کنید.',
+    ar: 'طفلي عنده حرارة، ممكن تدلّني على طبيب حتى يفحصه؟',
+    pronunciation: 'طِفلی عِندَه حَراره، مُمکِن تِدُلّنی عَلی طَبیب حَتّی یِفحَصَه؟',
   },
   {
     id: 'sup-4',
@@ -183,9 +183,9 @@ export const DailyIraqToolsPage: React.FC<DailyIraqToolsPageProps> = ({
   const cleanPin = toLatinDigits(rechargePin).replace(/\D/g, '');
   const builtRechargeCode = useMemo(() => {
     if (!cleanPin) return '';
-    if (activeOp.id.includes('zain')) return `*141*${cleanPin}#`;
+    if (activeOp.id.includes('zain')) return ''; // Official Zain guidance uses its interactive *101# menu.
     if (activeOp.id.includes('asiacell')) return `*133*${cleanPin}#`;
-    return `*221*${cleanPin}#`;
+    return ''; // Korek recharge syntax has not been confirmed.
   }, [cleanPin, activeOp.id]);
 
   const activeBundles = useMemo(() => {
@@ -392,7 +392,7 @@ export const DailyIraqToolsPage: React.FC<DailyIraqToolsPageProps> = ({
                   <button
                     key={op.id}
                     type="button"
-                    onClick={() => setSelectedOpId(op.id)}
+                    onClick={() => { setSelectedOpId(op.id); setRechargePin(''); }}
                     className={`jk-chip ${activeOp.id === op.id ? 'jk-chip-on' : ''}`}
                   >
                     {op.name}
@@ -404,18 +404,18 @@ export const DailyIraqToolsPage: React.FC<DailyIraqToolsPageProps> = ({
             {/* Interactive Recharge Code Builder */}
             <div className="rounded-xl border border-[var(--edge)] bg-[var(--paper-2)] p-4 space-y-3">
               <div className="text-xs font-black text-[var(--ink)]">
-                شارژ سریع کارت {activeOp.name} (تبدیل خودکار رمز به کد USSD)
+                شارژ کارت {activeOp.name}
               </div>
               <div className="flex flex-col sm:flex-row gap-2.5">
-                <input
+                {activeOp.id.includes('zain') ? <p className="text-sm">کد <bdi dir="ltr">*101#</bdi> را در شماره‌گیر وارد کنید و رمز ۱۶ رقمی کارت را طبق راهنمای رسمی زین وارد کنید.</p> : !activeOp.id.includes('asiacell') ? <p className="text-sm">روش شارژ این اپراتور را از پشتیبانی رسمی استعلام کنید.</p> : <input
                   type="text"
                   inputMode="numeric"
                   dir="ltr"
                   value={rechargePin}
                   onChange={(e) => setRechargePin(e.target.value)}
-                  placeholder="شماره رمز کارت شارژ (Voucher ID) را وارد کنید..."
+                  placeholder="شماره رمز کارت شارژ را وارد کنید..."
                   className="jk-field flex-1 min-h-[44px] px-3.5 text-sm font-mono tabular-nums"
-                />
+                />}
                 {builtRechargeCode && (
                   <div className="flex items-center gap-2 shrink-0">
                     <a
@@ -443,7 +443,7 @@ export const DailyIraqToolsPage: React.FC<DailyIraqToolsPageProps> = ({
               {activeOp.ussdCodes.map((item, idx) => {
                 const dialCode = extractDialableUssd(item.code);
                 const isUnverified =
-                  item.status === 'needs_field_check' || item.status === 'unverified';
+                  item.status !== 'verified';
                 const canOneTapDial = Boolean(dialCode) && !isUnverified;
                 return (
                   <div

@@ -51,7 +51,7 @@ export const SectionDossierBanner: React.FC<SectionDossierBannerProps> = ({
           onClick={() => onNavigate('#/dossiers')}
           className="text-xs font-extrabold text-[var(--ink-2)] hover:text-[var(--ink)] underline underline-offset-4 cursor-pointer"
         >
-          مشاهده کل ۲۳ پرونده
+          مشاهده همه راهنماها و پرونده‌ها
         </button>
       </div>
 
