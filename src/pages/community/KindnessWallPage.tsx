@@ -197,9 +197,9 @@ export const KindnessWallPage: React.FC<KindnessWallPageProps> = ({
             <button
               type="button"
               onClick={() => setMode('donate')}
-              className={`rounded-lg border-2 py-2.5 text-xs font-black cursor-pointer flex items-center justify-center gap-1.5 ${
+              className={`rounded-lg border py-2.5 text-xs font-black cursor-pointer flex items-center justify-center gap-1.5 transition-colors ${
                 mode === 'donate'
-                  ? 'border-[var(--edge-strong)] bg-[var(--mint)] text-[#111]'
+                  ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]'
                   : 'border-[var(--edge)] bg-[var(--surface)] text-[var(--ink-2)]'
               }`}
             >
@@ -209,9 +209,9 @@ export const KindnessWallPage: React.FC<KindnessWallPageProps> = ({
             <button
               type="button"
               onClick={() => setMode('need')}
-              className={`rounded-lg border-2 py-2.5 text-xs font-black cursor-pointer flex items-center justify-center gap-1.5 ${
+              className={`rounded-lg border py-2.5 text-xs font-black cursor-pointer flex items-center justify-center gap-1.5 transition-colors ${
                 mode === 'need'
-                  ? 'border-[var(--edge-strong)] bg-[var(--yellow)] text-[#111]'
+                  ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]'
                   : 'border-[var(--edge)] bg-[var(--surface)] text-[var(--ink-2)]'
               }`}
             >

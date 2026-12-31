@@ -1,4 +1,5 @@
 import type { AppUserState, BudgetRow, CityId, SetupEssentialItem } from '../types/data';
+import { DEFAULT_VISUAL_THEME, normalizeVisualTheme } from './themeManager';
 
 export const STORAGE_KEY = 'emam_my_state_v1';
 export const BACKUP_SCHEMA_VERSION = 1;
@@ -29,6 +30,7 @@ export function createDefaultState(): AppUserState {
     schemaVersion: BACKUP_SCHEMA_VERSION,
     city: 'نجف',
     theme: 'light',
+    visualTheme: DEFAULT_VISUAL_THEME,
     useFixtures: false,
     bookmarks: ['1', '11', '18', '25'],
     recentIds: [],
@@ -37,6 +39,9 @@ export function createDefaultState(): AppUserState {
       iqdToman: null,
       usdToman: null,
       eurToman: null,
+      usdToIqd: null,
+      eurToIqd: null,
+      iraqMarketMode: 'parallel',
     },
     newcomerProfile: {
       city: 'نجف',
@@ -155,6 +160,7 @@ export function validateBackupPayload(input: unknown): BackupValidationResult {
     schemaVersion: BACKUP_SCHEMA_VERSION,
     city: obj.city as CityId,
     theme: obj.theme,
+    visualTheme: normalizeVisualTheme(obj.visualTheme),
     useFixtures: Boolean(obj.useFixtures),
     bookmarks: (obj.bookmarks as string[]).slice(0, 60),
     recentIds: Array.isArray(obj.recentIds)
@@ -179,6 +185,20 @@ export function validateBackupPayload(input: unknown): BackupValidationResult {
               ((obj.manualRates as Record<string, unknown>).eurToman as number) > 0
                 ? ((obj.manualRates as Record<string, unknown>).eurToman as number)
                 : null,
+            usdToIqd:
+              typeof (obj.manualRates as Record<string, unknown>).usdToIqd === 'number' &&
+              ((obj.manualRates as Record<string, unknown>).usdToIqd as number) > 0
+                ? ((obj.manualRates as Record<string, unknown>).usdToIqd as number)
+                : null,
+            eurToIqd:
+              typeof (obj.manualRates as Record<string, unknown>).eurToIqd === 'number' &&
+              ((obj.manualRates as Record<string, unknown>).eurToIqd as number) > 0
+                ? ((obj.manualRates as Record<string, unknown>).eurToIqd as number)
+                : null,
+            iraqMarketMode:
+              (obj.manualRates as Record<string, unknown>).iraqMarketMode === 'official'
+                ? 'official'
+                : 'parallel',
           }
         : defaults.manualRates,
     newcomerProfile:
@@ -221,7 +241,11 @@ export function validateBackupPayload(input: unknown): BackupValidationResult {
       completedTasksCount,
       remindersCount: merged.documentReminders.length,
       hasManualRates: Boolean(
-        merged.manualRates.iqdToman || merged.manualRates.usdToman || merged.manualRates.eurToman
+        merged.manualRates.iqdToman ||
+          merged.manualRates.usdToman ||
+          merged.manualRates.eurToman ||
+          merged.manualRates.usdToIqd ||
+          merged.manualRates.eurToIqd
       ),
     },
   };

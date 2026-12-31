@@ -114,9 +114,9 @@ export const CabotagePage: React.FC<CabotagePageProps> = ({
         <button
           type="button"
           onClick={() => setDirection('ir_to_iq')}
-          className={`flex items-center justify-center gap-2 rounded-lg border-2 py-3 px-4 text-xs sm:text-sm font-black transition cursor-pointer ${
+          className={`flex items-center justify-center gap-2 rounded-lg border py-3 px-4 text-xs sm:text-sm font-black transition cursor-pointer ${
             direction === 'ir_to_iq'
-              ? 'border-[var(--edge-strong)] bg-[var(--yellow)] text-[#111] shadow-[var(--sh-sm)]'
+              ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]'
               : 'border-[var(--edge)] bg-[var(--surface)] text-[var(--ink-2)] hover:text-[var(--ink)]'
           }`}
         >
@@ -127,9 +127,9 @@ export const CabotagePage: React.FC<CabotagePageProps> = ({
         <button
           type="button"
           onClick={() => setDirection('iq_to_ir')}
-          className={`flex items-center justify-center gap-2 rounded-lg border-2 py-3 px-4 text-xs sm:text-sm font-black transition cursor-pointer ${
+          className={`flex items-center justify-center gap-2 rounded-lg border py-3 px-4 text-xs sm:text-sm font-black transition cursor-pointer ${
             direction === 'iq_to_ir'
-              ? 'border-[var(--edge-strong)] bg-[var(--mint)] text-[#111] shadow-[var(--sh-sm)]'
+              ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]'
               : 'border-[var(--edge)] bg-[var(--surface)] text-[var(--ink-2)] hover:text-[var(--ink)]'
           }`}
         >

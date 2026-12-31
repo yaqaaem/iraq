@@ -36,6 +36,69 @@ export interface RateRecord extends BaseRecord {
   tomanPerUnit: number | null;
 }
 
+export type FxMarketType =
+  | 'iran_free_market'
+  | 'iraq_parallel_market'
+  | 'iraq_official_cbi'
+  | 'global_direct'
+  | 'cross_estimated'
+  | 'manual';
+
+export type FxRateType = 'direct' | 'official' | 'cross_estimated' | 'manual';
+
+export type FxPairStatus = 'fresh' | 'aging' | 'stale' | 'seed' | 'unavailable';
+
+export interface FxPairQuote {
+  base: string;
+  quote: string;
+  rate: number;
+  per100?: number | null;
+  buy?: number | null;
+  sell?: number | null;
+  buyPer100?: number | null;
+  sellPer100?: number | null;
+  erbilBuyPer100?: number | null;
+  erbilSellPer100?: number | null;
+  marketCity?: string;
+  unit: string;
+  marketType: FxMarketType;
+  rateType: FxRateType;
+  source: string;
+  sourceUrl?: string | null;
+  updatedAtJalali?: string;
+  updatedAtTime?: string;
+  fetchedAtUtc?: string | null;
+  sourcePublishedAt?: string | null;
+  status?: FxPairStatus;
+  stale?: boolean;
+  ageMinutes?: number | null;
+}
+
+export interface FxPairsMap {
+  iqd_toman?: FxPairQuote;
+  usd_toman?: FxPairQuote;
+  eur_toman?: FxPairQuote;
+  usd_iqd_parallel?: FxPairQuote;
+  usd_iqd_official?: FxPairQuote;
+  eur_usd?: FxPairQuote;
+  eur_iqd_parallel?: FxPairQuote;
+  eur_iqd_official?: FxPairQuote;
+}
+
+export interface FxDivergenceInfo {
+  iranImpliedIqdPerUsd: number | null;
+  iranImpliedIqdPer100Usd: number | null;
+  iraqParallelIqdPerUsd: number | null;
+  iraqParallelIqdPer100Usd: number | null;
+  deltaIqdPer100Usd: number | null;
+  deltaPct: number | null;
+  cbiOfficialIqdPerUsd: number | null;
+  cbiOfficialIqdPer100Usd: number | null;
+  parallelVsCbiPct: number | null;
+  hasSignificantDivergence: boolean;
+  explanationFa: string;
+}
+
 export interface RatesGoldSnapshot {
   tehran18kGramToman?: number;
   tehranMesghalToman?: number;
@@ -43,6 +106,7 @@ export interface RatesGoldSnapshot {
   globalOunceUsd?: number;
   iraq21kGramEstimatedIqd?: number;
   iraq21kMithqalEstimatedIqd?: number;
+  iraqGoldEstimateBasis?: string;
   updatedAt?: string;
   updatedAtTime?: string;
   source?: string;
@@ -52,10 +116,17 @@ export interface RatesFile {
   schemaVersion: number;
   updatedAt: string;
   updatedAtTime?: string;
+  sourceUpdatedAt?: string | null;
+  fetchedAtUtc?: string | null;
+  storedAtUtc?: string | null;
+  source?: string;
+  isSeedFallback?: boolean;
   externalFeedUrl: string;
   notes: string;
   records: RateRecord[];
   gold?: RatesGoldSnapshot;
+  pairs?: FxPairsMap;
+  divergence?: FxDivergenceInfo;
 }
 
 export interface CustomsBracket {
@@ -538,12 +609,21 @@ export interface ManualRates {
   iqdToman: number | null;
   usdToman: number | null;
   eurToman: number | null;
+  /** Optional user manual override for direct USD -> IQD (IQD per 1 USD, e.g., 1684 for 168,400 per $100) */
+  usdToIqd?: number | null;
+  /** Optional user manual override for direct EUR -> IQD (IQD per 1 EUR) */
+  eurToIqd?: number | null;
+  /** Preferred Iraq market mode: 'parallel' (free market, default) or 'official' (CBI) */
+  iraqMarketMode?: 'parallel' | 'official';
 }
+
+export type VisualThemeId = 'najaf' | 'fintech' | 'mesopotamia';
 
 export interface AppUserState {
   schemaVersion: number;
   city: CityId;
   theme: 'light' | 'dark';
+  visualTheme?: VisualThemeId;
   useFixtures: boolean;
   bookmarks: string[];
   recentIds: string[];

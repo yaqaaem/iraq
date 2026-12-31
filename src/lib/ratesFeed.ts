@@ -40,23 +40,30 @@ export function parseExternalRatesFeed(payload: unknown, feedUrl = ''): ParsedFe
   }
 
   const root = payload as Record<string, unknown>;
+  const container: Record<string, unknown> =
+    root.rates && typeof root.rates === 'object' && !Array.isArray(root.rates)
+      ? { ...root, ...(root.rates as Record<string, unknown>) }
+      : root.data && typeof root.data === 'object' && !Array.isArray(root.data)
+      ? { ...root, ...(root.data as Record<string, unknown>) }
+      : root;
+
   const nowIso = new Date().toISOString();
   const checkedAt =
-    readStringField(root, ['checkedAt', 'updatedAt', 'updated_at', 'timestamp', 'date']) || nowIso;
-  const validUntil = readStringField(root, ['validUntil', 'valid_until', 'expiresAt']);
+    readStringField(container, ['checkedAt', 'updatedAt', 'updated_at', 'timestamp', 'date']) || nowIso;
+  const validUntil = readStringField(container, ['validUntil', 'valid_until', 'expiresAt']);
   const sourceName =
-    readStringField(root, ['sourceName', 'source_name', 'source', 'provider', 'note', 'notes']) ||
+    readStringField(container, ['sourceName', 'source_name', 'source', 'provider', 'note', 'notes']) ||
     (isSafeHttpUrl(feedUrl) ? new URL(feedUrl).hostname : 'فایل نرخ emam.my');
   const sourceUrl =
-    readStringField(root, ['sourceUrl', 'source_url', 'url']) ||
+    readStringField(container, ['sourceUrl', 'source_url', 'url']) ||
     (isSafeHttpUrl(feedUrl) ? feedUrl : '');
   const scopeLabel =
     feedUrl === './data/rates.json' ? 'نرخ روزانه emam.my' : 'فید نرخ ارز';
 
   // 1. Native `records[]` format
-  if (Array.isArray(root.records)) {
+  if (Array.isArray(container.records)) {
     const validRecords: RateRecord[] = [];
-    for (const entry of root.records) {
+    for (const entry of container.records) {
       if (!entry || typeof entry !== 'object') continue;
       const e = entry as Record<string, unknown>;
       const currency = String(e.currency ?? '').toUpperCase();
@@ -83,12 +90,6 @@ export function parseExternalRatesFeed(payload: unknown, feedUrl = ''): ParsedFe
   }
 
   // 2. Flexible flat or nested object format (e.g. zaer-iqd-rate.json)
-  const container: Record<string, unknown> =
-    root.rates && typeof root.rates === 'object' && !Array.isArray(root.rates)
-      ? { ...root, ...(root.rates as Record<string, unknown>) }
-      : root.data && typeof root.data === 'object' && !Array.isArray(root.data)
-      ? { ...root, ...(root.data as Record<string, unknown>) }
-      : root;
 
   const records: RateRecord[] = [];
 

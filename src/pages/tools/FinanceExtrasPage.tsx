@@ -8,7 +8,9 @@ import {
   calculateExpenseSplit,
   type GroupExpenseItem,
 } from '../../lib/iraqExtras';
-import { formatFaNumber, getEffectiveStatus, parseLocalizedNumber } from '../../lib/text';
+import { resolveFxRates } from '../../lib/fxEngine';
+import { formatFaNumber, parseLocalizedNumber } from '../../lib/text';
+import { BANKNOTE_VISUAL_GUIDES } from '../../lib/v5Data';
 import type { LoadedDataset, ManualRates } from '../../types/data';
 
 interface FinanceExtrasPageProps {
@@ -32,21 +34,18 @@ export const FinanceExtrasPage: React.FC<FinanceExtrasPageProps> = ({
 }) => {
   const { showToast } = useToast();
 
-  const fetchedIqd = dataset.rates?.records.find(
-    (r) => r.currency === 'IQD' && getEffectiveStatus(r.status, r.validUntil) === 'verified'
-  );
-  const fetchedUsd = dataset.rates?.records.find(
-    (r) => r.currency === 'USD' && getEffectiveStatus(r.status, r.validUntil) === 'verified'
-  );
-  const fetchedEur = dataset.rates?.records.find(
-    (r) => r.currency === 'EUR' && getEffectiveStatus(r.status, r.validUntil) === 'verified'
+  const resolvedFx = useMemo(
+    () => resolveFxRates(dataset.rates, manualRates),
+    [dataset.rates, manualRates]
   );
 
-  const activeIqd = manualRates.iqdToman ?? fetchedIqd?.tomanPerUnit ?? 186.3;
-  const activeUsd = manualRates.usdToman ?? fetchedUsd?.tomanPerUnit ?? 289710;
-  const activeEur = manualRates.eurToman ?? fetchedEur?.tomanPerUnit ?? 311220;
+  const activeIqd = resolvedFx.iqdToman?.rate ?? 186.3;
+  const activeUsd = resolvedFx.usdToman?.rate ?? 289710;
+  const activeUsdToIqd = resolvedFx.usdToIqd?.rate ?? (activeUsd / activeIqd);
+  const activeEurToIqd = resolvedFx.eurToIqd?.rate ?? ((resolvedFx.eurToman?.rate ?? 311220) / activeIqd);
+  const iraqMarketLabel = resolvedFx.usdToIqd?.badgeFa ?? 'نرخ متقاطع تخمینی';
 
-  const usesSampleRate = (!manualRates.iqdToman && !fetchedIqd) || (!manualRates.usdToman && !fetchedUsd) || (toolId === 7 && !manualRates.eurToman && !fetchedEur);
+  const usesSampleRate = !resolvedFx.iqdToman || !resolvedFx.usdToman || !resolvedFx.usdToIqd || (toolId === 7 && !resolvedFx.eurToIqd);
   const rateLabel = usesSampleRate ? 'سناریوی نرخ نمونه ثابت؛ نرخ روز احراز نشده' : 'نرخ مرجع موجود یا دستی؛ زمان ثبت را بررسی کنید';
 
   // Tool 7: Banknote counter state
@@ -79,7 +78,7 @@ export const FinanceExtrasPage: React.FC<FinanceExtrasPageProps> = ({
         )} دینار`
     );
     const toman = banknoteSummary.totalIqd * activeIqd;
-    const usd = toman / activeUsd;
+    const usd = activeUsdToIqd > 0 ? banknoteSummary.totalIqd / activeUsdToIqd : 0;
     const text = [
       'رسید شمارش اسکناس دینار عراقی (عراقیار)',
       rateLabel,
@@ -88,7 +87,7 @@ export const FinanceExtrasPage: React.FC<FinanceExtrasPageProps> = ({
         banknoteSummary.totalNotes
       )} برگ)`,
       `معادل تومان: ${formatFaNumber(toman, 0)} تومان`,
-      `معادل دلار: ${formatFaNumber(usd, 2)} دلار`,
+      `معادل دلار (${iraqMarketLabel}): ${formatFaNumber(usd, 2)} دلار`,
     ].join('\n');
     try {
       await navigator.clipboard.writeText(text);
@@ -343,15 +342,15 @@ export const FinanceExtrasPage: React.FC<FinanceExtrasPageProps> = ({
                 </strong>
               </div>
               <div className="flex items-center justify-between rounded-xl bg-white/8 px-3.5 py-2.5">
-                <span className="text-[#c6d8d2]">معادل دلار آمریکا</span>
+                <span className="text-[#c6d8d2]">معادل دلار آمریکا ({iraqMarketLabel})</span>
                 <strong className="text-[#7bf3de] ltr-inline">
-                  ${formatFaNumber((banknoteSummary.totalIqd * activeIqd) / activeUsd, 2)}
+                  ${formatFaNumber(activeUsdToIqd > 0 ? banknoteSummary.totalIqd / activeUsdToIqd : 0, 2)}
                 </strong>
               </div>
               <div className="flex items-center justify-between rounded-xl bg-white/8 px-3.5 py-2.5">
                 <span className="text-[#c6d8d2]">معادل یورو</span>
                 <strong className="text-[#e5c158] ltr-inline">
-                  €{formatFaNumber((banknoteSummary.totalIqd * activeIqd) / activeEur, 2)}
+                  €{formatFaNumber(activeEurToIqd > 0 ? banknoteSummary.totalIqd / activeEurToIqd : 0, 2)}
                 </strong>
               </div>
             </div>
@@ -365,6 +364,39 @@ export const FinanceExtrasPage: React.FC<FinanceExtrasPageProps> = ({
               <span>کپی رسید شمارش برای ارسال</span>
             </button>
           </aside>
+
+          {/* Visual Iraqi Banknote Recognition & Security Guide (Brief #13) */}
+          <section className="lg:col-span-2 jk-card p-4 sm:p-5 space-y-3">
+            <div>
+              <h2 className="text-sm sm:text-base font-black">
+                راهنمای بصری تشخیص اسکناس‌های دینار عراق و نشانه‌های امنیتی
+              </h2>
+              <p className="text-xs text-[var(--ink-2)] mt-0.5">
+                رنگ، طرح روی اسکناس و نشانه‌های اصالت برای تشخیص سریع در بازار و صرافی
+              </p>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
+              {BANKNOTE_VISUAL_GUIDES.map((g) => (
+                <div
+                  key={g.value}
+                  className="rounded-lg border border-[var(--edge)] bg-[var(--paper-2)] p-3 space-y-1.5 text-xs"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <strong className="text-sm font-black tabular-nums">{g.label}</strong>
+                    <span className="rounded border border-[var(--edge)] bg-[var(--surface)] px-2 py-0.5 text-[10.5px] font-bold">
+                      {g.color}
+                    </span>
+                  </div>
+                  <div className="text-[var(--ink-2)]">
+                    <strong>طرح روی اسکناس:</strong> {g.frontMotif}
+                  </div>
+                  <div className="text-[var(--ink-2)] leading-5">
+                    <strong>کنترل اصالت:</strong> {g.securityCheck}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
         </div>
       )}
 

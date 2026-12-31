@@ -15,6 +15,7 @@ import {
   Home,
   Languages,
   LayoutGrid,
+  MapPin,
   Megaphone,
   MessageSquare,
   Plane,
@@ -23,6 +24,7 @@ import {
   Search,
   ShieldCheck,
   Smartphone,
+  Sparkles,
   Users,
   WifiOff,
   X,
@@ -52,8 +54,8 @@ interface HomePageProps {
 interface ServiceHubDef {
   id: string;
   title: string;
+  shortTitle: string;
   subtitle: string;
-  catKey: string;
   categoryIds: string[];
   icon: React.ComponentType<{ className?: string }>;
 }
@@ -62,76 +64,76 @@ const SERVICE_HUBS: ServiceHubDef[] = [
   {
     id: 'hub-economy',
     title: 'اقتصاد، ارز و بازار',
+    shortTitle: 'ارز و بازار',
     subtitle: 'مبدل چهارارزی، رجیستری گوشی، طلا، مولّده، اسکناس و دنگ‌حساب',
-    catKey: 'yellow',
     categoryIds: ['cat-01'],
     icon: Coins,
   },
   {
     id: 'hub-living',
     title: 'زندگی، اسکان و سلامت',
+    shortTitle: 'اسکان و سلامت',
     subtitle: 'مسیر ورود، اجاره خانه، بودجه، فحص الوافدین و درمانگاه‌ها',
-    catKey: 'mint',
     categoryIds: ['cat-04', 'cat-06'],
     icon: Home,
   },
   {
     id: 'hub-admin',
     title: 'اقامت، بانک، مدارس و نهادها',
+    shortTitle: 'اقامت و اداری',
     subtitle: 'کارت سکن، گواهینامه، بانک، آی‌پی ایران، مدارس و نمایندگی‌ها',
-    catKey: 'cyan',
     categoryIds: ['cat-07', 'cat-05'],
     icon: Building2,
   },
   {
     id: 'hub-hawza',
     title: 'حوزه، تقویم و ابزار شرعی',
+    shortTitle: 'حوزه و شرعی',
     subtitle: 'ساعت و تعطیلات دوکشوری، اوقات شرعی، دروس و شهریه، اوزان فقهی و خمس',
-    catKey: 'lavender',
     categoryIds: ['cat-02', 'cat-03', 'cat-12'],
     icon: BookOpen,
   },
   {
     id: 'hub-travel',
     title: 'سفر، مرز و خودرو',
+    shortTitle: 'سفر و مرز',
     subtitle: 'بلیط لحظه‌آخری نجف، کاپوتاژ خودرو، سفر زمینی/هوایی و یادآور گذرنامه',
-    catKey: 'acid',
     categoryIds: ['cat-08'],
     icon: Plane,
   },
   {
     id: 'hub-community',
     title: 'جامعه و همیاری ایرانیان',
+    shortTitle: 'جامعه و همیاری',
     subtitle: 'زیارت رایگان کربلا، مترجم، نیازمندی‌ها، دیوار مهربانی و پیوندکده‌ها',
-    catKey: 'rose',
     categoryIds: ['cat-09'],
     icon: Users,
   },
   {
     id: 'hub-docs',
     title: 'اسناد، PDF و نامه‌نگاری',
+    shortTitle: 'PDF و اسناد',
     subtitle: 'تبدیل آفلاین PDF و عکس، واترمارک امن مدارک و الگوهای نامه عربی',
-    catKey: 'blue',
     categoryIds: ['cat-11'],
     icon: FileText,
   },
   {
     id: 'hub-daily',
     title: 'سیم‌کارت و ارتباطات روزمره',
+    shortTitle: 'سیم‌کارت و تماس',
     subtitle: 'کدهای زین، آسیاسل و کورک، شماره‌های اضطراری، مکالمه عراقی و کارت تاکسی',
-    catKey: 'orange',
     categoryIds: ['cat-10'],
     icon: Smartphone,
   },
 ];
 
 const QUICK_ACTIONS = [
-  { id: '1', title: 'مبدل چهارارزی بازار', route: '#/tool/1', catKey: 'yellow', icon: Coins },
-  { id: '8', title: 'طلای ۲۱ عراق ↔ ۱۸ تهران', route: '#/tool/8', catKey: 'yellow', icon: Scale },
-  { id: '62', title: 'بلیط لحظه‌آخری نجف', route: '#/tool/62', catKey: 'acid', icon: Plane },
-  { id: '63', title: 'کاپوتاژ خودرو ایران↔عراق', route: '#/tool/63', catKey: 'acid', icon: Car },
-  { id: '2', title: 'محاسبه رجیستری گوشی', route: '#/tool/2', catKey: 'yellow', icon: Smartphone },
-  { id: '49', title: 'کدهای زین و آسیاسل', route: '#/tool/49', catKey: 'mint', icon: Smartphone },
+  { id: '1', title: 'مبدل چهارارزی بازار', route: '#/tool/1', icon: Coins },
+  { id: '8', title: 'طلای ۲۱ عراق ↔ ۱۸ تهران', route: '#/tool/8', icon: Scale },
+  { id: '62', title: 'بلیط لحظه‌آخری نجف', route: '#/tool/62', icon: Plane },
+  { id: '63', title: 'کاپوتاژ خودرو ایران↔عراق', route: '#/tool/63', icon: Car },
+  { id: '2', title: 'محاسبه رجیستری گوشی', route: '#/tool/2', icon: Smartphone },
+  { id: '49', title: 'کدهای زین و آسیاسل', route: '#/tool/49', icon: Smartphone },
 ];
 
 const INTENT_EXAMPLES = [
@@ -149,15 +151,13 @@ const COMMUNITY_CARDS = [
     title: 'زیارت رایگان شب جمعه کربلا',
     desc: 'هم‌سفری صلواتی خودرویی برای زائران امام حسین (ع)',
     route: '#/community/ziyarat',
-    catKey: 'mint',
     icon: HeartHandshake,
   },
   {
     id: '66',
-    title: 'سامانه درخواست و معرفی مترجم',
+    title: 'درخواست و معرفی مترجم',
     desc: 'بیمارستان، اداره اقامت، مسکن و امور حقوقی',
     route: '#/community/translators',
-    catKey: 'cyan',
     icon: Languages,
   },
   {
@@ -165,7 +165,6 @@ const COMMUNITY_CARDS = [
     title: 'نیازمندی‌های ایرانیان عراق',
     desc: 'مسکن، هم‌خانه، لوازم منزل، کتاب و خدمات',
     route: '#/community/needs',
-    catKey: 'yellow',
     icon: Megaphone,
   },
   {
@@ -173,17 +172,26 @@ const COMMUNITY_CARDS = [
     title: 'دیوار مهربانی',
     desc: 'اهدای رایگان لوازم و کتاب یا ثبت نیاز محترمانه',
     route: '#/community/kindness',
-    catKey: 'rose',
     icon: Heart,
   },
   {
     id: '69',
-    title: 'اعلامیه‌های طلاب (حساب کاربری)',
+    title: 'اعلامیه‌های طلاب',
     desc: 'ثبت اعلامیه درس، مباحثه، همایش و اسکان با ایمیل',
     route: '#/community/talabeh',
-    catKey: 'lavender',
     icon: ScrollText,
   },
+];
+
+const STRATEGIC_SCENARIOS = [
+  { id: '70', title: 'عراقیار من', desc: 'میز کار شخصی مقیم، طلبه، خانواده و زائر', route: '#/scenario/my-iraqyar', icon: Home },
+  { id: '71', title: 'رصدخانه اقتصادی', desc: 'ارز، طلا، رجیستری، مولّده و دفتر هزینه', route: '#/scenario/economy-hub', icon: Coins },
+  { id: '72', title: 'دستیار هوشمند مستند', desc: 'پاسخ منبع‌دار بدون حدس + پرسش‌های پرتکرار', route: '#/scenario/assistant', icon: Sparkles },
+  { id: '73', title: 'اطلس زندگی شهرمحور', desc: 'محله‌ها، مدارس، درمان و مراکز هر شهر', route: '#/scenario/atlas', icon: MapPin },
+  { id: '74', title: 'شبکه جامعه و همیاری', desc: 'زیارت رایگان، مترجم، نیازمندی‌ها و کتاب‌یار', route: '#/scenario/community-hub', icon: HeartHandshake },
+  { id: '75', title: 'حوزه‌یار نجف', desc: 'دروس، شهریه، کتابخانه‌ها، مباحثه و واژه‌نامه', route: '#/scenario/hawza-hub', icon: BookOpen },
+  { id: '76', title: 'میز خدمات اداری', desc: 'تصمیم‌یار اقامت، فحص، سکن و جلد پرونده', route: '#/scenario/admin-desk', icon: ShieldCheck },
+  { id: '77', title: 'همراه سفر ایران↔عراق', desc: 'بلیط نجف، مرزها، کاپوتاژ و حمل کتاب', route: '#/scenario/travel-hub', icon: Plane },
 ];
 
 const MOST_USED_IDS = [1, 2, 8, 62, 63, 49, 52, 65];
@@ -191,7 +199,7 @@ const MOST_USED_IDS = [1, 2, 8, 62, 63, 49, 52, 65];
 const FAQ_ITEMS = [
   {
     q: 'آیا برای استفاده از ابزارهای عراقیار نیاز به ثبت‌نام است؟',
-    a: 'برای ۵۰+ ابزار محاسباتی، راهنماها، چک‌لیست‌ها و ابزارهای PDF هیچ ثبت‌نامی لازم نیست و پردازش روی مرورگر خودتان انجام می‌شود. تنها برای ثبت آگهی یا اعلامیه در بخش‌های تعاملی جامعه، ورود اختیاری با حساب کاربری در دسترس است.',
+    a: 'برای بیش از ۹۰ ابزار محاسباتی، راهنماها، چک‌لیست‌ها، سناریوهای راهبردی و ابزارهای PDF هیچ ثبت‌نامی لازم نیست و پردازش روی مرورگر خودتان انجام می‌شود. تنها برای ثبت آگهی یا اعلامیه در بخش‌های تعاملی جامعه، ورود اختیاری با حساب کاربری در دسترس است.',
   },
   {
     q: 'هزینه رجیستری گوشی مسافری چگونه محاسبه می‌شود؟',
@@ -296,40 +304,32 @@ export const HomePage: React.FC<HomePageProps> = ({
   const isSearching = inlineQuery.trim().length > 0;
 
   return (
-    <div className="flex flex-col gap-10 md:gap-14 pb-6">
+    <div className="flex flex-col gap-12 md:gap-16 pb-6">
       {/* =====================================================================
-          SECTION 0: Compact v5 Hero + Intent Search Bar | Live Today Card
+          SECTION 0: Editorial Hero + Intent Search | Live Today Summary
          ===================================================================== */}
       {activeCategory === 'all' && (
         <section
           aria-label="عراقیار — همه چیز برای زندگی در عراق"
           className="grid grid-cols-1 items-stretch gap-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:gap-8"
         >
-          {/* Start Column: Focused Headline + Intent Bar + Primary CTAs */}
-          <div className="anim-rise flex flex-col justify-between gap-5">
+          {/* Start Column: Headline + Search + One Primary CTA */}
+          <div className="anim-rise flex flex-col justify-between gap-5 py-1">
             <div>
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] font-bold text-[var(--ink-3)]">
+              <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[12px] font-medium text-[var(--ink-3)] tabular-nums">
                 <span>{formatFaNumber(ACTIVE_ITEMS.length)} ابزار و راهنمای فعال</span>
                 <span aria-hidden="true">·</span>
                 <span>شهر فعال: {city}</span>
                 <span aria-hidden="true">·</span>
-                <span>قابل نصب روی گوشی</span>
+                <span>پردازش محلی در مرورگر</span>
               </div>
 
-              <h1 className="mt-3 text-[30px] leading-[1.12] font-black tracking-tight sm:text-[42px] lg:text-[46px] text-balance">
-                <span className="mb-1.5 flex flex-wrap items-baseline gap-x-2.5 gap-y-1 text-[0.52em] font-black">
-                  <span>عراقیار</span>
-                  <span className="text-[13px] font-bold text-[var(--ink-3)]">
-                    · راهنما و ابزارهای زندگی ایرانیان و طلاب در عراق
-                  </span>
-                </span>
+              <h1 className="mt-3 text-[28px] leading-[1.2] font-extrabold tracking-tight sm:text-[38px] lg:text-[42px] text-[var(--ink)] text-balance">
                 چه کاری در عراق دارید؟
-                <span className="block mt-1 text-[0.62em] font-extrabold text-[var(--ink-2)]">
+                <span className="block mt-1.5 text-[0.58em] font-semibold text-[var(--ink-2)] leading-[1.5]">
                   از{' '}
-                  <span data-cat="yellow" className="jk-mark px-2 text-[var(--ink)]">
-                    ارز و رجیستری
-                  </span>{' '}
-                  تا اقامت، حوزه و سفر.
+                  <span className="jk-mark jk-hero-accent">ارز و رجیستری</span>{' '}
+                  تا اقامت، حوزه نجف و سفرهای ایران و عراق.
                 </span>
               </h1>
 
@@ -337,6 +337,7 @@ export const HomePage: React.FC<HomePageProps> = ({
               <div className="relative mt-5 max-w-xl">
                 <Search
                   className="size-4 text-[var(--ink-3)] absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                  strokeWidth={1.75}
                   aria-hidden="true"
                 />
                 <input
@@ -344,60 +345,61 @@ export const HomePage: React.FC<HomePageProps> = ({
                   value={inlineQuery}
                   onChange={(e) => setInlineQuery(e.target.value)}
                   placeholder="جست‌وجو: رجیستری، دینار، بطاقة السكن، فحص، مولده، کد زین، PDF..."
-                  className="jk-field w-full h-12 pr-10 pl-10 text-[14px] font-medium placeholder:text-[var(--ink-3)] shadow-[var(--sh-sm)]"
+                  aria-label="جست‌وجوی مستقیم در ابزارها و راهنماها"
+                  className="jk-field w-full h-12 pr-10 pl-10 text-[14px] font-normal placeholder:text-[var(--ink-3)]"
                 />
                 {inlineQuery && (
                   <button
                     type="button"
                     onClick={() => setInlineQuery('')}
                     aria-label="پاک‌کردن جست‌وجو"
-                    className="absolute left-1.5 top-1/2 -translate-y-1/2 flex size-9 items-center justify-center rounded-md text-[var(--ink-3)] hover:bg-[var(--hover)] hover:text-[var(--ink)] cursor-pointer"
+                    className="absolute left-1.5 top-1/2 -translate-y-1/2 flex size-9 items-center justify-center rounded-[var(--r-sm)] text-[var(--ink-3)] hover:bg-[var(--hover)] hover:text-[var(--ink)] cursor-pointer"
                   >
-                    <X className="size-4" />
+                    <X className="size-4" strokeWidth={1.75} />
                   </button>
                 )}
               </div>
 
-              {/* Quick Intent Example Chips */}
+              {/* Quiet Intent Suggestions */}
               <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
-                <span className="text-[11px] font-bold text-[var(--ink-3)]">پیشنهادها:</span>
+                <span className="text-[11.5px] font-medium text-[var(--ink-3)]">پیشنهادها:</span>
                 {INTENT_EXAMPLES.map((ex) => (
                   <button
                     key={ex.label}
                     type="button"
                     onClick={() => setInlineQuery(ex.query)}
-                    className="rounded-md border border-[var(--edge)] bg-[var(--surface)] px-2 py-1 text-[11.5px] font-bold text-[var(--ink-2)] hover:border-[var(--edge-strong)] hover:text-[var(--ink)] cursor-pointer"
+                    className="rounded-[var(--r-sm)] border border-[var(--edge)] bg-[var(--surface)] px-2.5 py-1 text-[11.5px] font-medium text-[var(--ink-2)] hover:border-[var(--edge-strong)] hover:text-[var(--ink)] transition-colors cursor-pointer"
                   >
                     {ex.label}
                   </button>
                 ))}
               </div>
 
-              {/* Primary Task CTAs */}
-              <div className="mt-5 flex flex-wrap gap-2.5">
+              {/* One Clear Primary CTA + Two Calm Secondary Actions */}
+              <div className="mt-5 grid grid-cols-2 sm:flex sm:flex-wrap gap-2">
                 <button
                   type="button"
                   onClick={() => onNavigate('#/newcomer')}
-                  className="jk-btn jk-btn-gold h-11 px-4 text-[13.5px]"
+                  className="jk-btn jk-btn-primary col-span-2 sm:col-span-1 h-11 px-4 text-[13.5px]"
                 >
-                  <Compass className="size-4" aria-hidden="true" />
+                  <Compass className="size-4" strokeWidth={1.75} aria-hidden="true" />
                   <span>تازه وارد عراق شده‌ام</span>
                 </button>
                 <button
                   type="button"
-                  onClick={() => onNavigate('#/tool/2')}
-                  className="jk-press inline-flex h-11 items-center gap-2 rounded-md border border-[var(--edge)] bg-[var(--surface)] px-4 text-[13.5px] font-extrabold text-[var(--ink)] shadow-[var(--sh-sm)] cursor-pointer"
+                  onClick={() => onNavigate('#/tool/1')}
+                  className="jk-btn h-11 px-3 sm:px-4 text-[12.5px] sm:text-[13.5px]"
                 >
-                  <Smartphone className="size-4" aria-hidden="true" />
-                  <span>محاسبه رجیستری گوشی</span>
+                  <Coins className="size-4 text-[var(--accent)] shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                  <span className="truncate">مبدل چهارارزی</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => onNavigate('#/tool/49')}
-                  className="jk-press inline-flex h-11 items-center gap-2 rounded-md border border-[var(--edge)] bg-[var(--surface)] px-4 text-[13.5px] font-extrabold text-[var(--ink)] shadow-[var(--sh-sm)] cursor-pointer"
+                  className="jk-btn h-11 px-3 sm:px-4 text-[12.5px] sm:text-[13.5px]"
                 >
-                  <MessageSquare className="size-4" aria-hidden="true" />
-                  <span>کدهای سیم‌کارت و اضطراری</span>
+                  <MessageSquare className="size-4 text-[var(--ink-2)] shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                  <span className="truncate">کدهای سیم‌کارت</span>
                 </button>
               </div>
             </div>
@@ -420,73 +422,77 @@ export const HomePage: React.FC<HomePageProps> = ({
          ===================================================================== */}
       {isSearching && (
         <section aria-label="نتایج جست‌وجو" className="space-y-4 anim-fade">
-          <div className="flex items-end gap-4">
-            <h2 className="text-[20px] sm:text-[22px] leading-none font-black tracking-tight">
+          <div className="flex items-center gap-4">
+            <h2 className="text-[19px] sm:text-[21px] leading-none font-bold tracking-tight text-[var(--ink)] tabular-nums">
               نتایج جست‌وجو ({formatFaNumber(searchResults.length)})
             </h2>
             <span className="h-px flex-1 bg-[var(--edge)]" aria-hidden="true" />
             <button
               type="button"
               onClick={() => setInlineQuery('')}
-              className="jk-chip"
+              className="jk-chip !min-h-[34px] !text-xs"
             >
               پاک‌کردن فیلتر
             </button>
           </div>
 
           {searchResults.length === 0 ? (
-            <div className="jk-card p-8 text-center text-[14px] font-medium text-[var(--ink-2)]">
+            <div className="jk-card-flat p-8 text-center text-[14px] text-[var(--ink-2)]">
               موردی مطابق «{inlineQuery}» پیدا نشد. عبارت کوتاه‌تر یا اصطلاح عربی آن را امتحان کنید.
             </div>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div className="jk-card overflow-hidden divide-y divide-[var(--line-soft)]">
               {searchResults.map((item) => {
-                const theme = getCategoryTheme(item.categoryId);
                 const Icon = getItemIcon(item.id, item.categoryId);
                 const isSaved = bookmarks.includes(String(item.id));
                 const cat = CATEGORIES.find((c) => c.id === item.categoryId);
                 return (
                   <div
                     key={item.id}
-                    data-cat={theme.catKey}
-                    className="jk-card jk-press group flex flex-col justify-between p-4 gap-3"
+                    className="group flex items-center justify-between gap-3 px-4 py-3.5 hover:bg-[var(--paper-2)] transition-colors"
                   >
-                    <div className="flex items-start justify-between gap-3">
-                      <button
-                        type="button"
-                        onClick={() => onNavigate(item.route)}
-                        className="flex items-start gap-3 text-right flex-1 min-w-0 cursor-pointer"
-                      >
-                        <span className="flex size-10 shrink-0 items-center justify-center rounded-[6px] border-2 border-[var(--edge-strong)] bg-[var(--cat)] text-[#111] transition-transform group-hover:rotate-[-6deg]">
-                          <Icon className="size-5" />
-                        </span>
-                        <div className="min-w-0">
-                          <h3 className="text-[14.5px] font-black leading-snug text-[var(--ink)]">
+                    <button
+                      type="button"
+                      onClick={() => onNavigate(item.route)}
+                      className="flex items-start gap-3 text-right flex-1 min-w-0 cursor-pointer"
+                    >
+                      <span className="iy-icon-badge size-9 shrink-0 mt-0.5" aria-hidden="true">
+                        <Icon className="size-4" />
+                      </span>
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                          <h3 className="text-[14px] font-bold text-[var(--ink)]">
                             {item.outcomeTitle}
                           </h3>
-                          <p className="mt-1 text-[12.5px] text-[var(--ink-2)] line-clamp-2 leading-relaxed">
-                            {item.summary}
-                          </p>
+                          <span className="text-[11px] font-medium text-[var(--ink-3)]">
+                            {cat?.shortTitle}
+                          </span>
                         </div>
-                      </button>
+                        <p className="mt-0.5 text-[12.5px] text-[var(--ink-2)] line-clamp-1 leading-relaxed">
+                          {item.summary}
+                        </p>
+                      </div>
+                    </button>
+                    <div className="flex items-center gap-1 shrink-0">
                       <button
                         type="button"
                         onClick={() => onToggleBookmark(String(item.id))}
                         aria-label={isSaved ? 'حذف از نشان‌شده‌ها' : 'افزودن به نشان‌شده‌ها'}
-                        className="flex size-8 shrink-0 items-center justify-center rounded-md text-[var(--ink-3)] hover:bg-[var(--hover)] hover:text-[var(--ink)] cursor-pointer"
+                        className={`flex size-8 items-center justify-center rounded-[var(--r-sm)] cursor-pointer ${
+                          isSaved
+                            ? 'text-[var(--accent)] bg-[var(--accent-soft)]'
+                            : 'text-[var(--ink-3)] hover:bg-[var(--hover)] hover:text-[var(--ink)]'
+                        }`}
                       >
-                        <Bookmark className="size-4" fill={isSaved ? 'currentColor' : 'none'} />
+                        <Bookmark className="size-4" strokeWidth={1.75} fill={isSaved ? 'currentColor' : 'none'} />
                       </button>
-                    </div>
-                    <div className="flex items-center justify-between border-t border-[var(--line-soft)] pt-2.5 text-[11.5px] font-bold text-[var(--ink-3)]">
-                      <span>{cat?.shortTitle}</span>
                       <button
                         type="button"
                         onClick={() => onNavigate(item.route)}
-                        className="inline-flex items-center gap-1 text-[var(--ink)] hover:underline cursor-pointer"
+                        aria-label={`باز کردن ${item.outcomeTitle}`}
+                        className="flex size-8 items-center justify-center rounded-[var(--r-sm)] text-[var(--ink-3)] group-hover:text-[var(--accent)] cursor-pointer"
                       >
-                        <span>باز کردن</span>
-                        <ArrowLeft className="size-3.5" />
+                        <ArrowLeft className="size-4" strokeWidth={1.75} />
                       </button>
                     </div>
                   </div>
@@ -502,21 +508,15 @@ export const HomePage: React.FC<HomePageProps> = ({
          ===================================================================== */}
       {!isSearching && selectedCategoryView && (
         <section
-          data-cat={selectedCategoryView.theme.catKey}
           aria-labelledby={`sec-${selectedCategoryView.id}`}
           className="space-y-5"
         >
-          <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[var(--edge)]">
             <div>
-              <p className="jk-label flex items-center gap-2">
-                <span className="rounded-[4px] border border-[var(--edge-strong)] bg-[var(--cat)] px-1.5 py-0.5 font-mono text-[11px] font-black text-[#111]">
-                  {selectedCategoryView.theme.number}
-                </span>
-                <span>{selectedCategoryView.shortTitle}</span>
-              </p>
+              <p className="jk-label">{selectedCategoryView.shortTitle}</p>
               <h2
                 id={`sec-${selectedCategoryView.id}`}
-                className="mt-2 text-[26px] leading-[1.08] font-black tracking-tight md:text-[34px]"
+                className="mt-1 text-[24px] leading-tight font-extrabold tracking-tight text-[var(--ink)] md:text-[30px]"
               >
                 {selectedCategoryView.title}
               </h2>
@@ -524,21 +524,20 @@ export const HomePage: React.FC<HomePageProps> = ({
             <button
               type="button"
               onClick={() => onSelectCategory('all')}
-              className="jk-chip"
+              className="jk-btn !min-h-[36px] !text-xs"
             >
-              <LayoutGrid className="size-3.5" aria-hidden="true" />
-              <span>نمایش صفحه اصلی و همه هاب‌ها</span>
+              <LayoutGrid className="size-3.5" strokeWidth={1.75} aria-hidden="true" />
+              <span>بازگشت به صفحه اصلی</span>
             </button>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5">
             {selectedCategoryView.items.map((item) => {
               const Icon = getItemIcon(item.id, selectedCategoryView.id);
               const isSaved = bookmarks.includes(String(item.id));
               return (
                 <div
                   key={item.id}
-                  data-cat={selectedCategoryView.theme.catKey}
                   className="jk-card jk-press group flex flex-col justify-between p-4 gap-3"
                 >
                   <div className="flex items-start justify-between gap-2.5">
@@ -547,15 +546,11 @@ export const HomePage: React.FC<HomePageProps> = ({
                       onClick={() => onNavigate(item.route)}
                       className="flex items-start gap-3 text-right flex-1 min-w-0 cursor-pointer"
                     >
-                      <span
-                        data-cat={selectedCategoryView.theme.catKey}
-                        aria-hidden="true"
-                        className="flex size-10 shrink-0 items-center justify-center rounded-[6px] border-2 border-[var(--edge-strong)] bg-[var(--cat)] text-[#111]"
-                      >
-                        <Icon className="size-5" />
+                      <span aria-hidden="true" className="iy-icon-badge size-9 shrink-0">
+                        <Icon className="size-4" />
                       </span>
                       <div className="min-w-0">
-                        <h3 className="text-[14.5px] font-black leading-snug text-[var(--ink)]">
+                        <h3 className="text-[14px] font-bold leading-snug text-[var(--ink)]">
                           {item.outcomeTitle}
                         </h3>
                         <p className="mt-1 text-[12.5px] text-[var(--ink-2)] line-clamp-2 leading-relaxed">
@@ -567,20 +562,24 @@ export const HomePage: React.FC<HomePageProps> = ({
                       type="button"
                       onClick={() => onToggleBookmark(String(item.id))}
                       aria-label={isSaved ? 'حذف از نشان‌شده‌ها' : 'افزودن به نشان‌شده‌ها'}
-                      className="flex size-8 shrink-0 items-center justify-center rounded-md text-[var(--ink-3)] hover:bg-[var(--hover)] hover:text-[var(--ink)] cursor-pointer"
+                      className={`flex size-8 shrink-0 items-center justify-center rounded-[var(--r-sm)] cursor-pointer ${
+                        isSaved
+                          ? 'text-[var(--accent)] bg-[var(--accent-soft)]'
+                          : 'text-[var(--ink-3)] hover:bg-[var(--hover)] hover:text-[var(--ink)]'
+                      }`}
                     >
-                      <Bookmark className="size-4" fill={isSaved ? 'currentColor' : 'none'} />
+                      <Bookmark className="size-4" strokeWidth={1.75} fill={isSaved ? 'currentColor' : 'none'} />
                     </button>
                   </div>
-                  <div className="flex items-center justify-between border-t border-[var(--line-soft)] pt-2.5 text-[11.5px] font-bold text-[var(--ink-3)]">
+                  <div className="flex items-center justify-between border-t border-[var(--line-soft)] pt-2.5 text-[11.5px] text-[var(--ink-3)]">
                     <span className="truncate">{item.title}</span>
                     <button
                       type="button"
                       onClick={() => onNavigate(item.route)}
-                      className="inline-flex items-center gap-1 text-[var(--ink)] hover:underline shrink-0 cursor-pointer"
+                      className="inline-flex items-center gap-1 font-semibold text-[var(--accent)] hover:underline shrink-0 cursor-pointer"
                     >
                       <span>باز کردن</span>
-                      <ArrowLeft className="size-3.5" />
+                      <ArrowLeft className="size-3.5" strokeWidth={1.75} />
                     </button>
                   </div>
                 </div>
@@ -591,35 +590,31 @@ export const HomePage: React.FC<HomePageProps> = ({
       )}
 
       {/* =====================================================================
-          SECTION 1: Quick Access Strip (6 Most-Needed Instant Actions)
+          SECTION 1: Quick Access Utility Rail (6 Instant Tools)
          ===================================================================== */}
       {!isSearching && activeCategory === 'all' && (
         <section aria-labelledby="quick-h">
-          <div className="mb-3.5 flex items-end gap-4">
-            <h2 id="quick-h" className="text-[20px] sm:text-[22px] leading-none font-black tracking-tight">
+          <div className="mb-3.5 flex items-center gap-3">
+            <h2 id="quick-h" className="text-[15px] font-bold tracking-tight text-[var(--ink)]">
               دسترسی فوری
             </h2>
-            <span className="jk-rule-expand flex-1" aria-hidden="true" />
+            <span className="h-px flex-1 bg-[var(--edge)]" aria-hidden="true" />
           </div>
 
-          <ul className="-mx-4 flex gap-3 overflow-x-auto px-4 pt-1 pb-2 md:mx-0 md:grid md:grid-cols-3 md:overflow-visible md:px-0 xl:grid-cols-6">
+          <ul className="-mx-4 flex gap-2.5 overflow-x-auto px-4 pb-1 md:mx-0 md:grid md:grid-cols-3 md:overflow-visible md:px-0 xl:grid-cols-6">
             {QUICK_ACTIONS.map((qa) => {
               const Icon = qa.icon;
               return (
-                <li key={qa.id} data-cat={qa.catKey} className="shrink-0">
+                <li key={qa.id} className="shrink-0">
                   <button
                     type="button"
                     onClick={() => onNavigate(qa.route)}
-                    className="jk-press group flex h-full min-h-[58px] w-[198px] md:w-full items-center gap-2.5 rounded-[var(--r)] border border-[var(--edge)] bg-[var(--surface)] p-2 pe-3 text-right shadow-[var(--sh-sm)] cursor-pointer"
+                    className="jk-press group flex h-full min-h-[54px] w-[192px] md:w-full items-center gap-2.5 rounded-[var(--r)] border border-[var(--edge)] bg-[var(--surface)] px-3 py-2 text-right cursor-pointer"
                   >
-                    <span
-                      data-cat={qa.catKey}
-                      aria-hidden="true"
-                      className="flex size-9 shrink-0 items-center justify-center rounded-[6px] border-2 border-[var(--edge-strong)] bg-[var(--cat)] text-[#111] transition-transform duration-[var(--dur-fast)] group-hover:rotate-[-6deg]"
-                    >
+                    <span aria-hidden="true" className="iy-icon-badge size-8 shrink-0">
                       <Icon className="size-4" />
                     </span>
-                    <span className="text-[13px] leading-tight font-black text-[var(--ink)]">
+                    <span className="text-[12.5px] leading-snug font-semibold text-[var(--ink)]">
                       {qa.title}
                     </span>
                   </button>
@@ -631,29 +626,34 @@ export const HomePage: React.FC<HomePageProps> = ({
       )}
 
       {/* =====================================================================
-          SECTION 2: 8 Service Hubs (All 53 Tools Organized Cleanly Without Clutter)
+          SECTION 2: 8 Service Hubs — Editorial Tab Explorer + Open Hairline List
+          (Eliminates 3-level nested card walls!)
          ===================================================================== */}
       {!isSearching && activeCategory === 'all' && (
-        <section aria-labelledby="hubs-h" className="space-y-5">
-          <div className="flex flex-wrap items-end justify-between gap-3">
-            <div className="flex items-end gap-4 flex-1 min-w-[200px]">
-              <h2 id="hubs-h" className="text-[22px] sm:text-[26px] leading-none font-black tracking-tight">
+        <section aria-labelledby="hubs-h" className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-3 flex-1 min-w-[200px]">
+              <h2 id="hubs-h" className="text-[20px] sm:text-[23px] leading-tight font-extrabold tracking-tight text-[var(--ink)]">
                 ۸ محور خدمات عراقیار
               </h2>
-              <span className="jk-rule-expand flex-1" aria-hidden="true" />
+              <span className="h-px flex-1 bg-[var(--edge)]" aria-hidden="true" />
             </div>
             <button
               type="button"
               onClick={() => onNavigate('#/dossiers')}
-              className="jk-chip !min-h-[34px] !text-xs"
+              className="jk-btn !min-h-[34px] !px-3 !text-xs"
             >
-              <BookOpen className="size-3.5" aria-hidden="true" />
+              <BookOpen className="size-3.5 text-[var(--accent)]" strokeWidth={1.75} aria-hidden="true" />
               <span>کتابخانه راهنماها و پرونده‌ها</span>
             </button>
           </div>
 
-          {/* 8 Hub Selector Cards */}
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+          {/* 8 Editorial Hub Tabs */}
+          <div
+            role="tablist"
+            aria-label="محورهای هشت‌گانه خدمات"
+            className="flex flex-wrap gap-1.5 border-b border-[var(--edge)] pb-3"
+          >
             {hubsWithItems.map((hub) => {
               const Icon = hub.icon;
               const isSelected = hub.id === activeHub.id;
@@ -661,81 +661,61 @@ export const HomePage: React.FC<HomePageProps> = ({
                 <button
                   key={hub.id}
                   type="button"
-                  data-cat={hub.catKey}
+                  role="tab"
+                  aria-selected={isSelected}
                   onClick={() => setActiveHubId(hub.id)}
-                  className={`jk-press text-right rounded-[var(--r-lg)] border-2 p-3.5 flex flex-col justify-between gap-2.5 cursor-pointer transition-all ${
+                  className={`inline-flex items-center gap-2 rounded-[var(--r)] border px-3 py-2 text-[12.5px] transition-colors cursor-pointer ${
                     isSelected
-                      ? 'border-[var(--edge-strong)] bg-[var(--cat-tint)] shadow-[var(--sh)]'
-                      : 'border-[var(--edge)] bg-[var(--surface)] hover:border-[var(--edge-strong)]'
+                      ? 'border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-fg)] font-bold'
+                      : 'border-[var(--edge)] bg-[var(--surface)] text-[var(--ink-2)] font-medium hover:border-[var(--edge-strong)] hover:text-[var(--ink)]'
                   }`}
                 >
-                  <div className="flex items-center justify-between gap-2">
-                    <span
-                      data-cat={hub.catKey}
-                      className="flex size-9 shrink-0 items-center justify-center rounded-[6px] border-2 border-[var(--edge-strong)] bg-[var(--cat)] text-[#111]"
-                    >
-                      <Icon className="size-4" aria-hidden="true" />
-                    </span>
-                    <span className="font-mono text-[11px] font-black text-[var(--ink-3)] tabular-nums">
-                      {formatFaNumber(hub.items.length)} ابزار
-                    </span>
-                  </div>
-                  <div>
-                    <div className="text-[13.5px] sm:text-[14.5px] font-black text-[var(--ink)] leading-snug">
-                      {hub.title}
-                    </div>
-                    <p className="mt-1 text-[11.5px] text-[var(--ink-2)] leading-relaxed line-clamp-2">
-                      {hub.subtitle}
-                    </p>
-                  </div>
+                  <Icon className="size-3.5 shrink-0" aria-hidden="true" />
+                  <span>{hub.shortTitle}</span>
+                  <span
+                    className={`text-[11px] tabular-nums ${
+                      isSelected ? 'opacity-85' : 'text-[var(--ink-3)]'
+                    }`}
+                  >
+                    {formatFaNumber(hub.items.length)}
+                  </span>
                 </button>
               );
             })}
           </div>
 
-          {/* Active Hub Tools Grid */}
-          <div
-            data-cat={activeHub.catKey}
-            className="jk-card p-4 sm:p-5 space-y-4"
-          >
-            <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[var(--line-soft)]">
+          {/* Active Hub Summary + Open Hairline 3-Column Tool Directory (Single Container Level) */}
+          <div className="jk-card overflow-hidden">
+            <div className="flex flex-wrap items-center justify-between gap-2 bg-[var(--paper-2)] px-4 sm:px-5 py-3.5 border-b border-[var(--edge)]">
               <div>
-                <h3 className="text-base sm:text-lg font-black text-[var(--ink)]">
-                  {activeHub.title}
-                </h3>
-                <p className="text-xs text-[var(--ink-2)] mt-0.5">{activeHub.subtitle}</p>
+                <h3 className="text-[15.5px] font-bold text-[var(--ink)]">{activeHub.title}</h3>
+                <p className="text-[12px] text-[var(--ink-2)] mt-0.5">{activeHub.subtitle}</p>
               </div>
-              <span className="rounded-md border border-[var(--edge)] bg-[var(--paper-2)] px-2.5 py-1 text-xs font-extrabold tabular-nums">
-                {formatFaNumber(activeHub.items.length)} ابزار و راهنما
+              <span className="text-[12px] font-semibold text-[var(--ink-3)] tabular-nums">
+                {formatFaNumber(activeHub.items.length)} خدمت فعال
               </span>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-px bg-[var(--edge)]">
               {activeHub.items.map((item) => {
-                const theme = getCategoryTheme(item.categoryId);
                 const Icon = getItemIcon(item.id, item.categoryId);
                 const isSaved = bookmarks.includes(String(item.id));
                 return (
                   <div
                     key={item.id}
-                    data-cat={theme.catKey}
-                    className="rounded-[var(--r)] border border-[var(--edge)] bg-[var(--paper-2)]/70 hover:bg-[var(--surface)] hover:border-[var(--edge-strong)] p-3.5 flex flex-col justify-between gap-3 transition-colors"
+                    className="group bg-[var(--surface)] hover:bg-[var(--paper-2)]/70 p-4 flex flex-col justify-between gap-3 transition-colors"
                   >
                     <div className="flex items-start justify-between gap-2.5">
                       <button
                         type="button"
                         onClick={() => onNavigate(item.route)}
-                        className="flex items-start gap-2.5 text-right flex-1 min-w-0 cursor-pointer"
+                        className="flex items-start gap-3 text-right flex-1 min-w-0 cursor-pointer"
                       >
-                        <span
-                          data-cat={theme.catKey}
-                          aria-hidden="true"
-                          className="flex size-9 shrink-0 items-center justify-center rounded-[6px] border-2 border-[var(--edge-strong)] bg-[var(--cat)] text-[#111]"
-                        >
+                        <span aria-hidden="true" className="iy-icon-badge size-8 shrink-0 mt-0.5">
                           <Icon className="size-4" />
                         </span>
                         <div className="min-w-0">
-                          <h4 className="text-[13.5px] font-black leading-snug text-[var(--ink)]">
+                          <h4 className="text-[13.5px] font-bold leading-snug text-[var(--ink)] group-hover:text-[var(--accent)] transition-colors">
                             {item.outcomeTitle}
                           </h4>
                           <p className="mt-1 text-[12px] text-[var(--ink-2)] line-clamp-2 leading-relaxed">
@@ -747,20 +727,13 @@ export const HomePage: React.FC<HomePageProps> = ({
                         type="button"
                         onClick={() => onToggleBookmark(String(item.id))}
                         aria-label={isSaved ? 'حذف از نشان‌شده‌ها' : 'افزودن به نشان‌شده‌ها'}
-                        className="flex size-8 shrink-0 items-center justify-center rounded-md text-[var(--ink-3)] hover:bg-[var(--hover)] hover:text-[var(--ink)] cursor-pointer"
+                        className={`flex size-8 shrink-0 items-center justify-center rounded-[var(--r-sm)] cursor-pointer ${
+                          isSaved
+                            ? 'text-[var(--accent)] bg-[var(--accent-soft)]'
+                            : 'text-[var(--ink-3)] hover:bg-[var(--hover)] hover:text-[var(--ink)]'
+                        }`}
                       >
-                        <Bookmark className="size-3.5" fill={isSaved ? 'currentColor' : 'none'} />
-                      </button>
-                    </div>
-                    <div className="flex items-center justify-between pt-2 border-t border-[var(--line-soft)] text-[11px] font-bold text-[var(--ink-3)]">
-                      <span className="truncate">{item.title}</span>
-                      <button
-                        type="button"
-                        onClick={() => onNavigate(item.route)}
-                        className="inline-flex items-center gap-1 text-[var(--ink)] hover:underline shrink-0 cursor-pointer"
-                      >
-                        <span>ورود</span>
-                        <ArrowLeft className="size-3" />
+                        <Bookmark className="size-3.5" strokeWidth={1.75} fill={isSaved ? 'currentColor' : 'none'} />
                       </button>
                     </div>
                   </div>
@@ -772,7 +745,57 @@ export const HomePage: React.FC<HomePageProps> = ({
       )}
 
       {/* =====================================================================
-          SECTION 3: Direct Non-AI Last-Minute Flight Deals Showcase
+          SECTION 3: 8 Strategic Scenario Workspaces
+         ===================================================================== */}
+      {!isSearching && activeCategory === 'all' && (
+        <section aria-labelledby="scenarios-h" className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-3 flex-1 min-w-[200px]">
+              <h2 id="scenarios-h" className="text-[19px] sm:text-[22px] leading-tight font-extrabold tracking-tight text-[var(--ink)]">
+                ۸ سناریوی راهبردی
+              </h2>
+              <span className="h-px flex-1 bg-[var(--edge)]" aria-hidden="true" />
+            </div>
+            <button
+              type="button"
+              onClick={() => onNavigate('#/scenario/assistant')}
+              className="jk-btn !min-h-[34px] !px-3 !text-xs"
+            >
+              <Sparkles className="size-3.5 text-[var(--accent)]" strokeWidth={1.75} aria-hidden="true" />
+              <span>دستیار هوشمند مستند</span>
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            {STRATEGIC_SCENARIOS.map((sc) => {
+              const Icon = sc.icon;
+              return (
+                <button
+                  key={sc.id}
+                  type="button"
+                  onClick={() => onNavigate(sc.route)}
+                  className="jk-card jk-press group p-4 text-right flex items-start gap-3 cursor-pointer"
+                >
+                  <span aria-hidden="true" className="iy-icon-badge size-9 shrink-0">
+                    <Icon className="size-4" />
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <div className="text-[13.5px] font-bold text-[var(--ink)] group-hover:text-[var(--accent)] transition-colors leading-snug">
+                      {sc.title}
+                    </div>
+                    <p className="mt-1 text-[11.5px] text-[var(--ink-2)] leading-relaxed line-clamp-2">
+                      {sc.desc}
+                    </p>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
+      {/* =====================================================================
+          SECTION 4: Direct Last-Minute Flight Deals Strip
          ===================================================================== */}
       {!isSearching && activeCategory === 'all' && (
         <FlightDealsStrip
@@ -783,37 +806,36 @@ export const HomePage: React.FC<HomePageProps> = ({
       )}
 
       {/* =====================================================================
-          SECTION 4: Interactive Community Platforms Hub
+          SECTION 5: 5 Community Platforms — Distinct Open Hairline Strip
          ===================================================================== */}
       {!isSearching && activeCategory === 'all' && (
         <section aria-labelledby="comm-h" className="space-y-4">
-          <div className="flex items-end gap-4">
-            <h2 id="comm-h" className="text-[20px] sm:text-[22px] leading-none font-black tracking-tight">
-              سامانه‌های تعاملی جامعه ایرانیان عراق
+          <div className="flex items-center gap-3">
+            <h2 id="comm-h" className="text-[19px] sm:text-[22px] leading-tight font-extrabold tracking-tight text-[var(--ink)]">
+              تابلوهای تعاملی جامعه ایرانیان عراق
             </h2>
-            <span className="jk-rule-expand flex-1" aria-hidden="true" />
+            <span className="h-px flex-1 bg-[var(--edge)]" aria-hidden="true" />
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+          <div className="jk-card overflow-hidden grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-px bg-[var(--edge)]">
             {COMMUNITY_CARDS.map((card) => {
               const Icon = card.icon;
               return (
                 <button
                   key={card.id}
                   type="button"
-                  data-cat={card.catKey}
                   onClick={() => onNavigate(card.route)}
-                  className="jk-card jk-press group p-3.5 text-right flex flex-col justify-between gap-2.5 cursor-pointer"
+                  className="group bg-[var(--surface)] hover:bg-[var(--paper-2)] p-4 text-right flex flex-col justify-between gap-3 transition-colors cursor-pointer"
                 >
-                  <div className="flex items-start gap-2.5">
-                    <span className="flex size-9 shrink-0 items-center justify-center rounded-[6px] border-2 border-[var(--edge-strong)] bg-[var(--cat)] text-[#111] transition-transform group-hover:rotate-[-6deg]">
+                  <div className="space-y-2.5">
+                    <span className="iy-icon-badge size-8" aria-hidden="true">
                       <Icon className="size-4" />
                     </span>
-                    <span className="text-[13.5px] font-black leading-snug text-[var(--ink)]">
+                    <div className="text-[13.5px] font-bold leading-snug text-[var(--ink)] group-hover:text-[var(--accent)] transition-colors">
                       {card.title}
-                    </span>
+                    </div>
                   </div>
-                  <span className="text-[11.5px] text-[var(--ink-2)] leading-relaxed">{card.desc}</span>
+                  <p className="text-[11.5px] text-[var(--ink-2)] leading-relaxed">{card.desc}</p>
                 </button>
               );
             })}
@@ -822,7 +844,7 @@ export const HomePage: React.FC<HomePageProps> = ({
       )}
 
       {/* =====================================================================
-          SECTION 5: Interactive Iraq Cities & Live Prayer Map
+          SECTION 6: Interactive Iraq Cities & Live Prayer Atlas
          ===================================================================== */}
       {!isSearching && activeCategory === 'all' && (
         <IraqCitiesMap
@@ -834,48 +856,49 @@ export const HomePage: React.FC<HomePageProps> = ({
       )}
 
       {/* =====================================================================
-          SECTION 6: My Services (Recent + Bookmarks)
+          SECTION 7: Personal Workspace (Recent + Bookmarks)
          ===================================================================== */}
       {!isSearching && activeCategory === 'all' && (
         <section aria-label="خدمات من" className="grid grid-cols-1 gap-6 lg:grid-cols-2">
           <div>
-            <div className="mb-3 flex items-end gap-4">
-              <h2 className="text-[18px] sm:text-[20px] leading-none font-black tracking-tight">
-                آخرین ابزارهای بازشده
-              </h2>
+            <div className="mb-3 flex items-center gap-3">
+              <h2 className="text-[16px] font-bold text-[var(--ink)]">آخرین ابزارهای بازشده</h2>
               <span className="h-px flex-1 bg-[var(--edge)]" aria-hidden="true" />
             </div>
 
             {recentItems.length === 0 ? (
-              <div className="jk-card-flat flex min-h-[112px] flex-col items-start justify-center gap-1.5 border-dashed p-5">
-                <div className="flex items-center gap-2 text-[14px] font-black text-[var(--ink)]">
-                  <Clock className="size-4 text-[var(--ink-3)]" />
+              <div className="jk-card-flat flex min-h-[108px] flex-col items-start justify-center gap-1 border-dashed p-5">
+                <div className="flex items-center gap-2 text-[13.5px] font-bold text-[var(--ink)]">
+                  <Clock className="size-4 text-[var(--ink-3)]" strokeWidth={1.75} />
                   <span>هنوز ابزاری باز نکرده‌اید</span>
                 </div>
                 <p className="text-[12.5px] text-[var(--ink-3)] leading-relaxed">
-                  هر ابزار یا راهنمایی که باز کنید روی همین دستگاه ذخیره می‌شود تا دفعه بعد سریع‌تر به آن برگردید.
+                  هر ابزار یا راهنمایی که باز کنید روی همین دستگاه ذخیره می‌شود تا سریع‌تر به آن برگردید.
                 </p>
               </div>
             ) : (
-              <div className="jk-card p-2 grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+              <div className="jk-card divide-y divide-[var(--line-soft)] overflow-hidden">
                 {recentItems.map((item) => {
-                  const theme = getCategoryTheme(item.categoryId);
                   const Icon = getItemIcon(item.id, item.categoryId);
                   return (
                     <button
                       key={item.id}
                       type="button"
-                      data-cat={theme.catKey}
                       onClick={() => onNavigate(item.route)}
-                      className="group flex items-center gap-2.5 rounded-md px-2.5 py-2 text-right hover:bg-[var(--surface-2)] transition-colors cursor-pointer"
+                      className="group flex w-full items-center gap-3 px-3.5 py-2.5 text-right hover:bg-[var(--paper-2)] transition-colors cursor-pointer"
                     >
-                      <span className="flex size-8 shrink-0 items-center justify-center rounded-[5px] border-2 border-[var(--edge-strong)] bg-[var(--cat)] text-[#111]">
+                      <span className="iy-icon-badge size-8 shrink-0" aria-hidden="true">
                         <Icon className="size-4" />
                       </span>
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate text-[13px] font-black">{item.outcomeTitle}</span>
-                        <span className="block truncate text-[11px] text-[var(--ink-3)]">{item.title}</span>
+                        <span className="block truncate text-[13px] font-bold text-[var(--ink)]">
+                          {item.outcomeTitle}
+                        </span>
+                        <span className="block truncate text-[11px] text-[var(--ink-3)]">
+                          {item.title}
+                        </span>
                       </span>
+                      <ArrowLeft className="size-3.5 text-[var(--ink-3)] group-hover:text-[var(--accent)]" strokeWidth={1.75} />
                     </button>
                   );
                 })}
@@ -884,16 +907,14 @@ export const HomePage: React.FC<HomePageProps> = ({
           </div>
 
           <div>
-            <div className="mb-3 flex items-end gap-4">
-              <h2 className="text-[18px] sm:text-[20px] leading-none font-black tracking-tight">
-                نشان‌شده‌های شما
-              </h2>
+            <div className="mb-3 flex items-center gap-3">
+              <h2 className="text-[16px] font-bold text-[var(--ink)]">نشان‌شده‌های شما</h2>
               <span className="h-px flex-1 bg-[var(--edge)]" aria-hidden="true" />
               {bookmarkedItems.length > 0 && (
                 <button
                   type="button"
                   onClick={() => onNavigate('#/bookmarks')}
-                  className="jk-label hover:text-[var(--ink)] hover:underline cursor-pointer"
+                  className="text-[12px] font-semibold text-[var(--accent)] hover:underline cursor-pointer"
                 >
                   مدیریت همه
                 </button>
@@ -901,35 +922,38 @@ export const HomePage: React.FC<HomePageProps> = ({
             </div>
 
             {bookmarkedItems.length === 0 ? (
-              <div className="jk-card flex min-h-[112px] flex-col items-start justify-center gap-1.5 p-5">
-                <div className="flex items-center gap-2 text-[14px] font-black text-[var(--ink)]">
-                  <Bookmark className="size-4 text-[var(--ink-3)]" />
-                  <span>ابزارهای محبوبتان را پین کنید</span>
+              <div className="jk-card-flat flex min-h-[108px] flex-col items-start justify-center gap-1 p-5">
+                <div className="flex items-center gap-2 text-[13.5px] font-bold text-[var(--ink)]">
+                  <Bookmark className="size-4 text-[var(--ink-3)]" strokeWidth={1.75} />
+                  <span>ابزارهای پرکاربردتان را نشان کنید</span>
                 </div>
                 <p className="text-[12.5px] text-[var(--ink-3)] leading-relaxed">
                   روی آیکون نشان کنار هر ابزار بزنید تا همیشه اینجا و در منوی کناری در دسترس باشد.
                 </p>
               </div>
             ) : (
-              <div className="jk-card p-2 grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+              <div className="jk-card divide-y divide-[var(--line-soft)] overflow-hidden">
                 {bookmarkedItems.slice(0, 4).map((item) => {
-                  const theme = getCategoryTheme(item.categoryId);
                   const Icon = getItemIcon(item.id, item.categoryId);
                   return (
                     <button
                       key={item.id}
                       type="button"
-                      data-cat={theme.catKey}
                       onClick={() => onNavigate(item.route)}
-                      className="group flex items-center gap-2.5 rounded-md px-2.5 py-2 text-right hover:bg-[var(--surface-2)] transition-colors cursor-pointer"
+                      className="group flex w-full items-center gap-3 px-3.5 py-2.5 text-right hover:bg-[var(--paper-2)] transition-colors cursor-pointer"
                     >
-                      <span className="flex size-8 shrink-0 items-center justify-center rounded-[5px] border-2 border-[var(--edge-strong)] bg-[var(--cat)] text-[#111]">
+                      <span className="iy-icon-badge size-8 shrink-0" aria-hidden="true">
                         <Icon className="size-4" />
                       </span>
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate text-[13px] font-black">{item.outcomeTitle}</span>
-                        <span className="block truncate text-[11px] text-[var(--ink-3)]">{item.title}</span>
+                        <span className="block truncate text-[13px] font-bold text-[var(--ink)]">
+                          {item.outcomeTitle}
+                        </span>
+                        <span className="block truncate text-[11px] text-[var(--ink-3)]">
+                          {item.title}
+                        </span>
                       </span>
+                      <ArrowLeft className="size-3.5 text-[var(--ink-3)] group-hover:text-[var(--accent)]" strokeWidth={1.75} />
                     </button>
                   );
                 })}
@@ -940,12 +964,12 @@ export const HomePage: React.FC<HomePageProps> = ({
       )}
 
       {/* =====================================================================
-          SECTION 7: Popular / Recommended Tools Showcase (Honest Ranking Label)
+          SECTION 8: Popular / Recommended Tools (Open Numbered Persian List)
          ===================================================================== */}
       {!isSearching && activeCategory === 'all' && (
         <section
           aria-labelledby="most-h"
-          className="grid gap-6 lg:grid-cols-[260px_minmax(0,1fr)] lg:gap-8"
+          className="grid gap-6 lg:grid-cols-[260px_minmax(0,1fr)] lg:gap-10"
         >
           <div>
             <p className="jk-label">
@@ -953,11 +977,11 @@ export const HomePage: React.FC<HomePageProps> = ({
             </p>
             <h2
               id="most-h"
-              className="mt-2 text-[28px] leading-[1.06] font-black tracking-tight md:text-[36px]"
+              className="mt-1.5 text-[24px] leading-tight font-extrabold tracking-tight text-[var(--ink)] md:text-[28px]"
             >
               {totalClicksRecorded > 0 ? 'بیشترین درخواست‌ها' : 'ابزارهای پرکاربرد'}
             </h2>
-            <p className="mt-3 max-w-xs text-[13.5px] font-medium text-[var(--ink-2)] leading-relaxed">
+            <p className="mt-2.5 max-w-xs text-[13px] text-[var(--ink-2)] leading-relaxed">
               {totalClicksRecorded > 0
                 ? 'رتبه‌بندی ابزارها بر اساس شمارش ناشناس و تجمیعی بازدید کاربران.'
                 : 'مهم‌ترین ابزارهایی که مسافران، مقیمان و طلاب نجف بیش از همه به آن نیاز دارند.'}
@@ -965,55 +989,51 @@ export const HomePage: React.FC<HomePageProps> = ({
             <button
               type="button"
               onClick={() => onNavigate('#/popular')}
-              className="mt-4 jk-btn !min-h-[38px] !text-xs"
+              className="mt-4 jk-btn !min-h-[36px] !text-xs"
             >
-              <BarChart3 className="w-3.5 h-3.5" />
+              <BarChart3 className="size-3.5" strokeWidth={1.75} />
               <span>مشاهده جدول کامل</span>
             </button>
           </div>
 
-          <ol className="jk-card grid grid-cols-1 gap-x-6 p-2 sm:grid-cols-2">
+          <ol className="grid grid-cols-1 gap-x-8 border-y border-[var(--edge)] sm:grid-cols-2">
             {mostUsedItems.map((item, index) => {
-              const theme = getCategoryTheme(item.categoryId);
               const Icon = getItemIcon(item.id, item.categoryId);
               const cat = CATEGORIES.find((c) => c.id === item.categoryId);
               const clicks = clickStats[String(item.id)] ?? 0;
               return (
                 <li
                   key={item.id}
-                  data-cat={theme.catKey}
                   className="border-b border-[var(--line-soft)] last:border-b-0 sm:nth-last-2:border-b-0"
                 >
                   <button
                     type="button"
                     onClick={() => onNavigate(item.route)}
-                    className="group flex w-full items-center gap-3 rounded-md px-2 py-2.5 text-right hover:bg-[var(--surface-2)] transition-colors cursor-pointer"
+                    className="group flex w-full items-center gap-3 py-3 px-1.5 text-right hover:bg-[var(--hover)] transition-colors cursor-pointer"
                   >
-                    <span className="w-7 shrink-0 font-mono text-[17px] leading-none font-black text-[var(--ink-3)] tabular-nums group-hover:text-[var(--ink)]">
-                      {String(index + 1).padStart(2, '0')}
+                    <span className="w-6 shrink-0 text-[13px] font-bold text-[var(--ink-3)] tabular-nums group-hover:text-[var(--accent)]">
+                      {formatFaNumber(index + 1)}
                     </span>
-                    <span
-                      data-cat={theme.catKey}
+                    <Icon
+                      className="size-4 shrink-0 text-[var(--ink-3)] group-hover:text-[var(--accent)]"
                       aria-hidden="true"
-                      className="flex size-8 shrink-0 items-center justify-center rounded-[5px] border-2 border-[var(--edge-strong)] bg-[var(--cat)] text-[#111] transition-transform group-hover:rotate-[-6deg]"
-                    >
-                      <Icon className="size-4" />
-                    </span>
+                    />
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-[13.5px] font-black text-[var(--ink)]">
+                      <span className="block truncate text-[13.5px] font-bold text-[var(--ink)]">
                         {item.outcomeTitle}
                       </span>
-                      <span className="block truncate text-[11.5px] font-semibold text-[var(--ink-3)]">
+                      <span className="block truncate text-[11.5px] text-[var(--ink-3)]">
                         {cat?.shortTitle}
                       </span>
                     </span>
                     {clicks > 0 && (
-                      <span className="rounded border border-[var(--edge)] bg-[var(--paper-2)] px-1.5 py-0.5 font-mono text-[10.5px] font-black text-[var(--ink-2)] tabular-nums shrink-0">
+                      <span className="text-[11px] font-semibold text-[var(--ink-3)] tabular-nums shrink-0">
                         {formatFaNumber(clicks)}
                       </span>
                     )}
                     <ArrowLeft
-                      className="size-4 shrink-0 text-[var(--ink-3)] transition-transform group-hover:-translate-x-1"
+                      className="size-3.5 shrink-0 text-[var(--ink-3)] group-hover:text-[var(--accent)]"
+                      strokeWidth={1.75}
                       aria-hidden="true"
                     />
                   </button>
@@ -1025,95 +1045,106 @@ export const HomePage: React.FC<HomePageProps> = ({
       )}
 
       {/* =====================================================================
-          SECTION 8: Honest Privacy & Local-First Showcase
+          SECTION 9: Honest Privacy & Local-First Showcase (Theme-Harmonized)
          ===================================================================== */}
       {!isSearching && activeCategory === 'all' && (
-        <section aria-labelledby="sec-privacy" data-cat="cyan">
+        <section aria-labelledby="sec-privacy">
           <div className="jk-card-ink overflow-hidden">
-            <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,0.85fr)]">
-              <div className="p-6 md:p-9 lg:border-e border-[var(--paper)]/20">
-                <p className="flex items-center gap-2 text-[12px] font-bold text-[var(--paper)]/80">
-                  <span className="rounded-[4px] border-2 border-[var(--paper)] bg-[var(--cyan)] px-1.5 py-0.5 font-mono text-[11px] font-black text-[#111]">
-                    حریم خصوصی شفاف
-                  </span>
-                  <span>محاسبات و مدارک روی دستگاه شما</span>
-                </p>
+            <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,0.8fr)]">
+              <div className="p-6 md:p-8 lg:border-e border-[var(--showcase-border)]">
+                <div className="text-[12px] font-semibold text-[var(--showcase-accent)]">
+                  حریم خصوصی شفاف · پردازش محلی
+                </div>
 
                 <h2
                   id="sec-privacy"
-                  className="mt-3 text-[28px] leading-[1.12] font-black tracking-tight md:text-[40px]"
+                  className="mt-2 text-[24px] leading-tight font-extrabold tracking-tight text-[var(--showcase-ink)] md:text-[32px]"
                 >
-                  اسناد و محاسبات شخصی شما{' '}
-                  <span className="jk-mark rotate-[-1.5deg] bg-[var(--cyan)] text-[#111] px-2">
-                    محلی
-                  </span>{' '}
-                  می‌مانند.
+                  اسناد و محاسبات شخصی شما روی دستگاه خودتان می‌ماند.
                 </h2>
 
                 <ul className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <li className="flex gap-3">
-                    <span className="flex size-9 shrink-0 items-center justify-center rounded-md border-2 border-[var(--paper)] bg-[var(--cyan)] text-[#111]">
-                      <ShieldCheck className="size-4" />
-                    </span>
-                    <span>
-                      <span className="block font-extrabold">بدون آپلود فایل و مدرک</span>
-                      <span className="block text-[12.5px] opacity-80">
+                    <ShieldCheck
+                      className="size-5 shrink-0 text-[var(--showcase-accent)] mt-0.5"
+                      strokeWidth={1.75}
+                      aria-hidden="true"
+                    />
+                    <div>
+                      <div className="text-[13.5px] font-bold text-[var(--showcase-ink)]">
+                        بدون آپلود فایل و مدرک
+                      </div>
+                      <p className="mt-0.5 text-[12px] text-[var(--showcase-ink-muted)] leading-relaxed">
                         تبدیل PDF، واترمارک گذرنامه، بودجه و یادآورها کاملاً داخل مرورگر شما پردازش می‌شوند.
-                      </span>
-                    </span>
+                      </p>
+                    </div>
                   </li>
                   <li className="flex gap-3">
-                    <span className="flex size-9 shrink-0 items-center justify-center rounded-md border-2 border-[var(--paper)] bg-[var(--cyan)] text-[#111]">
-                      <Users className="size-4" />
-                    </span>
-                    <span>
-                      <span className="block font-extrabold">حساب کاربری فقط در بخش جامعه</span>
-                      <span className="block text-[12.5px] opacity-80">
+                    <Users
+                      className="size-5 shrink-0 text-[var(--showcase-accent)] mt-0.5"
+                      strokeWidth={1.75}
+                      aria-hidden="true"
+                    />
+                    <div>
+                      <div className="text-[13.5px] font-bold text-[var(--showcase-ink)]">
+                        حساب کاربری فقط در بخش جامعه
+                      </div>
+                      <p className="mt-0.5 text-[12px] text-[var(--showcase-ink-muted)] leading-relaxed">
                         تنها در صورت ثبت آگهی یا اعلامیه در بخش جامعه، اطلاعات آگهی با ورود اختیاری ذخیره می‌شود.
-                      </span>
-                    </span>
+                      </p>
+                    </div>
                   </li>
                   <li className="flex gap-3">
-                    <span className="flex size-9 shrink-0 items-center justify-center rounded-md border-2 border-[var(--paper)] bg-[var(--cyan)] text-[#111]">
-                      <WifiOff className="size-4" />
-                    </span>
-                    <span>
-                      <span className="block font-extrabold">سبک و قابل نصب (PWA)</span>
-                      <span className="block text-[12.5px] opacity-80">
+                    <WifiOff
+                      className="size-5 shrink-0 text-[var(--showcase-accent)] mt-0.5"
+                      strokeWidth={1.75}
+                      aria-hidden="true"
+                    />
+                    <div>
+                      <div className="text-[13.5px] font-bold text-[var(--showcase-ink)]">
+                        سبک و قابل نصب (PWA)
+                      </div>
+                      <p className="mt-0.5 text-[12px] text-[var(--showcase-ink-muted)] leading-relaxed">
                         مناسب اینترنت ضعیف و قابل افزودن به صفحه اصلی گوشی برای دسترسی سریع.
-                      </span>
-                    </span>
+                      </p>
+                    </div>
                   </li>
                   <li className="flex gap-3">
-                    <span className="flex size-9 shrink-0 items-center justify-center rounded-md border-2 border-[var(--paper)] bg-[var(--cyan)] text-[#111]">
-                      <Coins className="size-4" />
-                    </span>
-                    <span>
-                      <span className="block font-extrabold">نرخ روز + اختیار نرخ دستی</span>
-                      <span className="block text-[12.5px] opacity-80">
+                    <Coins
+                      className="size-5 shrink-0 text-[var(--showcase-accent)] mt-0.5"
+                      strokeWidth={1.75}
+                      aria-hidden="true"
+                    />
+                    <div>
+                      <div className="text-[13.5px] font-bold text-[var(--showcase-ink)]">
+                        نرخ روز + اختیار نرخ دستی
+                      </div>
+                      <p className="mt-0.5 text-[12px] text-[var(--showcase-ink-muted)] leading-relaxed">
                         نمایش نرخ روز بازار همراه با امکان وارد کردن نرخ صرافی محله در هر زمان.
-                      </span>
-                    </span>
+                      </p>
+                    </div>
                   </li>
                 </ul>
               </div>
 
-              <div className="p-6 md:p-9 flex flex-col justify-between gap-6 bg-black/15">
-                <div className="space-y-3">
-                  <div className="text-[13px] font-bold opacity-80">پشتیبان‌گیری یک‌کلیکی</div>
-                  <p className="text-[14.5px] leading-relaxed font-medium">
+              <div className="p-6 md:p-8 flex flex-col justify-between gap-6 bg-[var(--showcase-surface)]">
+                <div className="space-y-2.5">
+                  <div className="text-[12px] font-semibold text-[var(--showcase-accent)]">
+                    پشتیبان‌گیری یک‌کلیکی
+                  </div>
+                  <p className="text-[13.5px] leading-relaxed text-[var(--showcase-ink)]">
                     می‌توانید تمام چک‌لیست‌ها، بودجه‌های اسکان، یادآور مدارک و نشان‌شده‌های خود را در یک فایل پشتیبان ذخیره و روی گوشی جدید بازیابی کنید.
                   </p>
                 </div>
 
-                <div className="flex flex-wrap gap-2.5">
+                <div>
                   <button
                     type="button"
                     onClick={() => onNavigate('#/settings')}
-                    className="jk-press inline-flex h-11 items-center gap-2 rounded-md border-2 border-[var(--paper)] bg-[var(--cyan)] px-4 text-[13.5px] font-black text-[#111] cursor-pointer"
+                    className="jk-btn jk-btn-gold h-10 px-4 text-[13px]"
                   >
                     <span>تنظیمات و پشتیبان‌گیری</span>
-                    <ArrowLeft className="size-4" />
+                    <ArrowLeft className="size-4" strokeWidth={1.75} />
                   </button>
                 </div>
               </div>
@@ -1127,8 +1158,8 @@ export const HomePage: React.FC<HomePageProps> = ({
          ===================================================================== */}
       {!isSearching && activeCategory === 'all' && (
         <section aria-labelledby="faq-h">
-          <div className="mb-4 flex items-end gap-4">
-            <h2 id="faq-h" className="text-[20px] sm:text-[22px] leading-none font-black tracking-tight">
+          <div className="mb-4 flex items-center gap-3">
+            <h2 id="faq-h" className="text-[19px] sm:text-[21px] leading-none font-extrabold tracking-tight text-[var(--ink)]">
               پرسش‌های پرتکرار
             </h2>
             <span className="h-px flex-1 bg-[var(--edge)]" aria-hidden="true" />
@@ -1137,7 +1168,7 @@ export const HomePage: React.FC<HomePageProps> = ({
           <dl className="flex flex-col divide-y divide-[var(--line-soft)] border-y border-[var(--edge)]">
             {FAQ_ITEMS.map((faq) => (
               <div key={faq.q} className="py-4">
-                <dt className="text-[15px] font-black text-[var(--ink)]">{faq.q}</dt>
+                <dt className="text-[14.5px] font-bold text-[var(--ink)]">{faq.q}</dt>
                 <dd className="mt-1.5 max-w-[75ch] text-[13.5px] leading-relaxed text-[var(--ink-2)]">
                   {faq.a}
                 </dd>

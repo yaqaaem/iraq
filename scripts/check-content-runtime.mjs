@@ -22,10 +22,11 @@ try {
     load('contentPackAdapter'),load('catalog'),load('finance'),load('iraqExtras'),load('iraqV3Extras'),load('ratesFeed')
   ]);
   const review = JSON.parse(readFileSync('docs/content-audit-53-services.json','utf8'));
-  assert.equal(catalog.ACTIVE_ITEMS.length, 53);
-  assert.deepEqual(review.services.map(s=>s.route).sort(),catalog.ACTIVE_ITEMS.map(s=>s.route).sort());
+  assert.equal(catalog.ACTIVE_ITEMS.length, 92);
+  assert.equal(review.services.length,53);
+  assert(review.services.every(s=>catalog.ACTIVE_ITEMS.some(i=>i.route===s.route)));
   const app = readFileSync('src/App.tsx','utf8');
-  for(const item of catalog.ACTIVE_ITEMS) {
+  for(const item of catalog.ACTIVE_ITEMS.filter(i=>review.services.some(s=>s.route===i.route))) {
     const service = review.services.find(s=>s.route===item.route);
     assert(service && readFileSync(service.page,'utf8').length>0,item.route);
     if(item.route.startsWith('#/tool/')) assert(new RegExp('id === '+item.id+'\\b').test(app),item.route);

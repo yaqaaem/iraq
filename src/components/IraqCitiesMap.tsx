@@ -170,52 +170,38 @@ export const IraqCitiesMap: React.FC<IraqCitiesMapProps> = ({
       aria-label="نقشه تعاملی شهرهای عراق"
       className="jk-card-ink overflow-hidden"
     >
-      {/* Subtle rotating Islamic geometric star ornament (from hawzat.html) */}
-      <svg
-        viewBox="0 0 200 200"
-        aria-hidden="true"
-        className="ornament-spin pointer-events-none absolute -left-20 -bottom-20 size-72 opacity-[0.055] text-[#e5c158]"
-      >
-        <g fill="none" stroke="currentColor" strokeWidth="1.5">
-          <rect x="44" y="44" width="112" height="112" rx="4" />
-          <rect x="44" y="44" width="112" height="112" rx="4" transform="rotate(45 100 100)" />
-          <circle cx="100" cy="100" r="88" strokeDasharray="4 5" />
-          <circle cx="100" cy="100" r="56" />
-        </g>
-      </svg>
-
       <div className="relative z-10 grid grid-cols-1 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] items-stretch">
         {/* Right/Start Editorial Info Panel */}
-        <div className="p-5 sm:p-7 flex flex-col justify-between gap-5 lg:border-e border-[#e5c158]/20">
+        <div className="p-5 sm:p-7 flex flex-col justify-between gap-5 lg:border-e border-[var(--showcase-border)]">
           <div className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2 text-[12px] font-bold text-[#c6d8d2]">
-                <MapPin className="size-4 text-[#e5c158]" aria-hidden="true" />
-                <span>نقشه زنده شهرهای زیارتی و اقامتی عراق</span>
+              <div className="flex items-center gap-2 text-[12px] font-semibold text-[var(--showcase-ink-muted)]">
+                <MapPin className="size-4 text-[var(--showcase-accent)]" strokeWidth={1.75} aria-hidden="true" />
+                <span>اطلس شهرهای زیارتی و اقامتی عراق</span>
               </div>
-              <span className="font-mono text-[11px] font-bold text-[#2fd4ba] ltr-inline tabular-nums">
+              <span className="text-[11px] font-medium text-[var(--showcase-river)] ltr-inline tabular-nums">
                 {selectedPin.lat.toFixed(2)}° N · {selectedPin.lon.toFixed(2)}° E
               </span>
             </div>
 
             <div>
               <div className="flex flex-wrap items-baseline gap-2.5">
-                <h2 className="text-[26px] sm:text-[32px] font-black leading-tight text-white">
+                <h2 className="text-[24px] sm:text-[30px] font-extrabold leading-tight text-[var(--showcase-ink)]">
                   {selectedPin.id}
                 </h2>
-                <span className="font-arabic-motto text-[15px] text-[#e5c158]">
+                <span className="font-arabic-motto text-[15px] text-[var(--showcase-accent)]">
                   {selectedPin.nameAr}
                 </span>
               </div>
-              <p className="mt-1.5 text-[13.5px] text-[#c6d8d2] leading-relaxed">
+              <p className="mt-1.5 text-[13px] text-[var(--showcase-ink-muted)] leading-relaxed">
                 {selectedPin.highlight}
               </p>
             </div>
 
-            <div className="jk-rule-expand" aria-hidden="true" />
+            <div className="h-px bg-[var(--showcase-border)]" aria-hidden="true" />
 
             {/* City switcher buttons */}
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap gap-1.5">
               {CITY_PINS.map((pin) => {
                 const isActive = pin.id === activeCity;
                 return (
@@ -223,10 +209,10 @@ export const IraqCitiesMap: React.FC<IraqCitiesMapProps> = ({
                     key={pin.id}
                     type="button"
                     onClick={() => onSelectCity(pin.id)}
-                    className={`min-h-[36px] px-3 rounded-lg text-[12.5px] font-bold transition-all cursor-pointer ${
+                    className={`min-h-[34px] px-3 rounded-[var(--r-sm)] text-[12.5px] font-semibold transition-colors cursor-pointer ${
                       isActive
                         ? 'jk-btn-gold'
-                        : 'border border-[#2fd4ba]/30 bg-white/5 text-[#e6f3ef] hover:bg-[#e5c158]/15 hover:border-[#e5c158]/55'
+                        : 'border border-[var(--showcase-border)] bg-white/5 text-[var(--showcase-ink)] hover:bg-white/10'
                     }`}
                   >
                     {pin.id}
@@ -235,52 +221,52 @@ export const IraqCitiesMap: React.FC<IraqCitiesMapProps> = ({
               })}
             </div>
 
-            {/* Live Pearl-styled metric strip (hawzat.html white-emerald contrast card) */}
+            {/* Clean High-Contrast Metric Cards */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-              <div className="rounded-xl bg-gradient-to-l from-[#ffffff] via-[#f5f8f7] to-[#e9efed] text-[#0b221d] p-3.5 shadow-md">
-                <div className="text-[11px] font-extrabold text-[#187c6e]">
+              <div className="rounded-[var(--r)] border border-[var(--showcase-border)] bg-[var(--showcase-surface)] p-3.5">
+                <div className="text-[11px] font-semibold text-[var(--showcase-accent)]">
                   اوقات شرعی امروز ({selectedPin.id})
                 </div>
                 {prayerTimes ? (
                   <div className="mt-2 grid grid-cols-3 gap-2 text-center tabular-nums">
                     <div>
-                      <div className="text-[10.5px] text-[#45635c] font-semibold">صبح</div>
-                      <div className="font-mono text-[13.5px] font-black ltr-inline">
+                      <div className="text-[10.5px] text-[var(--showcase-ink-muted)]">صبح</div>
+                      <div className="text-[13.5px] font-bold text-[var(--showcase-ink)] ltr-inline">
                         {formatHourMinute(prayerTimes.fajr)}
                       </div>
                     </div>
                     <div>
-                      <div className="text-[10.5px] text-[#45635c] font-semibold">ظهر</div>
-                      <div className="font-mono text-[13.5px] font-black ltr-inline">
+                      <div className="text-[10.5px] text-[var(--showcase-ink-muted)]">ظهر</div>
+                      <div className="text-[13.5px] font-bold text-[var(--showcase-ink)] ltr-inline">
                         {formatHourMinute(prayerTimes.dhuhr)}
                       </div>
                     </div>
                     <div>
-                      <div className="text-[10.5px] text-[#45635c] font-semibold">مغرب</div>
-                      <div className="font-mono text-[13.5px] font-black ltr-inline">
+                      <div className="text-[10.5px] text-[var(--showcase-ink-muted)]">مغرب</div>
+                      <div className="text-[13.5px] font-bold text-[var(--showcase-ink)] ltr-inline">
                         {formatHourMinute(prayerTimes.maghrib)}
                       </div>
                     </div>
                   </div>
                 ) : (
-                  <div className="mt-1.5 text-xs text-[#45635c]">در حال بارگذاری اوقات...</div>
+                  <div className="mt-1.5 text-xs text-[var(--showcase-ink-muted)]">در حال بارگذاری اوقات...</div>
                 )}
               </div>
 
-              <div className="rounded-xl bg-gradient-to-l from-[#ecf2f0] via-[#e2eae7] to-[#d8e2df] text-[#0b221d] p-3.5 shadow-md flex flex-col justify-between">
-                <div className="text-[11px] font-extrabold text-[#187c6e]">فاصله جاده‌ای تقریبی و مرز نزدیک</div>
-                <div className="mt-1.5 space-y-1 text-[12px] font-bold">
+              <div className="rounded-[var(--r)] border border-[var(--showcase-border)] bg-[var(--showcase-surface)] p-3.5 flex flex-col justify-between">
+                <div className="text-[11px] font-semibold text-[var(--showcase-accent)]">فاصله جاده‌ای تقریبی و مرز نزدیک</div>
+                <div className="mt-1.5 space-y-1 text-[12px]">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-[#45635c] font-semibold">فاصله تا نجف:</span>
-                    <span className="tabular-nums">
+                    <span className="text-[var(--showcase-ink-muted)]">فاصله تا نجف:</span>
+                    <span className="font-bold text-[var(--showcase-ink)] tabular-nums">
                       {selectedPin.distFromNajafKm === 0
                         ? 'مبدأ (نجف اشرف)'
                         : `≈ ${formatFaNumber(selectedPin.distFromNajafKm)} کیلومتر`}
                     </span>
                   </div>
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-[#45635c] font-semibold">مرز متداول:</span>
-                    <span className="truncate">{selectedPin.nearestBorder}</span>
+                    <span className="text-[var(--showcase-ink-muted)]">مرز متداول:</span>
+                    <span className="font-semibold text-[var(--showcase-ink)] truncate">{selectedPin.nearestBorder}</span>
                   </div>
                 </div>
               </div>
@@ -288,85 +274,65 @@ export const IraqCitiesMap: React.FC<IraqCitiesMapProps> = ({
           </div>
 
           {/* Quick city action buttons */}
-          <div className="flex flex-wrap gap-2.5 pt-1">
+          <div className="flex flex-wrap gap-2 pt-1">
             <button
               type="button"
               onClick={() => onNavigate(selectedPin.quickRoute)}
-              className="jk-btn jk-btn-gold !min-h-[40px]"
+              className="jk-btn jk-btn-gold !min-h-[38px] !text-xs"
             >
               <span>{selectedPin.quickLabel}</span>
-              <ArrowLeft className="size-4" aria-hidden="true" />
+              <ArrowLeft className="size-3.5" strokeWidth={1.75} aria-hidden="true" />
             </button>
             <button
               type="button"
               onClick={() => onNavigate('#/tool/58')}
-              className="jk-btn !min-h-[40px] !bg-white/10 !text-white !border-[#2fd4ba]/40 hover:!bg-white/15"
+              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-[var(--r)] border border-[var(--showcase-border)] bg-white/5 px-3 text-xs font-semibold text-[var(--showcase-ink)] hover:bg-white/10 transition-colors cursor-pointer"
             >
-              <Navigation className="size-4 text-[#2fd4ba]" aria-hidden="true" />
+              <Navigation className="size-3.5 text-[var(--showcase-river)]" strokeWidth={1.75} aria-hidden="true" />
               <span>مسافت شرعی شهرها</span>
             </button>
             <button
               type="button"
               onClick={() => onNavigate('#/tool/52')}
-              className="jk-btn !min-h-[40px] !bg-white/10 !text-white !border-[#e5c158]/35 hover:!bg-white/15"
+              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-[var(--r)] border border-[var(--showcase-border)] bg-white/5 px-3 text-xs font-semibold text-[var(--showcase-ink)] hover:bg-white/10 transition-colors cursor-pointer"
             >
-              <Compass className="size-4 text-[#e5c158]" aria-hidden="true" />
+              <Compass className="size-3.5 text-[var(--showcase-accent)]" strokeWidth={1.75} aria-hidden="true" />
               <span>کارت تاکسی عربی</span>
             </button>
           </div>
         </div>
 
-        {/* Left/End Interactive SVG Iraq Map (Tigris, Euphrates, Glowing City Pins) */}
-        <div className="relative p-4 sm:p-5 flex items-center justify-center bg-[#030e0b]/45 min-h-[290px]">
+        {/* Left/End Clean Interactive SVG Iraq Map */}
+        <div className="relative p-4 sm:p-5 flex items-center justify-center bg-black/15 min-h-[280px]">
           <svg
             viewBox="0 0 420 400"
-            className="w-full max-w-[360px] h-auto"
+            className="w-full max-w-[350px] h-auto"
             role="img"
             aria-label="نقشه تعاملی شهرهای نجف، کربلا، بغداد، کاظمین و سامرا"
           >
-            <defs>
-              <linearGradient id="cyIraqFill" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stopColor="#0f3c30" stopOpacity="0.92" />
-                <stop offset="100%" stopColor="#051813" stopOpacity="0.96" />
-              </linearGradient>
-              <linearGradient id="cyBorderGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stopColor="#2fd4ba" />
-                <stop offset="50%" stopColor="#e5c158" />
-                <stop offset="100%" stopColor="#2fd4ba" />
-              </linearGradient>
-            </defs>
-
             {/* Iraq Country Polygon */}
             <path
               d={iraqPath}
-              fill="url(#cyIraqFill)"
-              stroke="url(#cyBorderGrad)"
-              strokeWidth="2.2"
+              fill="var(--showcase-surface)"
+              stroke="var(--showcase-river)"
+              strokeOpacity="0.65"
+              strokeWidth="1.6"
             />
 
-            {/* Flowing Tigris, Euphrates & Shatt al-Arab */}
+            {/* Calm Tigris, Euphrates & Shatt al-Arab */}
             {[tigrisPath, euphratesPath, shattPath].map((d, idx) => (
-              <g key={idx}>
-                <path
-                  d={d}
-                  fill="none"
-                  stroke={idx === 2 ? '#45ebd0' : '#2fd4ba'}
-                  strokeWidth={idx === 2 ? 2.4 : 1.7}
-                  strokeOpacity="0.58"
-                  strokeLinecap="round"
-                />
-                <path
-                  d={d}
-                  fill="none"
-                  stroke="#c7fff4"
-                  strokeWidth="1"
-                  strokeOpacity="0.55"
-                  className="river-flow"
-                />
-              </g>
+              <path
+                key={idx}
+                d={d}
+                fill="none"
+                stroke="var(--showcase-river)"
+                strokeWidth={idx === 2 ? 2.2 : 1.5}
+                strokeOpacity={idx === 2 ? 0.8 : 0.55}
+                strokeLinecap="round"
+              />
             ))}
 
-            {/* Connecting Golden Shrine Spine (Najaf -> Karbala -> Baghdad -> Kadhimiya -> Samarra) */}
+            {/* Connecting Shrine Route */}
             <path
               d={ptsToPath(
                 [
@@ -379,12 +345,13 @@ export const IraqCitiesMap: React.FC<IraqCitiesMapProps> = ({
                 false
               )}
               fill="none"
-              stroke="rgba(229,193,88,0.48)"
-              strokeWidth="1.6"
-              strokeDasharray="4 4"
+              stroke="var(--showcase-accent)"
+              strokeOpacity="0.45"
+              strokeWidth="1.4"
+              strokeDasharray="3 4"
             />
 
-            {/* Interactive City Beacons */}
+            {/* Interactive City Pins (Calm static selection halo) */}
             {CITY_PINS.map((pin) => {
               const [cx, cy] = proj(pin.lon, pin.lat);
               const isSelected = pin.id === activeCity;
@@ -407,31 +374,31 @@ export const IraqCitiesMap: React.FC<IraqCitiesMapProps> = ({
                     <circle
                       cx={cx}
                       cy={cy}
-                      r="11"
-                      fill="none"
-                      stroke="#e5c158"
-                      strokeWidth="2"
-                      className="beacon-ring"
+                      r="12"
+                      fill="var(--showcase-accent)"
+                      fillOpacity="0.18"
+                      stroke="var(--showcase-accent)"
+                      strokeWidth="1.5"
                     />
                   )}
                   <circle
                     cx={cx}
                     cy={cy}
-                    r={isSelected ? 6.5 : 4.5}
-                    fill={isSelected ? '#e5c158' : '#2fd4ba'}
+                    r={isSelected ? 5.5 : 4}
+                    fill={isSelected ? 'var(--showcase-accent)' : 'var(--showcase-river)'}
                     stroke="#ffffff"
-                    strokeWidth={isSelected ? 1.8 : 1}
+                    strokeWidth={isSelected ? 1.6 : 1}
                   />
                   <text
                     x={cx + pin.dx}
                     y={cy + pin.dy}
                     textAnchor={pin.dx < 0 ? 'end' : 'start'}
                     fontSize={isSelected ? '13.5' : '11.5'}
-                    fontWeight={isSelected ? '900' : '700'}
-                    fill={isSelected ? '#ffe48f' : '#d8ece6'}
+                    fontWeight={isSelected ? '700' : '500'}
+                    fill={isSelected ? 'var(--showcase-accent)' : 'var(--showcase-ink)'}
                     style={{
                       paintOrder: 'stroke',
-                      stroke: 'rgba(3,12,10,0.92)',
+                      stroke: 'var(--showcase-bg)',
                       strokeWidth: '3.5px',
                       strokeLinejoin: 'round',
                     }}

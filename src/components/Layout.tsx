@@ -15,14 +15,14 @@ import {
   MapPin,
   Menu,
   MessageSquarePlus,
-  Moon,
   PanelRightClose,
   PanelRightOpen,
   PenSquare,
   Search,
   Settings,
   ShieldCheck,
-  Sun,
+  Sparkles,
+  UserCheck,
   UserCircle2,
   X,
 } from 'lucide-react';
@@ -31,10 +31,13 @@ import { ACTIVE_ITEMS, CATEGORIES, CITIES } from '../data/catalog';
 import buildMeta from '../build-meta.json';
 import { getCategoryTheme, getItemIcon, resolveRouteMeta } from '../lib/catTheme';
 import { resolveRouteDataInfo, type FeedbackContextTarget } from '../lib/feedback';
+import { formatFaNumber } from '../lib/text';
+import type { ColorMode, VisualThemeId } from '../lib/themeManager';
 import { OfflineIndicator } from './OfflineIndicator';
 import { PWAInstallButton } from './PWAInstallButton';
 import { SectionDossierBanner } from './SectionDossierBanner';
 import { SectionFeedbackBar } from './SectionFeedbackBar';
+import { ThemeSwitcherMenu } from './ThemeSwitcherMenu';
 import type { CityId } from '../types/data';
 
 interface LayoutProps {
@@ -43,8 +46,11 @@ interface LayoutProps {
   onSelectCategory: (catId: string) => void;
   city: CityId;
   onCityChange: (city: CityId) => void;
-  theme: 'light' | 'dark';
+  theme: ColorMode;
+  visualTheme: VisualThemeId;
   onToggleTheme: () => void;
+  onSelectColorMode: (mode: ColorMode) => void;
+  onSelectVisualTheme: (visualTheme: VisualThemeId) => void;
   bookmarks: string[];
   onToggleBookmark: (itemId: string) => void;
   onNavigate: (route: string) => void;
@@ -63,7 +69,9 @@ export const Layout: React.FC<LayoutProps> = ({
   city,
   onCityChange,
   theme,
-  onToggleTheme,
+  visualTheme,
+  onSelectColorMode,
+  onSelectVisualTheme,
   bookmarks,
   onToggleBookmark,
   onNavigate,
@@ -79,7 +87,7 @@ export const Layout: React.FC<LayoutProps> = ({
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [expandedCats, setExpandedCats] = useState<Record<string, boolean>>({});
   const [cityMenuOpen, setCityMenuOpen] = useState(false);
-  const [localInfoOpen, setLocalInfoOpen] = useState(false);
+  const [themeMenuOpen, setThemeMenuOpen] = useState(false);
   const [relatedOpen, setRelatedOpen] = useState(false);
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
   const mainScrollRef = useRef<HTMLDivElement>(null);
@@ -108,11 +116,10 @@ export const Layout: React.FC<LayoutProps> = ({
         )
       : [];
 
-  // Close popovers & scroll workspace top on route change
   useEffect(() => {
     setMobileMenuOpen(false);
     setCityMenuOpen(false);
-    setLocalInfoOpen(false);
+    setThemeMenuOpen(false);
     setRelatedOpen(false);
     setAccountMenuOpen(false);
     if (mainScrollRef.current) {
@@ -120,19 +127,18 @@ export const Layout: React.FC<LayoutProps> = ({
     }
   }, [currentRoute]);
 
-  // Close header popovers on outside click / Escape
   useEffect(() => {
-    if (!cityMenuOpen && !localInfoOpen && !relatedOpen) return;
+    if (!cityMenuOpen && !relatedOpen && !accountMenuOpen) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         setCityMenuOpen(false);
-        setLocalInfoOpen(false);
         setRelatedOpen(false);
+        setAccountMenuOpen(false);
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [cityMenuOpen, localInfoOpen, relatedOpen]);
+  }, [cityMenuOpen, relatedOpen, accountMenuOpen]);
 
   const toggleCatExpand = (catId: string) => {
     setExpandedCats((prev) => ({ ...prev, [catId]: !prev[catId] }));
@@ -144,8 +150,24 @@ export const Layout: React.FC<LayoutProps> = ({
     setMobileMenuOpen(false);
   };
 
+  const closeAllMenus = () => {
+    setCityMenuOpen(false);
+    setThemeMenuOpen(false);
+    setRelatedOpen(false);
+    setAccountMenuOpen(false);
+  };
+
   const renderSidebarContent = (isMobileDrawer = false) => {
     const compact = !isMobileDrawer && sidebarCollapsed;
+
+    const navBtnClass = (active: boolean) =>
+      `flex h-9 items-center gap-2.5 rounded-[var(--r-sm)] text-[13px] transition-colors cursor-pointer ${
+        compact ? 'justify-center px-0' : 'px-2.5'
+      } ${
+        active
+          ? 'bg-[var(--accent-soft)] text-[var(--accent)] font-bold'
+          : 'text-[var(--ink-2)] font-medium hover:bg-[var(--hover)] hover:text-[var(--ink)]'
+      }`;
 
     return (
       <div className="flex h-full flex-col bg-[var(--paper-2)] text-[var(--ink)]">
@@ -159,20 +181,17 @@ export const Layout: React.FC<LayoutProps> = ({
               onNavigate('#/');
             }}
             aria-label="عراقیار — صفحه اصلی"
-            className="flex min-w-0 items-center gap-2.5 rounded-md py-1"
+            className="flex min-w-0 items-center gap-2.5 rounded-[var(--r-sm)] py-1"
           >
-            <span
-              data-cat="yellow"
-              className="flex size-8 shrink-0 items-center justify-center rounded-[6px] border-2 border-[var(--edge-strong)] bg-[var(--cat)] text-[15px] font-black text-[#111] shadow-[var(--sh-sm)]"
-            >
+            <span className="flex size-8 shrink-0 items-center justify-center rounded-[var(--r-sm)] bg-[var(--accent)] text-[15px] font-extrabold text-[var(--accent-fg)]">
               ع
             </span>
             {!compact && (
               <span className="flex flex-col min-w-0">
-                <span className="text-[16px] leading-none font-black tracking-tight text-[var(--ink)] truncate">
+                <span className="text-[15.5px] leading-none font-extrabold tracking-tight text-[var(--ink)] truncate">
                   عراقیار
                 </span>
-                <span className="text-[10.5px] leading-tight font-semibold text-[var(--ink-3)] truncate mt-0.5">
+                <span className="text-[10.5px] leading-tight font-medium text-[var(--ink-3)] truncate mt-1">
                   همه چیز برای زندگی در عراق
                 </span>
               </span>
@@ -184,9 +203,9 @@ export const Layout: React.FC<LayoutProps> = ({
               type="button"
               onClick={() => setMobileMenuOpen(false)}
               aria-label="بستن منو"
-              className="ms-auto flex size-9 items-center justify-center rounded-md border-2 border-transparent hover:border-[var(--edge)] hover:bg-[var(--surface)] cursor-pointer"
+              className="ms-auto flex size-9 items-center justify-center rounded-[var(--r-sm)] text-[var(--ink-2)] hover:bg-[var(--hover)] hover:text-[var(--ink)] cursor-pointer"
             >
-              <X className="size-4" />
+              <X className="size-4" strokeWidth={1.75} />
             </button>
           ) : (
             <button
@@ -194,18 +213,18 @@ export const Layout: React.FC<LayoutProps> = ({
               onClick={() => setSidebarCollapsed((c) => !c)}
               aria-label={compact ? 'باز کردن منوی کناری' : 'جمع کردن منوی کناری'}
               title={compact ? 'باز کردن منوی کناری' : 'جمع کردن منوی کناری'}
-              className="ms-auto flex size-8 shrink-0 items-center justify-center rounded-md border-2 border-transparent text-[var(--ink-2)] hover:border-[var(--edge)] hover:bg-[var(--surface)] cursor-pointer"
+              className="ms-auto flex size-8 shrink-0 items-center justify-center rounded-[var(--r-sm)] text-[var(--ink-3)] hover:bg-[var(--hover)] hover:text-[var(--ink)] cursor-pointer"
             >
               {compact ? (
-                <PanelRightOpen className="size-4" />
+                <PanelRightOpen className="size-4" strokeWidth={1.75} />
               ) : (
-                <PanelRightClose className="size-4" />
+                <PanelRightClose className="size-4" strokeWidth={1.75} />
               )}
             </button>
           )}
         </div>
 
-        {/* Sidebar Search Trigger */}
+        {/* Sidebar Quick Search Trigger */}
         <div className="w-full shrink-0 px-3 pt-3 pb-2">
           <button
             type="button"
@@ -214,14 +233,14 @@ export const Layout: React.FC<LayoutProps> = ({
               onOpenSearch();
             }}
             aria-label="جست‌وجو در همه ابزارها"
-            className={`jk-field flex h-10 w-full items-center gap-2 rounded-md text-[13px] font-semibold shadow-[var(--sh-sm)] hover:shadow-[var(--sh)] cursor-pointer ${
+            className={`jk-field flex h-9 w-full items-center gap-2 text-[12.5px] font-medium cursor-pointer ${
               compact ? 'justify-center px-0' : 'px-2.5'
             }`}
           >
-            <Search className="size-4 shrink-0 text-[var(--ink-2)]" aria-hidden="true" />
+            <Search className="size-4 shrink-0 text-[var(--ink-3)]" strokeWidth={1.75} aria-hidden="true" />
             {!compact && (
               <>
-                <span className="truncate text-[var(--ink-2)]">جست‌وجوی ابزارها...</span>
+                <span className="truncate text-[var(--ink-3)]">جست‌وجوی ابزارها...</span>
                 <span className="ms-auto inline-flex items-center gap-0.5 ltr-inline" aria-hidden="true">
                   <kbd className="jk-kbd">Ctrl</kbd>
                   <kbd className="jk-kbd">K</kbd>
@@ -238,37 +257,45 @@ export const Layout: React.FC<LayoutProps> = ({
               type="button"
               onClick={() => handleCategoryClick('all')}
               title="خانه و داشبورد"
-              className={`flex h-9 items-center gap-2.5 rounded-md border-2 text-[13.5px] font-bold transition-[background,border-color,transform] duration-[var(--dur-fast)] cursor-pointer ${
-                compact ? 'justify-center px-0' : 'px-2'
-              } ${
-                isHome && activeCategory === 'all'
-                  ? 'border-[var(--edge-strong)] bg-[var(--surface)] text-[var(--ink)] shadow-[var(--sh-sm)]'
-                  : 'border-transparent text-[var(--ink-2)] hover:border-[var(--edge)] hover:bg-[var(--surface)] hover:text-[var(--ink)]'
-              }`}
+              className={navBtnClass(isHome && activeCategory === 'all')}
             >
-              <Home className="size-4 shrink-0" aria-hidden="true" />
+              <Home className="size-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
               {!compact && <span className="min-w-0 flex-1 truncate text-right">داشبورد</span>}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => onNavigate('#/scenario/my-iraqyar')}
+              title="عراقیار من — میز کار شخصی"
+              className={navBtnClass(currentRoute === '#/scenario/my-iraqyar')}
+            >
+              <UserCheck className="size-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+              {!compact && <span className="min-w-0 flex-1 truncate text-right">عراقیار من</span>}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => onNavigate('#/scenario/assistant')}
+              title="دستیار هوشمند مستند و پرسش‌های پرتکرار"
+              className={navBtnClass(currentRoute === '#/scenario/assistant')}
+            >
+              <Sparkles className="size-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+              {!compact && <span className="min-w-0 flex-1 truncate text-right">دستیار مستند</span>}
             </button>
 
             <button
               type="button"
               onClick={() => onNavigate('#/bookmarks')}
               title="نشان‌شده‌ها"
-              className={`flex h-9 items-center gap-2.5 rounded-md border-2 text-[13.5px] font-bold transition-[background,border-color,transform] duration-[var(--dur-fast)] cursor-pointer ${
-                compact ? 'justify-center px-0' : 'px-2'
-              } ${
-                isBookmarks
-                  ? 'border-[var(--edge-strong)] bg-[var(--surface)] text-[var(--ink)] shadow-[var(--sh-sm)]'
-                  : 'border-transparent text-[var(--ink-2)] hover:border-[var(--edge)] hover:bg-[var(--surface)] hover:text-[var(--ink)]'
-              }`}
+              className={navBtnClass(isBookmarks)}
             >
-              <Bookmark className="size-4 shrink-0" aria-hidden="true" />
+              <Bookmark className="size-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
               {!compact && (
                 <>
                   <span className="min-w-0 flex-1 truncate text-right">نشان‌شده‌ها</span>
                   {bookmarks.length > 0 && (
-                    <span className="font-mono text-[11px] font-bold opacity-70 tabular-nums">
-                      {bookmarks.length}
+                    <span className="text-[11px] font-semibold text-[var(--ink-3)] tabular-nums">
+                      {formatFaNumber(bookmarks.length)}
                     </span>
                   )}
                 </>
@@ -279,15 +306,9 @@ export const Layout: React.FC<LayoutProps> = ({
               type="button"
               onClick={() => onNavigate('#/guides')}
               title="راهنماها"
-              className={`flex h-9 items-center gap-2.5 rounded-md border-2 text-[13.5px] font-bold transition-[background,border-color,transform] duration-[var(--dur-fast)] cursor-pointer ${
-                compact ? 'justify-center px-0' : 'px-2'
-              } ${
-                isGuides
-                  ? 'border-[var(--edge-strong)] bg-[var(--surface)] text-[var(--ink)] shadow-[var(--sh-sm)]'
-                  : 'border-transparent text-[var(--ink-2)] hover:border-[var(--edge)] hover:bg-[var(--surface)] hover:text-[var(--ink)]'
-              }`}
+              className={navBtnClass(isGuides)}
             >
-              <BookOpen className="size-4 shrink-0" aria-hidden="true" />
+              <BookOpen className="size-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
               {!compact && <span className="min-w-0 flex-1 truncate text-right">راهنماها</span>}
             </button>
 
@@ -295,19 +316,13 @@ export const Layout: React.FC<LayoutProps> = ({
               type="button"
               onClick={() => onNavigate('#/dossiers')}
               title="پرونده‌های پژوهشی مستند (۲۳ واحد)"
-              className={`flex h-9 items-center gap-2.5 rounded-md border-2 text-[13.5px] font-bold transition-[background,border-color,transform] duration-[var(--dur-fast)] cursor-pointer ${
-                compact ? 'justify-center px-0' : 'px-2'
-              } ${
-                isDossiersPage
-                  ? 'border-[var(--edge-strong)] bg-[var(--surface)] text-[var(--ink)] shadow-[var(--sh-sm)]'
-                  : 'border-transparent text-[var(--ink-2)] hover:border-[var(--edge)] hover:bg-[var(--surface)] hover:text-[var(--ink)]'
-              }`}
+              className={navBtnClass(isDossiersPage)}
             >
-              <FileCheck2 className="size-4 shrink-0" aria-hidden="true" />
+              <FileCheck2 className="size-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
               {!compact && (
                 <>
                   <span className="min-w-0 flex-1 truncate text-right">پرونده‌های مستند</span>
-                  <span className="font-mono text-[11px] font-bold opacity-70 tabular-nums">۲۳</span>
+                  <span className="text-[11px] font-semibold text-[var(--ink-3)] tabular-nums">۲۳</span>
                 </>
               )}
             </button>
@@ -316,15 +331,9 @@ export const Layout: React.FC<LayoutProps> = ({
               type="button"
               onClick={() => onNavigate('#/popular')}
               title="بیشترین درخواست‌ها و آمار کلیک"
-              className={`flex h-9 items-center gap-2.5 rounded-md border-2 text-[13.5px] font-bold transition-[background,border-color,transform] duration-[var(--dur-fast)] cursor-pointer ${
-                compact ? 'justify-center px-0' : 'px-2'
-              } ${
-                isPopularPage
-                  ? 'border-[var(--edge-strong)] bg-[var(--surface)] text-[var(--ink)] shadow-[var(--sh-sm)]'
-                  : 'border-transparent text-[var(--ink-2)] hover:border-[var(--edge)] hover:bg-[var(--surface)] hover:text-[var(--ink)]'
-              }`}
+              className={navBtnClass(isPopularPage)}
             >
-              <BarChart3 className="size-4 shrink-0" aria-hidden="true" />
+              <BarChart3 className="size-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
               {!compact && (
                 <span className="min-w-0 flex-1 truncate text-right">بیشترین درخواست‌ها</span>
               )}
@@ -334,25 +343,19 @@ export const Layout: React.FC<LayoutProps> = ({
               type="button"
               onClick={() => onNavigate('#/feedback')}
               title="اصلاح محتوا و پیشنهاد بخش جدید"
-              className={`flex h-9 items-center gap-2.5 rounded-md border-2 text-[13.5px] font-bold transition-[background,border-color,transform] duration-[var(--dur-fast)] cursor-pointer ${
-                compact ? 'justify-center px-0' : 'px-2'
-              } ${
-                isFeedbackPage
-                  ? 'border-[var(--edge-strong)] bg-[var(--surface)] text-[var(--ink)] shadow-[var(--sh-sm)]'
-                  : 'border-transparent text-[var(--ink-2)] hover:border-[var(--edge)] hover:bg-[var(--surface)] hover:text-[var(--ink)]'
-              }`}
+              className={navBtnClass(isFeedbackPage)}
             >
-              <MessageSquarePlus className="size-4 shrink-0" aria-hidden="true" />
+              <MessageSquarePlus className="size-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
               {!compact && (
                 <span className="min-w-0 flex-1 truncate text-right">اصلاح و پیشنهاد</span>
               )}
             </button>
           </div>
 
-          <div className="my-2.5 h-px bg-[var(--edge)]" />
+          <div className="my-3 h-px bg-[var(--edge)]" />
 
           {!compact && (
-            <div className="mb-1.5 px-2 jk-label">دسته‌بندی ابزارها</div>
+            <div className="mb-1.5 px-2.5 jk-label">دسته‌بندی خدمات</div>
           )}
 
           <ul className="flex flex-col gap-0.5">
@@ -362,33 +365,33 @@ export const Layout: React.FC<LayoutProps> = ({
               const isExpanded = Boolean(expandedCats[cat.id]);
 
               return (
-                <li key={cat.id} data-cat={cat.theme.catKey}>
+                <li key={cat.id}>
                   <div
-                    className={`group flex h-9 items-center rounded-md border-2 transition-colors ${
+                    className={`group flex h-9 items-center rounded-[var(--r-sm)] transition-colors ${
                       isSelected
-                        ? 'border-[var(--edge-strong)] bg-[var(--surface)] shadow-[var(--sh-sm)]'
-                        : 'border-transparent hover:border-[var(--edge)] hover:bg-[var(--surface)]'
+                        ? 'bg-[var(--accent-soft)] text-[var(--accent)]'
+                        : 'text-[var(--ink-2)] hover:bg-[var(--hover)] hover:text-[var(--ink)]'
                     }`}
                   >
                     <button
                       type="button"
                       onClick={() => handleCategoryClick(cat.id)}
                       title={cat.shortTitle}
-                      className={`flex h-full min-w-0 flex-1 items-center gap-2.5 text-[13px] font-bold cursor-pointer ${
-                        compact ? 'justify-center px-0' : 'ps-2 pe-1'
-                      }`}
+                      className={`flex h-full min-w-0 flex-1 items-center gap-2.5 text-[12.5px] cursor-pointer ${
+                        isSelected ? 'font-bold' : 'font-medium'
+                      } ${compact ? 'justify-center px-0' : 'ps-2.5 pe-1'}`}
                     >
-                      <span
-                        className="flex size-5 shrink-0 items-center justify-center rounded-[4px] border-[1.5px] border-[var(--edge-strong)] bg-[var(--cat)] text-[#111]"
+                      <Icon
+                        className={`size-4 shrink-0 ${
+                          isSelected ? 'text-[var(--accent)]' : 'text-[var(--ink-3)] group-hover:text-[var(--ink)]'
+                        }`}
                         aria-hidden="true"
-                      >
-                        <Icon className="size-3" />
-                      </span>
+                      />
                       {!compact && (
                         <>
                           <span className="truncate text-right">{cat.shortTitle}</span>
-                          <span className="ms-auto font-mono text-[11px] font-bold opacity-70 tabular-nums">
-                            {cat.items.length}
+                          <span className="ms-auto text-[11px] font-medium text-[var(--ink-3)] tabular-nums">
+                            {formatFaNumber(cat.items.length)}
                           </span>
                         </>
                       )}
@@ -400,12 +403,13 @@ export const Layout: React.FC<LayoutProps> = ({
                         onClick={() => toggleCatExpand(cat.id)}
                         aria-label={`باز کردن زیرمجموعه ${cat.shortTitle}`}
                         aria-expanded={isExpanded}
-                        className="ms-0.5 me-0.5 flex size-7 shrink-0 items-center justify-center rounded-[4px] hover:bg-[rgb(var(--ink-rgb)/0.09)] cursor-pointer"
+                        className="ms-0.5 me-0.5 flex size-7 shrink-0 items-center justify-center rounded-[4px] text-[var(--ink-3)] hover:bg-[var(--hover)] hover:text-[var(--ink)] cursor-pointer"
                       >
                         <ChevronLeft
                           className={`size-3.5 transition-transform duration-[var(--dur-fast)] ${
                             isExpanded ? '-rotate-90' : ''
                           }`}
+                          strokeWidth={1.75}
                         />
                       </button>
                     )}
@@ -420,10 +424,10 @@ export const Layout: React.FC<LayoutProps> = ({
                             <button
                               type="button"
                               onClick={() => onNavigate(item.route)}
-                              className={`w-full text-right rounded-md px-2 py-1.5 text-[12px] font-semibold transition-colors truncate cursor-pointer ${
+                              className={`w-full text-right rounded-[var(--r-sm)] px-2 py-1.5 text-[12px] transition-colors truncate cursor-pointer ${
                                 activeItem
-                                  ? 'bg-[var(--cat-soft)] text-[var(--ink)] font-bold'
-                                  : 'text-[var(--ink-2)] hover:bg-[var(--surface)] hover:text-[var(--ink)]'
+                                  ? 'bg-[var(--accent-soft)] text-[var(--accent)] font-bold'
+                                  : 'font-medium text-[var(--ink-2)] hover:bg-[var(--hover)] hover:text-[var(--ink)]'
                               }`}
                             >
                               {item.outcomeTitle}
@@ -439,37 +443,37 @@ export const Layout: React.FC<LayoutProps> = ({
           </ul>
         </nav>
 
-        {/* Sidebar Footer (Jellykit highlighted CTA + quiet links) */}
-        <div className="flex w-full shrink-0 flex-col gap-1 border-t border-[var(--edge)] px-3 py-2.5">
+        {/* Sidebar Footer */}
+        <div className="flex w-full shrink-0 flex-col gap-2 border-t border-[var(--edge)] px-3 py-2.5">
           <button
             type="button"
             onClick={() => onNavigate('#/newcomer')}
             title="تازه وارد عراق شده‌ام"
-            className={`flex h-9 items-center gap-2 rounded-md border border-[var(--edge-strong)] bg-[var(--yellow)] text-[13px] font-extrabold text-[#111] shadow-[var(--sh-sm)] transition-[transform,box-shadow] duration-[var(--dur-fast)] hover:-translate-x-px hover:-translate-y-px hover:shadow-[var(--sh)] active:translate-y-0 cursor-pointer ${
-              compact ? 'justify-center px-0' : 'px-2.5'
-            } ${isNewcomer ? 'ring-2 ring-[var(--ink)]' : ''}`}
+            className={`jk-btn jk-btn-primary !min-h-[38px] text-[12.5px] ${
+              compact ? '!px-0 w-full' : 'w-full justify-start !px-3'
+            } ${isNewcomer ? 'ring-2 ring-[var(--focus)] ring-offset-1' : ''}`}
           >
-            <Compass className="size-4 shrink-0" aria-hidden="true" />
+            <Compass className="size-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
             {!compact && <span className="min-w-0 flex-1 truncate text-right">تازه وارد عراق شده‌ام</span>}
           </button>
 
           {!compact && (
-            <div className="flex flex-wrap items-center gap-x-1 gap-y-0.5 pt-1 text-[11.5px] font-semibold text-[var(--ink-3)]">
+            <div className="flex flex-wrap items-center gap-x-1 gap-y-0.5 text-[11px] font-medium text-[var(--ink-3)]">
               <button
                 type="button"
                 onClick={() => onNavigate('#/links/46')}
-                className="rounded-md px-1.5 py-1 hover:bg-[var(--hover)] hover:text-[var(--ink)] cursor-pointer"
+                className="rounded px-1.5 py-1 hover:bg-[var(--hover)] hover:text-[var(--ink)] cursor-pointer"
               >
                 پیوندهای رسمی
               </button>
               <button
                 type="button"
                 onClick={() => onNavigate('#/settings')}
-                className="rounded-md px-1.5 py-1 hover:bg-[var(--hover)] hover:text-[var(--ink)] cursor-pointer"
+                className="rounded px-1.5 py-1 hover:bg-[var(--hover)] hover:text-[var(--ink)] cursor-pointer"
               >
-                پشتیبان‌گیری
+                تنظیمات
               </button>
-              <span className="ms-auto ltr-inline font-mono text-[10.5px] opacity-80">
+              <span className="ms-auto ltr-inline text-[10.5px] opacity-80 tabular-nums">
                 v{buildMeta.version}
               </span>
             </div>
@@ -484,11 +488,15 @@ export const Layout: React.FC<LayoutProps> = ({
 
   return (
     <div className="min-h-screen md:h-screen md:overflow-hidden flex bg-[var(--paper)] text-[var(--ink)]">
-      {/* Desktop Collapsible Sidebar (Jellykit Exact Architecture) */}
+      <a href="#main-content" className="skip-to-main">
+        پرش به محتوای اصلی
+      </a>
+
+      {/* Desktop Collapsible Sidebar */}
       <aside
         aria-label="ناوبری اصلی"
         className={`no-print relative z-20 hidden md:flex h-full shrink-0 flex-col border-e border-[var(--edge)] transition-[width] duration-[var(--dur)] ease-[var(--ease)] ${
-          sidebarCollapsed ? 'w-[64px]' : 'w-[var(--sidebar-width)]'
+          sidebarCollapsed ? 'w-[62px]' : 'w-[var(--sidebar-width)]'
         }`}
       >
         {renderSidebarContent(false)}
@@ -497,7 +505,7 @@ export const Layout: React.FC<LayoutProps> = ({
       {/* Mobile Slide-Over Sidebar Drawer */}
       {mobileMenuOpen && (
         <div
-          className="no-print md:hidden fixed inset-0 z-50 flex bg-black/45 backdrop-blur-[2px] anim-fade"
+          className="no-print md:hidden fixed inset-0 z-50 flex bg-black/40 backdrop-blur-[2px] anim-fade"
           onClick={() => setMobileMenuOpen(false)}
         >
           <div
@@ -509,47 +517,48 @@ export const Layout: React.FC<LayoutProps> = ({
         </div>
       )}
 
-      {/* Main Column: Sticky Workspace Header + Scrollable Content */}
+      {/* Main Column */}
       <div className="flex min-w-0 flex-1 flex-col md:h-full md:overflow-hidden">
-        {/* Jellykit Workspace Top Header */}
-        <header
-          data-cat={routeMeta.catKey}
-          className="no-print sticky top-0 z-30 flex h-[var(--header-height)] shrink-0 items-center gap-2.5 border-b border-[var(--edge)] bg-[var(--surface)] px-3 md:px-6"
-        >
+        {/* Clean 3-Zone Top Header (52px desktop / 48px mobile) */}
+        <header className="no-print sticky top-0 z-30 flex h-[var(--header-height)] shrink-0 items-center gap-2.5 border-b border-[var(--edge)] bg-[var(--surface)]/95 backdrop-blur-sm px-3 md:px-6">
           {/* Mobile Drawer Trigger */}
           <button
             type="button"
             onClick={() => setMobileMenuOpen(true)}
             aria-label="باز کردن منو"
-            className="flex md:hidden size-9 shrink-0 items-center justify-center rounded-md border border-[var(--edge)] bg-[var(--surface)] shadow-[var(--sh-sm)] cursor-pointer"
+            className="flex md:hidden size-9 shrink-0 items-center justify-center rounded-[var(--r-sm)] text-[var(--ink)] hover:bg-[var(--hover)] cursor-pointer"
           >
-            <Menu className="size-4" />
+            <Menu className="size-4.5" strokeWidth={1.75} />
           </button>
 
-          {/* Left/Start Context: Dashboard Header OR Active Tool Breadcrumb */}
+          {/* Zone 1: Page Context / Active Breadcrumb */}
           {isHome ? (
             <div className="flex items-center gap-3 min-w-0">
-              <span className="hidden sm:inline jk-label whitespace-nowrap">داشبورد</span>
-              <span className="hidden sm:inline-block h-4 w-px bg-[var(--edge-strong)]" aria-hidden="true" />
+              <span className="hidden sm:inline text-[13px] font-bold text-[var(--ink)] whitespace-nowrap">
+                داشبورد عراقیار
+              </span>
+              <span className="hidden sm:inline-block h-4 w-px bg-[var(--edge)]" aria-hidden="true" />
               <button
                 type="button"
                 onClick={onOpenSearch}
-                className="hidden sm:inline-flex items-center gap-2 text-[12px] font-semibold text-[var(--ink-2)] hover:text-[var(--ink)] cursor-pointer"
+                className="hidden sm:inline-flex items-center gap-2 text-[12px] font-medium text-[var(--ink-3)] hover:text-[var(--ink)] transition-colors cursor-pointer"
               >
+                <Search className="size-3.5" strokeWidth={1.75} aria-hidden="true" />
+                <span>جست‌وجوی سریع</span>
                 <span className="inline-flex items-center gap-0.5 ltr-inline" aria-hidden="true">
                   <kbd className="jk-kbd">Ctrl</kbd>
                   <kbd className="jk-kbd">K</kbd>
                 </span>
-                <span>جست‌وجوی سریع</span>
               </button>
-              <span className="sm:hidden text-[15px] font-black whitespace-nowrap">عراقیار</span>
+              <span className="sm:hidden text-[15px] font-extrabold tracking-tight text-[var(--ink)] whitespace-nowrap">
+                عراقیار
+              </span>
             </div>
           ) : (
             <div className="flex min-w-0 items-center gap-2.5">
               <span
-                data-cat={routeMeta.catKey}
                 aria-hidden="true"
-                className="hidden sm:flex size-9 shrink-0 items-center justify-center rounded-[6px] border-2 border-[var(--edge-strong)] bg-[var(--cat)] text-[#111]"
+                className="hidden sm:flex size-8 shrink-0 items-center justify-center rounded-[var(--r-sm)] border border-[var(--edge)] bg-[var(--paper-2)] text-[var(--accent)]"
               >
                 <RouteIcon className="size-4" />
               </span>
@@ -558,12 +567,12 @@ export const Layout: React.FC<LayoutProps> = ({
                   <button
                     type="button"
                     onClick={() => handleCategoryClick(routeMeta.categoryId)}
-                    className="jk-label hover:underline hover:decoration-2 hover:underline-offset-2 cursor-pointer"
+                    className="text-[11px] font-semibold text-[var(--ink-3)] hover:text-[var(--accent)] cursor-pointer"
                   >
                     {routeMeta.categoryTitle}
                   </button>
                 </nav>
-                <h1 className="truncate text-[14.5px] sm:text-[16px] leading-tight font-extrabold tracking-tight">
+                <h1 className="truncate text-[14px] sm:text-[15px] leading-tight font-bold text-[var(--ink)]">
                   {routeMeta.title}
                 </h1>
               </div>
@@ -574,10 +583,15 @@ export const Layout: React.FC<LayoutProps> = ({
                   onClick={() => onToggleBookmark(routeMeta.itemId!)}
                   aria-label={isCurrentBookmarked ? 'حذف از نشان‌شده‌ها' : 'افزودن به نشان‌شده‌ها'}
                   aria-pressed={isCurrentBookmarked}
-                  className="inline-flex size-8 shrink-0 items-center justify-center rounded-md text-[var(--ink-2)] hover:bg-[var(--hover)] hover:text-[var(--ink)] transition-colors [&>svg]:transition-transform active:[&>svg]:scale-75 cursor-pointer"
+                  className={`inline-flex size-8 shrink-0 items-center justify-center rounded-[var(--r-sm)] transition-colors cursor-pointer ${
+                    isCurrentBookmarked
+                      ? 'bg-[var(--accent-soft)] text-[var(--accent)]'
+                      : 'text-[var(--ink-3)] hover:bg-[var(--hover)] hover:text-[var(--ink)]'
+                  }`}
                 >
                   <Bookmark
                     className="size-4"
+                    strokeWidth={1.75}
                     fill={isCurrentBookmarked ? 'currentColor' : 'none'}
                   />
                 </button>
@@ -588,19 +602,19 @@ export const Layout: React.FC<LayoutProps> = ({
                   <button
                     type="button"
                     onClick={() => {
-                      setRelatedOpen((v) => !v);
-                      setCityMenuOpen(false);
-                      setLocalInfoOpen(false);
+                      const next = !relatedOpen;
+                      closeAllMenus();
+                      setRelatedOpen(next);
                     }}
                     aria-expanded={relatedOpen}
-                    className="flex h-8 items-center gap-1.5 rounded-md border-2 border-transparent px-2 text-[11.5px] font-bold text-[var(--ink-2)] hover:border-[var(--edge)] hover:text-[var(--ink)] transition-colors cursor-pointer"
+                    className="flex h-8 items-center gap-1.5 rounded-[var(--r-sm)] px-2 text-[11.5px] font-semibold text-[var(--ink-2)] hover:bg-[var(--hover)] hover:text-[var(--ink)] transition-colors cursor-pointer"
                   >
-                    <Layers className="size-3.5" />
-                    <span>مرتبط ({relatedItems.length})</span>
+                    <Layers className="size-3.5" strokeWidth={1.75} />
+                    <span>مرتبط ({formatFaNumber(relatedItems.length)})</span>
                   </button>
 
                   {relatedOpen && (
-                    <div className="jk-card anim-pop absolute start-0 top-full mt-2 w-64 p-1.5 z-50">
+                    <div className="jk-card anim-pop absolute start-0 top-full mt-2 w-64 p-1.5 z-50 shadow-[var(--sh-xl)]">
                       <div className="px-2 py-1 jk-label">ابزارهای هم‌دسته</div>
                       {relatedItems.map((rel) => {
                         const RelIcon = getItemIcon(rel.id, rel.categoryId);
@@ -609,14 +623,9 @@ export const Layout: React.FC<LayoutProps> = ({
                             key={rel.id}
                             type="button"
                             onClick={() => onNavigate(rel.route)}
-                            className="w-full flex items-center gap-2 rounded-md px-2 py-2 text-right text-[12.5px] font-bold hover:bg-[var(--surface-2)] cursor-pointer"
+                            className="w-full flex items-center gap-2 rounded-[var(--r-sm)] px-2 py-2 text-right text-[12.5px] font-semibold text-[var(--ink)] hover:bg-[var(--paper-2)] cursor-pointer"
                           >
-                            <span
-                              data-cat={routeMeta.catKey}
-                              className="flex size-6 shrink-0 items-center justify-center rounded-[4px] border border-[var(--edge-strong)] bg-[var(--cat)] text-[#111]"
-                            >
-                              <RelIcon className="size-3.5" />
-                            </span>
+                            <RelIcon className="size-3.5 shrink-0 text-[var(--ink-3)]" />
                             <span className="truncate">{rel.outcomeTitle}</span>
                           </button>
                         );
@@ -628,31 +637,32 @@ export const Layout: React.FC<LayoutProps> = ({
             </div>
           )}
 
-          {/* Far End Action Cluster (Exact Jellykit Header Buttons) */}
-          <div className="ms-auto flex items-center gap-2 shrink-0">
-            {/* City Selector Button (Jellykit Language Switcher Style) */}
+          {/* Zone 3: Compact Action Cluster (Max 4 Quiet Controls) */}
+          <div className="ms-auto flex items-center gap-1.5 shrink-0">
+            {/* City Selector */}
             <div className="relative">
               <button
                 type="button"
                 onClick={() => {
-                  setCityMenuOpen((v) => !v);
-                  setLocalInfoOpen(false);
-                  setRelatedOpen(false);
+                  const next = !cityMenuOpen;
+                  closeAllMenus();
+                  setCityMenuOpen(next);
                 }}
                 aria-expanded={cityMenuOpen}
                 aria-label="انتخاب شهر فعال"
-                className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md border-2 border-[var(--edge)] bg-[var(--surface)] px-2 text-[12px] font-extrabold shadow-[var(--sh-sm)] hover:bg-[var(--hover)] whitespace-nowrap cursor-pointer"
+                className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-[var(--r-sm)] border border-[var(--edge)] bg-[var(--surface)] px-2 text-[12px] font-semibold text-[var(--ink)] hover:border-[var(--edge-strong)] hover:bg-[var(--paper-2)] transition-colors whitespace-nowrap cursor-pointer"
               >
-                <MapPin className="size-3.5 text-[var(--ink-2)]" aria-hidden="true" />
+                <MapPin className="size-3.5 text-[var(--accent)]" strokeWidth={1.75} aria-hidden="true" />
                 <span>{city}</span>
                 <ChevronDown
-                  className={`size-3.5 transition-transform ${cityMenuOpen ? 'rotate-180' : ''}`}
+                  className={`size-3 text-[var(--ink-3)] transition-transform ${cityMenuOpen ? 'rotate-180' : ''}`}
+                  strokeWidth={1.75}
                   aria-hidden="true"
                 />
               </button>
 
               {cityMenuOpen && (
-                <div className="jk-card anim-pop absolute end-0 top-full mt-2 w-44 p-1.5 z-50">
+                <div className="jk-card anim-pop absolute end-0 top-full mt-2 w-44 p-1.5 z-50 shadow-[var(--sh-xl)]">
                   <div className="px-2 py-1 jk-label">شهر پیش‌فرض</div>
                   {CITIES.map((c) => (
                     <button
@@ -662,10 +672,10 @@ export const Layout: React.FC<LayoutProps> = ({
                         onCityChange(c);
                         setCityMenuOpen(false);
                       }}
-                      className={`w-full flex items-center justify-between rounded-md px-2.5 py-1.5 text-[13px] font-bold cursor-pointer ${
+                      className={`w-full flex items-center justify-between rounded-[var(--r-sm)] px-2.5 py-1.5 text-[12.5px] cursor-pointer ${
                         city === c
-                          ? 'bg-[var(--ink)] text-[var(--paper)]'
-                          : 'hover:bg-[var(--surface-2)] text-[var(--ink)]'
+                          ? 'bg-[var(--accent-soft)] text-[var(--accent)] font-bold'
+                          : 'font-medium text-[var(--ink)] hover:bg-[var(--paper-2)]'
                       }`}
                     >
                       <span>{c}</span>
@@ -676,37 +686,33 @@ export const Layout: React.FC<LayoutProps> = ({
               )}
             </div>
 
-            {/* Mint "Local" Indicator Button (Jellykit Signature Control) */}
-            <div className="relative hidden sm:block">
-              <button
-                type="button"
-                onClick={() => {
-                  setLocalInfoOpen((v) => !v);
-                  setCityMenuOpen(false);
-                  setRelatedOpen(false);
-                }}
-                aria-expanded={localInfoOpen}
-                className="flex h-8 items-center gap-1.5 rounded-md border border-[var(--edge-strong)] bg-[var(--mint)] px-2.5 text-[12px] font-extrabold text-[#111] shadow-[var(--sh-sm)] transition-transform hover:-translate-x-px hover:-translate-y-px active:translate-y-0.5 active:shadow-none cursor-pointer whitespace-nowrap"
-              >
-                <ShieldCheck className="size-3.5" aria-hidden="true" />
-                <span>پردازش محلی</span>
-              </button>
+            {/* Unified 3-Theme + Light/Dark Switcher */}
+            <ThemeSwitcherMenu
+              visualTheme={visualTheme}
+              colorMode={theme}
+              open={themeMenuOpen}
+              onToggleOpen={() => {
+                const next = !themeMenuOpen;
+                closeAllMenus();
+                setThemeMenuOpen(next);
+              }}
+              onClose={() => setThemeMenuOpen(false)}
+              onSelectVisualTheme={onSelectVisualTheme}
+              onSelectColorMode={onSelectColorMode}
+            />
 
-              {localInfoOpen && (
-                <div className="jk-card anim-pop absolute end-0 top-full mt-2 w-72 p-4 z-50 space-y-2 text-[12.5px]">
-                  <div className="flex items-center gap-2 font-extrabold text-[var(--ink)]">
-                    <ShieldCheck className="size-4 text-[var(--success)]" />
-                    <span>شفافیت حریم خصوصی</span>
-                  </div>
-                  <p className="text-[var(--ink-2)] leading-relaxed">
-                    ابزارهای محاسباتی، فایل‌های PDF، واترمارک، چک‌لیست‌ها و بودجه به‌صورت کامل روی دستگاه شما پردازش می‌شوند و جایی ذخیره نمی‌شوند. تنها در تابلوهای جامعه (با ورود اختیاری) و استعلام نرخ پروازها و آمار محبوبیت از سرویس آنلاین استفاده می‌شود.
-                  </p>
-                </div>
-              )}
-            </div>
-
-            {/* In-App PWA Install Prompt */}
+            {/* In-App PWA Install Prompt (only renders when installable) */}
             <PWAInstallButton />
+
+            {/* Mobile Quick Search Trigger */}
+            <button
+              type="button"
+              onClick={onOpenSearch}
+              aria-label="جست‌وجوی سریع"
+              className="flex sm:hidden size-8 items-center justify-center rounded-[var(--r-sm)] border border-[var(--edge)] bg-[var(--surface)] text-[var(--ink)] cursor-pointer"
+            >
+              <Search className="size-4" strokeWidth={1.75} />
+            </button>
 
             {/* Account / Sign-In Button */}
             <div className="relative">
@@ -715,22 +721,23 @@ export const Layout: React.FC<LayoutProps> = ({
                   <button
                     type="button"
                     onClick={() => {
-                      setAccountMenuOpen((v) => !v);
-                      setCityMenuOpen(false);
-                      setLocalInfoOpen(false);
-                      setRelatedOpen(false);
+                      const next = !accountMenuOpen;
+                      closeAllMenus();
+                      setAccountMenuOpen(next);
                     }}
-                    className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md border-2 border-[var(--edge)] bg-[var(--surface)] px-2 text-[12px] font-extrabold shadow-[var(--sh-sm)] hover:bg-[var(--hover)] whitespace-nowrap cursor-pointer"
+                    aria-expanded={accountMenuOpen}
+                    aria-label="حساب کاربری"
+                    className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-[var(--r-sm)] border border-[var(--edge)] bg-[var(--surface)] px-2 text-[12px] font-semibold text-[var(--ink)] hover:border-[var(--edge-strong)] hover:bg-[var(--paper-2)] whitespace-nowrap cursor-pointer"
                   >
-                    <UserCircle2 className="size-3.5 text-emerald-700 dark:text-emerald-400" />
+                    <UserCircle2 className="size-4 text-[var(--accent)]" strokeWidth={1.75} />
                     <span className="hidden sm:inline max-w-[96px] truncate">
                       {user.displayName || user.email?.split('@')[0] || 'حساب من'}
                     </span>
                   </button>
                   {accountMenuOpen && (
-                    <div className="jk-card anim-pop absolute end-0 top-full mt-2 w-56 p-2 z-50 space-y-1.5 text-xs">
+                    <div className="jk-card anim-pop absolute end-0 top-full mt-2 w-56 p-2 z-50 space-y-1.5 text-xs shadow-[var(--sh-xl)]">
                       <div className="px-2 py-1 border-b border-[var(--line-soft)]">
-                        <div className="font-black text-[var(--ink)] truncate">
+                        <div className="font-bold text-[var(--ink)] truncate">
                           {user.displayName || 'کاربر عراقیار'}
                         </div>
                         <div className="text-[11px] text-[var(--ink-3)] truncate" dir="ltr">
@@ -743,7 +750,7 @@ export const Layout: React.FC<LayoutProps> = ({
                               setAccountMenuOpen(false);
                               openAuthModal();
                             }}
-                            className="mt-1 text-[11px] font-extrabold text-amber-700 dark:text-amber-400 underline cursor-pointer"
+                            className="mt-1 text-[11px] font-bold text-[var(--warning)] underline cursor-pointer"
                           >
                             ایمیل تأیید نشده — تأیید کنید
                           </button>
@@ -753,9 +760,20 @@ export const Layout: React.FC<LayoutProps> = ({
                         type="button"
                         onClick={() => {
                           setAccountMenuOpen(false);
+                          onNavigate('#/settings');
+                        }}
+                        className="w-full flex items-center gap-2 rounded-[var(--r-sm)] px-2 py-1.5 text-right font-medium text-[var(--ink)] hover:bg-[var(--paper-2)] cursor-pointer"
+                      >
+                        <Settings className="size-3.5 text-[var(--ink-3)]" />
+                        <span>تنظیمات و پشتیبان‌گیری</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setAccountMenuOpen(false);
                           void signOut();
                         }}
-                        className="w-full flex items-center gap-2 rounded-md px-2 py-1.5 text-right font-bold text-rose-700 dark:text-rose-400 hover:bg-rose-500/10 cursor-pointer"
+                        className="w-full flex items-center gap-2 rounded-[var(--r-sm)] px-2 py-1.5 text-right font-semibold text-[var(--danger)] hover:bg-[var(--danger-soft)] cursor-pointer"
                       >
                         <LogOut className="size-3.5" />
                         <span>خروج از حساب</span>
@@ -767,49 +785,14 @@ export const Layout: React.FC<LayoutProps> = ({
                 <button
                   type="button"
                   onClick={openAuthModal}
-                  className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md border border-[var(--edge-strong)] bg-[var(--yellow)] px-2.5 text-[12px] font-extrabold text-[#111] shadow-[var(--sh-sm)] hover:-translate-y-px cursor-pointer whitespace-nowrap"
+                  aria-label="ورود یا ثبت‌نام"
+                  className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-[var(--r-sm)] border border-[var(--edge)] bg-[var(--surface)] px-2.5 text-[12px] font-semibold text-[var(--ink)] hover:border-[var(--edge-strong)] hover:bg-[var(--paper-2)] transition-colors cursor-pointer whitespace-nowrap"
                 >
-                  <KeyRound className="size-3.5" aria-hidden="true" />
+                  <KeyRound className="size-3.5 text-[var(--ink-2)]" strokeWidth={1.75} aria-hidden="true" />
                   <span className="hidden sm:inline">حساب کاربری</span>
                 </button>
               )}
             </div>
-
-            {/* Mobile Quick Search Button */}
-            <button
-              type="button"
-              onClick={onOpenSearch}
-              aria-label="جست‌وجوی سریع"
-              className="flex sm:hidden size-8 items-center justify-center rounded-md border border-[var(--edge)] bg-[var(--surface)] shadow-[var(--sh-sm)] cursor-pointer"
-            >
-              <Search className="size-4" />
-            </button>
-
-            {/* Light / Dark Theme Toggle (Exact Jellykit Square Press Button) */}
-            <button
-              type="button"
-              onClick={onToggleTheme}
-              aria-label={theme === 'dark' ? 'تغییر به حالت روشن' : 'تغییر به حالت تاریک'}
-              title={theme === 'dark' ? 'حالت روشن' : 'حالت تاریک'}
-              className="flex size-8 items-center justify-center rounded-md border border-[var(--edge)] bg-[var(--surface)] shadow-[var(--sh-sm)] transition-transform hover:-translate-x-px hover:-translate-y-px active:translate-y-0.5 active:shadow-none cursor-pointer"
-            >
-              {theme === 'dark' ? <Sun className="size-4" /> : <Moon className="size-4" />}
-            </button>
-
-            {/* Settings Button */}
-            <button
-              type="button"
-              onClick={() => onNavigate('#/settings')}
-              aria-label="تنظیمات و پشتیبان‌گیری"
-              title="تنظیمات"
-              className={`flex size-8 items-center justify-center rounded-md border shadow-[var(--sh-sm)] transition-transform hover:-translate-x-px hover:-translate-y-px active:translate-y-0.5 active:shadow-none cursor-pointer ${
-                currentRoute === '#/settings'
-                  ? 'border-[var(--ink)] bg-[var(--ink)] text-[var(--paper)]'
-                  : 'border-[var(--edge)] bg-[var(--surface)] text-[var(--ink)]'
-              }`}
-            >
-              <Settings className="size-4" />
-            </button>
           </div>
         </header>
 
@@ -820,7 +803,7 @@ export const Layout: React.FC<LayoutProps> = ({
         {fixtureActive && (
           <div
             role="status"
-            className="no-print border-b border-[var(--edge)] bg-[var(--yellow)]/45 text-[var(--ink)] px-4 md:px-8 py-2 text-xs font-semibold flex flex-wrap items-center justify-between gap-2"
+            className="no-print border-b border-[var(--edge)] bg-[var(--warning-soft)] text-[var(--ink)] px-4 md:px-8 py-2 text-xs font-medium flex flex-wrap items-center justify-between gap-2"
           >
             <span>
               حالت «داده آزمایشی» روشن است — ارقام و اطلاعیه‌های آزمایشی صرفاً برای بررسی برنامه هستند.
@@ -828,7 +811,7 @@ export const Layout: React.FC<LayoutProps> = ({
             <button
               type="button"
               onClick={() => onNavigate('#/settings')}
-              className="underline decoration-2 underline-offset-2 font-extrabold cursor-pointer"
+              className="underline underline-offset-4 font-bold text-[var(--warning)] cursor-pointer"
             >
               مدیریت در تنظیمات
             </button>
@@ -838,10 +821,10 @@ export const Layout: React.FC<LayoutProps> = ({
         {/* Scrollable Workspace Content */}
         <div ref={mainScrollRef} className="flex-1 overflow-y-auto">
           <main
+            id="main-content"
             key={currentRoute}
-            data-cat={routeMeta.catKey}
             className={`jk-workspace anim-workspace mx-auto w-full px-4 pt-5 pb-12 md:px-8 md:pt-8 ${
-              isHome ? 'max-w-[1320px]' : 'max-w-[1160px]'
+              isHome ? 'max-w-[1280px]' : 'max-w-[1120px]'
             }`}
           >
             {children}
@@ -861,17 +844,17 @@ export const Layout: React.FC<LayoutProps> = ({
             )}
           </main>
 
-          {/* Global Footer: Participation Hub + Site Links + Version */}
-          <footer className="no-print border-t border-[var(--edge)] bg-[var(--paper-2)]/80 py-7 pb-24 md:pb-8 text-xs text-[var(--ink-3)]">
-            <div className="mx-auto max-w-[1320px] px-4 md:px-8 space-y-5">
-              {/* Global Suggestion & Content Correction Strip */}
-              <div className="jk-card p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          {/* Global Footer */}
+          <footer className="no-print border-t border-[var(--edge)] bg-[var(--paper-2)] py-7 pb-20 md:pb-8 text-xs text-[var(--ink-3)]">
+            <div className="mx-auto max-w-[1280px] px-4 md:px-8 space-y-6">
+              {/* Calm Participation Strip */}
+              <div className="jk-card-flat p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                 <div className="space-y-1">
-                  <div className="text-sm sm:text-base font-black text-[var(--ink)]">
+                  <div className="text-[14.5px] font-bold text-[var(--ink)]">
                     مشارکت در تکمیل و اصلاح محتوای عراقیار
                   </div>
                   <p className="text-xs text-[var(--ink-2)] leading-relaxed max-w-2xl">
-                    محتوای عراقیار به‌صورت مستمر بازبینی و به‌روزرسانی می‌شود. اگر در بخش‌های فعلی خطا یا تغییری می‌بینید یا ایده بخش و ابزار تازه‌ای برای زندگی در عراق دارید، همین‌جا ثبت کنید.
+                    محتوای عراقیار به‌صورت مستمر بازبینی می‌شود. اگر در بخش‌های فعلی خطا یا تغییری می‌بینید یا ایده بخش تازه‌ای دارید، ثبت کنید.
                   </p>
                 </div>
 
@@ -886,9 +869,9 @@ export const Layout: React.FC<LayoutProps> = ({
                         defaultKind: 'content_correction',
                       })
                     }
-                    className="jk-btn jk-btn-primary !min-h-[40px] !px-3.5 !text-xs whitespace-nowrap"
+                    className="jk-btn jk-btn-primary !min-h-[38px] !px-3.5 !text-xs whitespace-nowrap"
                   >
-                    <PenSquare className="size-3.5" aria-hidden="true" />
+                    <PenSquare className="size-3.5" strokeWidth={1.75} aria-hidden="true" />
                     <span>اصلاح محتوای بخش فعلی</span>
                   </button>
 
@@ -902,19 +885,19 @@ export const Layout: React.FC<LayoutProps> = ({
                         defaultKind: 'new_section',
                       })
                     }
-                    className="jk-btn jk-btn-gold !min-h-[40px] !px-3.5 !text-xs whitespace-nowrap"
+                    className="jk-btn !min-h-[38px] !px-3.5 !text-xs whitespace-nowrap"
                   >
-                    <Lightbulb className="size-3.5" aria-hidden="true" />
-                    <span>پیشنهاد بخش یا ابزار جدید</span>
+                    <Lightbulb className="size-3.5" strokeWidth={1.75} aria-hidden="true" />
+                    <span>پیشنهاد بخش جدید</span>
                   </button>
 
                   <button
                     type="button"
                     onClick={() => onNavigate('#/feedback')}
-                    className="jk-btn !min-h-[40px] !px-3.5 !text-xs whitespace-nowrap"
+                    className="jk-btn !min-h-[38px] !px-3.5 !text-xs whitespace-nowrap"
                   >
-                    <MessageSquarePlus className="size-3.5" aria-hidden="true" />
-                    <span>مرکز اصلاحات و پیشنهادات</span>
+                    <MessageSquarePlus className="size-3.5" strokeWidth={1.75} aria-hidden="true" />
+                    <span>مرکز پیشنهادات</span>
                   </button>
                 </div>
               </div>
@@ -922,16 +905,19 @@ export const Layout: React.FC<LayoutProps> = ({
               <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
                 <div className="space-y-1">
                   <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-[var(--ink)]">
-                    <span className="text-sm font-black">عراقیار</span>
+                    <span className="text-sm font-bold">عراقیار</span>
                     <span aria-hidden="true">·</span>
-                    <span className="text-xs font-semibold">همه چیز برای زندگی در عراق</span>
+                    <span className="text-xs font-medium text-[var(--ink-2)]">
+                      همه چیز برای زندگی در عراق
+                    </span>
                   </div>
-                  <p className="leading-relaxed">
-                    این وب‌سایت در دست بهبود و تکمیل مداوم است و ابزارها و راهنماهای تازه‌ای به آن اضافه می‌شود؛ خوشحال می‌شویم مجدداً به ما سر بزنید.
+                  <p className="leading-relaxed flex items-center gap-1.5">
+                    <ShieldCheck className="size-3.5 text-[var(--accent)] shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                    <span>ابزارهای محاسباتی و PDF کاملاً محلی در مرورگر شما پردازش می‌شوند.</span>
                   </p>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-3 shrink-0 font-bold text-[var(--ink-2)]">
+                <div className="flex flex-wrap items-center gap-3.5 shrink-0 font-semibold text-[var(--ink-2)]">
                   <button
                     type="button"
                     onClick={() => onNavigate('#/newcomer')}
@@ -951,7 +937,7 @@ export const Layout: React.FC<LayoutProps> = ({
                     onClick={() => onNavigate('#/feedback')}
                     className="hover:text-[var(--ink)] underline-offset-4 hover:underline cursor-pointer"
                   >
-                    اصلاح محتوا و پیشنهادات
+                    اصلاح محتوا
                   </button>
                   <button
                     type="button"
@@ -970,73 +956,73 @@ export const Layout: React.FC<LayoutProps> = ({
                 </div>
               </div>
 
-              <div className="pt-2.5 border-t border-[var(--line-soft)] flex flex-wrap items-center justify-between gap-2 text-[11px] tabular-nums">
+              <div className="pt-3 border-t border-[var(--line-soft)] flex flex-wrap items-center justify-between gap-2 text-[11px] tabular-nums">
                 <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                   <span>
                     نسخه{' '}
-                    <span className="ltr-inline font-mono font-bold text-[var(--ink)]">
+                    <span className="ltr-inline font-semibold text-[var(--ink)]">
                       v{buildMeta.version}
                     </span>
                   </span>
                   <span aria-hidden="true">·</span>
                   <span>تاریخ آخرین نسخه: {buildMeta.builtAtFa}</span>
                   <span aria-hidden="true">·</span>
-                  <span className="ltr-inline font-mono">IraqYar · emam.my</span>
+                  <span className="ltr-inline">IraqYar · emam.my</span>
                   <span aria-hidden="true">·</span>
                   <span lang="ar">عراقيار</span>
                 </div>
-                <span>ابزارهای محاسباتی و PDF کاملاً محلی در مرورگر · تابلوهای جامعه با حساب کاربری اختیاری</span>
+                <span>تابلوهای جامعه با حساب کاربری اختیاری</span>
               </div>
             </div>
           </footer>
         </div>
       </div>
 
-      {/* Mobile Bottom Navigation Bar */}
+      {/* Compact Mobile Bottom Navigation Bar (52px => 48px + 52px = 100px <= 15%) */}
       <nav
         aria-label="ناوبری پایین موبایل"
-        className="no-print md:hidden fixed bottom-0 left-0 right-0 z-40 h-16 border-t border-[var(--edge)] bg-[var(--surface)]/95 backdrop-blur-md"
+        className="no-print md:hidden fixed bottom-0 left-0 right-0 z-40 h-[52px] border-t border-[var(--edge)] bg-[var(--surface)]/95 backdrop-blur-md"
       >
         <div className="grid grid-cols-4 h-full">
           <button
             type="button"
             onClick={() => handleCategoryClick('all')}
-            className={`flex flex-col items-center justify-center gap-0.5 text-[11px] font-bold cursor-pointer ${
-              isHome ? 'text-[var(--ink)]' : 'text-[var(--ink-3)]'
+            className={`flex flex-col items-center justify-center gap-0.5 text-[10.5px] cursor-pointer ${
+              isHome ? 'text-[var(--accent)] font-bold' : 'text-[var(--ink-3)] font-medium'
             }`}
           >
-            <Home className="w-5 h-5" aria-hidden="true" />
+            <Home className="size-4.5" strokeWidth={1.75} aria-hidden="true" />
             <span>داشبورد</span>
           </button>
 
           <button
             type="button"
             onClick={onOpenSearch}
-            className="flex flex-col items-center justify-center gap-0.5 text-[11px] font-bold text-[var(--ink-3)] cursor-pointer"
+            className="flex flex-col items-center justify-center gap-0.5 text-[10.5px] font-medium text-[var(--ink-3)] cursor-pointer"
           >
-            <Search className="w-5 h-5" aria-hidden="true" />
+            <Search className="size-4.5" strokeWidth={1.75} aria-hidden="true" />
             <span>جست‌وجو</span>
           </button>
 
           <button
             type="button"
             onClick={() => onNavigate('#/bookmarks')}
-            className={`flex flex-col items-center justify-center gap-0.5 text-[11px] font-bold cursor-pointer ${
-              isBookmarks ? 'text-[var(--ink)]' : 'text-[var(--ink-3)]'
+            className={`flex flex-col items-center justify-center gap-0.5 text-[10.5px] cursor-pointer ${
+              isBookmarks ? 'text-[var(--accent)] font-bold' : 'text-[var(--ink-3)] font-medium'
             }`}
           >
-            <Bookmark className="w-5 h-5" aria-hidden="true" />
+            <Bookmark className="size-4.5" strokeWidth={1.75} aria-hidden="true" />
             <span>نشان‌شده‌ها</span>
           </button>
 
           <button
             type="button"
             onClick={() => onNavigate('#/guides')}
-            className={`flex flex-col items-center justify-center gap-0.5 text-[11px] font-bold cursor-pointer ${
-              isGuides ? 'text-[var(--ink)]' : 'text-[var(--ink-3)]'
+            className={`flex flex-col items-center justify-center gap-0.5 text-[10.5px] cursor-pointer ${
+              isGuides ? 'text-[var(--accent)] font-bold' : 'text-[var(--ink-3)] font-medium'
             }`}
           >
-            <BookOpen className="w-5 h-5" aria-hidden="true" />
+            <BookOpen className="size-4.5" strokeWidth={1.75} aria-hidden="true" />
             <span>راهنماها</span>
           </button>
         </div>

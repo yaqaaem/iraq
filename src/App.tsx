@@ -8,9 +8,14 @@ import { ToastProvider, useToast } from './components/Toast';
 import { AuthProvider } from './contexts/AuthContext';
 import { ACTIVE_ITEMS } from './data/catalog';
 import { fetchPopularToolStats, recordToolClick } from './lib/analytics';
-import { loadAllData } from './lib/dataLoader';
+import { loadAllData, normalizeRawRatesToRatesFile } from './lib/dataLoader';
 import type { FeedbackContextTarget } from './lib/feedback';
 import { clearUserState, loadUserState, saveUserState } from './lib/storage';
+import {
+  applyThemeToDocument,
+  normalizeVisualTheme,
+  persistVisualThemeCache,
+} from './lib/themeManager';
 import { AdminReviewPage } from './pages/AdminReviewPage';
 import { BookmarksPage } from './pages/BookmarksPage';
 import { ClassifiedsPage } from './pages/community/ClassifiedsPage';
@@ -26,6 +31,10 @@ import { HomePage } from './pages/HomePage';
 import { LinksPage } from './pages/LinksPage';
 import { NewcomerPage } from './pages/NewcomerPage';
 import { PopularToolsPage } from './pages/PopularToolsPage';
+import {
+  StrategicScenariosPage,
+  type ScenarioSlug,
+} from './pages/scenarios/StrategicScenariosPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { BudgetPage } from './pages/tools/BudgetPage';
 import { CabotagePage } from './pages/tools/CabotagePage';
@@ -35,15 +44,20 @@ import { DailyIraqToolsPage } from './pages/tools/DailyIraqToolsPage';
 import { DateDeadlinePage } from './pages/tools/DateDeadlinePage';
 import { DocWatermarkPage } from './pages/tools/DocWatermarkPage';
 import { DocumentReminderPage } from './pages/tools/DocumentReminderPage';
+import { EconomyAndUtilitySuitePage } from './pages/tools/EconomyAndUtilitySuitePage';
 import { FinanceExtrasPage } from './pages/tools/FinanceExtrasPage';
 import { FlightDealsPage } from './pages/tools/FlightDealsPage';
 import { GoldComparePage } from './pages/tools/GoldComparePage';
+import { HawzaAndCultureSuitePage } from './pages/tools/HawzaAndCultureSuitePage';
 import { HawzaNoticesPage } from './pages/tools/HawzaNoticesPage';
+import { HousingAndFamilySuitePage } from './pages/tools/HousingAndFamilySuitePage';
 import { HousingChecklistsPage } from './pages/tools/HousingChecklistsPage';
 import { IranIpGuidePage } from './pages/tools/IranIpGuidePage';
+import { LanguageAndDocsSuitePage } from './pages/tools/LanguageAndDocsSuitePage';
 import { PdfToolsPage } from './pages/tools/PdfToolsPage';
 import { ShariaFinancePage } from './pages/tools/ShariaFinancePage';
 import { ShariaToolsPage } from './pages/tools/ShariaToolsPage';
+import { TravelAndAdminSuitePage } from './pages/tools/TravelAndAdminSuitePage';
 import { TravelCostComparePage } from './pages/tools/TravelCostComparePage';
 import { UnitPriceComparePage } from './pages/tools/UnitPriceComparePage';
 import type { AppUserState, CityId, DocumentReminder, LoadedDataset, TaskStatus } from './types/data';
@@ -89,17 +103,13 @@ const AppShell: React.FC = () => {
     saveUserState(userState);
   }, [userState]);
 
-  // Sync dark mode class and Jellykit data-theme attribute on <html>
+  const activeVisualTheme = normalizeVisualTheme(userState.visualTheme);
+
+  // Sync 3-theme data-theme and light/dark mode class on <html>
   useEffect(() => {
-    const root = document.documentElement;
-    if (userState.theme === 'dark') {
-      root.classList.add('dark');
-      root.setAttribute('data-theme', 'dark');
-    } else {
-      root.classList.remove('dark');
-      root.removeAttribute('data-theme');
-    }
-  }, [userState.theme]);
+    applyThemeToDocument(activeVisualTheme, userState.theme);
+    persistVisualThemeCache(activeVisualTheme, userState.theme);
+  }, [activeVisualTheme, userState.theme]);
 
   // Load editable public/data JSON files + optional external rates feed
   useEffect(() => {
@@ -132,6 +142,16 @@ const AppShell: React.FC = () => {
       setReloadingData(false);
     }
   }, [reloadingData, userState.useFixtures, userState.ratesFeedUrl, showToast]);
+
+  // Sync live /api/rates or /api/gold-live refresh payload into global dataset.rates
+  const handleSyncRatesFromApi = useCallback((raw: Record<string, unknown>) => {
+    const normalized = normalizeRawRatesToRatesFile(raw, '/api/rates');
+    setDataset((prev) => ({
+      ...prev,
+      rates: normalized,
+      loadedAt: new Date().toISOString(),
+    }));
+  }, []);
 
   // Load global click stats on mount
   const refreshClickStats = useCallback(() => {
@@ -420,6 +440,28 @@ const AppShell: React.FC = () => {
       );
     }
 
+    // 8 Strategic Scenarios (#/scenario/:slug)
+    const scenarioMatch = route.match(
+      /^#\/scenario\/(my-iraqyar|economy-hub|assistant|atlas|community-hub|hawza-hub|admin-desk|travel-hub)$/
+    );
+    if (scenarioMatch) {
+      const slug = scenarioMatch[1] as ScenarioSlug;
+      const scenarioItem = ACTIVE_ITEMS.find((i) => i.route === route);
+      const idStr = scenarioItem ? String(scenarioItem.id) : slug;
+      return (
+        <StrategicScenariosPage
+          slug={slug}
+          userState={userState}
+          dataset={dataset}
+          isBookmarked={userState.bookmarks.includes(idStr)}
+          onToggleBookmark={() => toggleBookmark(idStr)}
+          onSelectCity={handleCityChange}
+          onNavigate={navigate}
+          onBack={goBack}
+        />
+      );
+    }
+
     // Tool routes
     const toolMatch = route.match(/^#\/tool\/(\d+)$/);
     if (toolMatch) {
@@ -441,6 +483,7 @@ const AppShell: React.FC = () => {
             onUpdateManualRates={(manualRates) =>
               setUserState((prev) => ({ ...prev, manualRates }))
             }
+            onRatesSynced={handleSyncRatesFromApi}
             isBookmarked={isSaved}
             onToggleBookmark={onToggle}
             onNavigate={navigate}
@@ -468,6 +511,7 @@ const AppShell: React.FC = () => {
           <GoldComparePage
             dataset={dataset}
             manualRates={userState.manualRates}
+            onRatesSynced={handleSyncRatesFromApi}
             isBookmarked={isSaved}
             onToggleBookmark={onToggle}
             onBack={goBack}
@@ -693,6 +737,78 @@ const AppShell: React.FC = () => {
           />
         );
       }
+
+      if (id === 4 || id === 50 || id === 51 || id === 53 || id === 83 || id === 84 || id === 86) {
+        return (
+          <EconomyAndUtilitySuitePage
+            toolId={id}
+            city={userState.city}
+            dataset={dataset}
+            manualRates={userState.manualRates}
+            isBookmarked={isSaved}
+            onToggleBookmark={onToggle}
+            onNavigate={navigate}
+            onBack={goBack}
+          />
+        );
+      }
+
+      if (id === 81 || id === 82 || id === 87 || id === 88 || id === 89 || id === 90) {
+        return (
+          <HousingAndFamilySuitePage
+            toolId={id}
+            city={userState.city}
+            dataset={dataset}
+            manualRates={userState.manualRates}
+            isBookmarked={isSaved}
+            onToggleBookmark={onToggle}
+            onNavigate={navigate}
+            onBack={goBack}
+          />
+        );
+      }
+
+      if (id === 16 || id === 20 || id === 21 || id === 22 || id === 47 || id === 48) {
+        return (
+          <HawzaAndCultureSuitePage
+            toolId={id}
+            city={userState.city}
+            dataset={dataset}
+            isBookmarked={isSaved}
+            onToggleBookmark={onToggle}
+            onNavigate={navigate}
+            onBack={goBack}
+          />
+        );
+      }
+
+      if (id === 57 || id === 78 || id === 79 || id === 80 || id === 91 || id === 93 || id === 94) {
+        return (
+          <LanguageAndDocsSuitePage
+            toolId={id}
+            city={userState.city}
+            isBookmarked={isSaved}
+            onToggleBookmark={onToggle}
+            onNavigate={navigate}
+            onBack={goBack}
+          />
+        );
+      }
+
+      if (id === 40 || id === 42 || id === 43 || id === 85 || id === 92) {
+        return (
+          <TravelAndAdminSuitePage
+            toolId={id}
+            city={userState.city}
+            dataset={dataset}
+            manualRates={userState.manualRates}
+            isBookmarked={isSaved}
+            onToggleBookmark={onToggle}
+            onNavigate={navigate}
+            onBack={goBack}
+          />
+        );
+      }
     }
 
     // Guide routes
@@ -795,10 +911,23 @@ const AppShell: React.FC = () => {
       city={userState.city}
       onCityChange={handleCityChange}
       theme={userState.theme}
+      visualTheme={activeVisualTheme}
       onToggleTheme={() =>
         setUserState((prev) => ({
           ...prev,
           theme: prev.theme === 'dark' ? 'light' : 'dark',
+        }))
+      }
+      onSelectColorMode={(theme) =>
+        setUserState((prev) => ({
+          ...prev,
+          theme,
+        }))
+      }
+      onSelectVisualTheme={(visualTheme) =>
+        setUserState((prev) => ({
+          ...prev,
+          visualTheme,
         }))
       }
       bookmarks={userState.bookmarks}

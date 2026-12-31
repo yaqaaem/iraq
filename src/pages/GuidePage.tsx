@@ -308,7 +308,7 @@ export const GuidePage: React.FC<GuidePageProps> = ({
               key={idx}
               className="rounded-[var(--r)] border border-[var(--edge)] bg-[var(--paper-2)] p-3.5 flex items-start gap-3"
             >
-              <span className="flex size-7 shrink-0 items-center justify-center rounded-md border border-[var(--edge-strong)] bg-[var(--yellow)] text-xs font-black text-[#111] tabular-nums">
+              <span className="flex size-7 shrink-0 items-center justify-center rounded-md border border-[var(--edge)] bg-[var(--accent-soft)] text-xs font-black text-[var(--accent)] tabular-nums">
                 {idx + 1}
               </span>
               <div className="space-y-1 min-w-0">

@@ -30,7 +30,25 @@ export const AuthModal: React.FC<{ defaultCity: CityId }> = ({ defaultCity }) =>
   if (!authModalOpen) return null;
 
   const translateAuthError = (err: unknown): string => {
-    const msg = err instanceof Error ? err.message : String(err);
+    const code =
+      typeof err === 'object' && err !== null && 'code' in err && typeof (err as { code?: unknown }).code === 'string'
+        ? (err as { code: string }).code
+        : '';
+    const msg = `${code} ${err instanceof Error ? err.message : String(err)}`;
+
+    if (msg.includes('unauthorized-domain')) {
+      const host = typeof window !== 'undefined' ? window.location.hostname : 'این دامنه';
+      return `دامنه «${host}» هنوز در فهرست Authorized domains کنسول Firebase ثبت نشده است. در Firebase Console بخش Authentication → Settings → Authorized domains دامنه ${host} را اضافه کنید. (کد: auth/unauthorized-domain)`;
+    }
+    if (msg.includes('popup-blocked')) {
+      return 'مرورگر پنجره ورود گوگل (Popup) را مسدود کرده است. اجازه بازشدن Popup را برای این سایت فعال کنید و دوباره بزنید.';
+    }
+    if (msg.includes('cancelled-popup-request') || msg.includes('popup-closed-by-user')) {
+      return 'پنجره ورود گوگل بسته شد یا درخواست قبلی لغو گردید. دوباره تلاش کنید.';
+    }
+    if (msg.includes('network-request-failed')) {
+      return 'ارتباط مرورگر با سرورهای احراز هویت گوگل/فایربیس برقرار نشد (احتمالاً محدودیت شبکه یا فیلترشکن). اتصال اینترنت را بررسی کنید.';
+    }
     if (msg.includes('operation-not-allowed')) {
       return 'ورود با ایمیل و رمز عبور هنوز در کنسول Firebase فعال نشده است. لطفاً از «ورود سریع با گوگل» استفاده کنید یا ارائه‌دهنده Email/Password را در Firebase Console فعال نمایید.';
     }
@@ -43,10 +61,13 @@ export const AuthModal: React.FC<{ defaultCity: CityId }> = ({ defaultCity }) =>
     if (msg.includes('weak-password')) {
       return 'رمز عبور باید حداقل ۶ کاراکتر باشد.';
     }
-    if (msg.includes('popup-closed-by-user')) {
-      return 'پنجره ورود گوگل بسته شد.';
+    if (msg.includes('too-many-requests')) {
+      return 'تعداد تلاش‌های ورود بیش از حد مجاز بوده است. چند دقیقه صبر کنید و دوباره امتحان کنید.';
     }
-    return 'خطا در ورود به حساب کاربری. لطفاً دوباره تلاش کنید.';
+    const codeMatch = msg.match(/auth\/[a-z0-9-]+/i);
+    return codeMatch
+      ? `خطا در ورود به حساب کاربری (${codeMatch[0]}). لطفاً اتصال شبکه و تنظیمات Firebase را بررسی کنید.`
+      : 'خطا در ورود به حساب کاربری. لطفاً دوباره تلاش کنید.';
   };
 
   const handleGoogle = async () => {
@@ -103,9 +124,9 @@ export const AuthModal: React.FC<{ defaultCity: CityId }> = ({ defaultCity }) =>
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between border-b border-[var(--line-soft)] pb-3">
-          <div className="flex items-center gap-2">
-            <span className="flex size-8 items-center justify-center rounded-md border-2 border-[var(--edge-strong)] bg-[var(--yellow)] text-[#111]">
-              <KeyRound className="w-4 h-4" />
+          <div className="flex items-center gap-2.5">
+            <span className="iy-icon-badge size-8">
+              <KeyRound className="w-4 h-4" strokeWidth={1.75} />
             </span>
             <div>
               <h2 className="text-base font-black text-[var(--ink)]">حساب کاربری عراقیار</h2>

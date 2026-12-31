@@ -67,7 +67,7 @@ if (!self.define) {
     });
   };
 }
-define(['./workbox-6cec1091'], (function (workbox) { 'use strict';
+define(['./workbox-b688af8b'], (function (workbox) { 'use strict';
 
   self.skipWaiting();
   workbox.clientsClaim();
@@ -81,12 +81,14 @@ define(['./workbox-6cec1091'], (function (workbox) { 'use strict';
     "revision": "3ca0b8505b4bec776b69afdba2768812"
   }, {
     "url": "index.html",
-    "revision": "0.h1nsdcet3"
+    "revision": "0.7n5esu0h06g"
   }], {});
   workbox.cleanupOutdatedCaches();
   workbox.registerRoute(new workbox.NavigationRoute(workbox.createHandlerBoundToURL("index.html"), {
-    allowlist: [/^\/$/]
+    allowlist: [/^\/$/],
+    denylist: [/^\/api\//, /^\/data\//]
   }));
+  workbox.registerRoute(/\/api\/(?:health|stats)|\/api\/.*refresh=1/i, new workbox.NetworkOnly(), 'GET');
   workbox.registerRoute(/\/data\/rates\.json(\?.*)?$/i, new workbox.NetworkFirst({
     "cacheName": "iraqyar-live-rates",
     "networkTimeoutSeconds": 5,
@@ -99,7 +101,7 @@ define(['./workbox-6cec1091'], (function (workbox) { 'use strict';
   }), 'GET');
   workbox.registerRoute(/\/api\/.*/i, new workbox.NetworkFirst({
     "cacheName": "iraqyar-api-cache",
-    "networkTimeoutSeconds": 6,
+    "networkTimeoutSeconds": 8,
     plugins: [new workbox.ExpirationPlugin({
       maxEntries: 20,
       maxAgeSeconds: 43200

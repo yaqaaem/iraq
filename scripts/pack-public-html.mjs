@@ -21,6 +21,13 @@ function crc32(buf) {
 }
 
 function isExcludedFromPublicZip(normalizedRel) {
+  // CRITICAL UPGRADE PROTECTION (v5.0.1):
+  // Never ship live data/rates.json inside public_html.zip so extracting an upgrade
+  // on DirectAdmin NEVER overwrites the server's live Cron-updated rates.json!
+  // Fresh installations automatically fall back to data/rates.seed.json until first Cron run.
+  if (normalizedRel === 'data/rates.json') {
+    return true;
+  }
   if (normalizedRel === 'assets/aistudio' || normalizedRel.startsWith('assets/aistudio/')) {
     return true;
   }
@@ -164,20 +171,38 @@ export function packPublicHtml(rootDir = process.cwd()) {
       pub.bytes /
       1024 /
       1024
-    ).toFixed(2)} MB)`
+    ).toFixed(2)} MB) [data/rates.json excluded to protect live rates]`
   );
 
-  // Also package the separate outside-public_html DirectAdmin setup template kit (never contains real keys)
+  // Package outside-public_html private setup kit (excluding cron/ and real secrets)
   const privateTemplateDir = path.resolve(rootDir, 'deploy-directadmin');
   if (fs.existsSync(privateTemplateDir)) {
     const privateZip = path.resolve(rootDir, 'directadmin-private-setup.zip');
     const priv = buildZipArchive(privateTemplateDir, privateZip, (rel) => {
+      if (rel === 'cron' || rel.startsWith('cron/')) {
+        return true;
+      }
       const base = path.posix.basename(rel).toLowerCase();
-      return base === 'config.php' || base === '.env' || base.endsWith('.secret');
+      return base === 'config.php' || base === '.env' || base.endsWith('.secret') || base.endsWith('.log') || base.endsWith('.lock');
     });
     console.log(
       `[pack-public-html] Packed ${priv.count} files from deploy-directadmin/ into directadmin-private-setup.zip (${(
         priv.bytes / 1024
+      ).toFixed(1)} KB)`
+    );
+  }
+
+  // Package standalone canonical DirectAdmin Cron Jobs bundle
+  const cronDir = path.resolve(rootDir, 'deploy-directadmin/cron');
+  if (fs.existsSync(cronDir)) {
+    const cronZip = path.resolve(rootDir, 'cron-jobs-emam-my.zip');
+    const cron = buildZipArchive(cronDir, cronZip, (rel) => {
+      const base = path.posix.basename(rel).toLowerCase();
+      return base.endsWith('.log') || base.endsWith('.lock') || base.endsWith('.old');
+    });
+    console.log(
+      `[pack-public-html] Packed ${cron.count} files from deploy-directadmin/cron/ into cron-jobs-emam-my.zip (${(
+        cron.bytes / 1024
       ).toFixed(1)} KB)`
     );
   }
@@ -187,4 +212,3 @@ export function packPublicHtml(rootDir = process.cwd()) {
 if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(import.meta.url).pathname)) {
   packPublicHtml();
 }
-

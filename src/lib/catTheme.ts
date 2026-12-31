@@ -1,33 +1,52 @@
 import type React from 'react';
 import {
+  ArrowRightLeft,
   Banknote,
   BarChart3,
+  Bell,
+  BookOpen,
   Building2,
   Bus,
   Calendar,
+  Camera,
   Car,
+  Clock,
+  CloudSun,
   Coins,
   Compass,
+  FileSearch,
+  FileSignature,
   FileText,
+  FolderCheck,
   Globe,
   Heart,
   HeartHandshake,
   HeartPulse,
+  Home,
   IdCard,
   Languages,
   LayoutGrid,
   Link2,
+  MapPin,
   Megaphone,
   MessageSquare,
   MessageSquarePlus,
+  Mic,
+  Package,
   Plane,
+  QrCode,
   Scale,
+  School,
   ScrollText,
   ShieldCheck,
   ShoppingBag,
   Smartphone,
+  Sparkles,
   Users,
   Wallet,
+  Wifi,
+  Wrench,
+  Zap,
 } from 'lucide-react';
 import { ACTIVE_ITEMS, CATEGORIES } from '../data/catalog';
 
@@ -66,25 +85,47 @@ export function getCategoryTheme(categoryId?: string): CategoryThemeMeta {
 
 export function getItemIcon(itemId: number, categoryId?: string): React.ComponentType<{ className?: string }> {
   if (itemId === 2 || itemId === 49) return Smartphone;
+  if (itemId === 4) return ArrowRightLeft;
   if (itemId === 5) return Users;
   if (itemId === 7) return Banknote;
   if (itemId === 8) return Scale;
-  if (itemId === 9) return ShoppingBag;
-  if (itemId === 15) return Calendar;
-  if (itemId === 41) return Bus;
+  if (itemId === 9 || itemId === 86) return ShoppingBag;
+  if (itemId === 15 || itemId === 16) return Calendar;
+  if (itemId === 20 || itemId === 21 || itemId === 22 || itemId === 48 || itemId === 75 || itemId === 91) return BookOpen;
+  if (itemId === 40 || itemId === 41) return Bus;
+  if (itemId === 43) return Clock;
+  if (itemId === 47) return Wrench;
+  if (itemId === 50) return Wifi;
+  if (itemId === 51) return CloudSun;
   if (itemId === 52) return MessageSquare;
+  if (itemId === 53) return Zap;
   if (itemId === 55) return ShieldCheck;
-  if (itemId === 56) return FileText;
+  if (itemId === 56 || itemId === 93) return FileText;
+  if (itemId === 57) return QrCode;
   if (itemId === 58) return Scale;
-  if (itemId === 59) return Wallet;
-  if (itemId === 62) return Plane;
+  if (itemId === 59 || itemId === 83) return Wallet;
+  if (itemId === 62 || itemId === 77) return Plane;
   if (itemId === 63) return Car;
   if (itemId === 64) return Globe;
-  if (itemId === 65) return HeartHandshake;
+  if (itemId === 65 || itemId === 74) return HeartHandshake;
   if (itemId === 66) return Languages;
   if (itemId === 67) return Megaphone;
   if (itemId === 68) return Heart;
   if (itemId === 69) return ScrollText;
+  if (itemId === 70 || itemId === 89) return Home;
+  if (itemId === 71) return Coins;
+  if (itemId === 72) return Sparkles;
+  if (itemId === 73 || itemId === 82) return MapPin;
+  if (itemId === 76 || itemId === 92) return ShieldCheck;
+  if (itemId === 78) return Mic;
+  if (itemId === 79) return Camera;
+  if (itemId === 80) return FileSearch;
+  if (itemId === 81) return FileSignature;
+  if (itemId === 84) return Bell;
+  if (itemId === 85) return Package;
+  if (itemId === 87 || itemId === 88) return HeartPulse;
+  if (itemId === 90) return School;
+  if (itemId === 94) return FolderCheck;
   return getCategoryTheme(categoryId).icon;
 }
 

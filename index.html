@@ -26,14 +26,30 @@
       name="twitter:description"
       content="عراقیار (عراقيار / IraqYar) — همه چیز برای زندگی در عراق؛ ابزارهای روزانه ایرانیان عراق و طلاب نجف با قابلیت نصب روی گوشی."
     />
-    <meta name="theme-color" content="#f7f5f0" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#161513" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#F6F4EF" data-dynamic="true" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="عراقیار" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+    <script>
+      (function () {
+        try {
+          var raw = localStorage.getItem('emam_my_state_v1');
+          var parsed = raw ? JSON.parse(raw) : null;
+          var vt = parsed && (parsed.visualTheme === 'fintech' || parsed.visualTheme === 'mesopotamia' || parsed.visualTheme === 'najaf')
+            ? parsed.visualTheme
+            : 'najaf';
+          var mode = parsed && parsed.theme === 'dark' ? 'dark' : 'light';
+          document.documentElement.setAttribute('data-theme', vt);
+          document.documentElement.setAttribute('data-mode', mode);
+          if (mode === 'dark') document.documentElement.classList.add('dark');
+        } catch (e) {
+          document.documentElement.setAttribute('data-theme', 'najaf');
+        }
+      })();
+    </script>
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
@@ -72,7 +88,7 @@
       }
     </script>
   </head>
-  <body class="bg-[#f7f5f0] text-[#2a2723] dark:bg-[#161513] dark:text-[#e6e2da] antialiased selection:bg-[#f6dc84]/50 selection:text-[#111111]">
+  <body class="bg-[var(--paper)] text-[var(--ink)] antialiased selection:bg-[var(--accent-soft)] selection:text-[var(--ink)]">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

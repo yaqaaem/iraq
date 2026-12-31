@@ -7,6 +7,7 @@ import {
   RefreshCw,
   TrendingDown,
 } from 'lucide-react';
+import { evaluateFlightFreshness } from '../lib/rateFreshness';
 import { formatFaNumber } from '../lib/text';
 
 export interface FlightDealItem {
@@ -31,8 +32,12 @@ export interface FlightDealsResponse {
   deals?: FlightDealItem[];
   summaryFa?: string;
   fetchedAt?: string;
+  servedAt?: string;
+  ageMinutes?: number | null;
   sources?: Array<{ url: string; title?: string }>;
   cached?: boolean;
+  refreshed?: boolean;
+  cooldownRemainingSec?: number;
   stale?: boolean;
   staleNoticeFa?: string;
   confidence?: string;
@@ -47,13 +52,13 @@ interface FlightDealsStripProps {
 
 const TIER_STYLES = {
   green: {
-    card: 'border-2 border-emerald-600 bg-emerald-500/10',
-    badge: 'bg-emerald-600 text-white border-emerald-800',
+    card: 'border border-[var(--success)]/45 bg-[var(--success-soft)]',
+    badge: 'bg-[var(--success)] text-white border-transparent',
     label: 'افت نرخ چشمگیر نسبت به بررسی قبل',
   },
   yellow: {
-    card: 'border-2 border-amber-500 bg-amber-400/15',
-    badge: 'bg-amber-400 text-[#111] border-amber-700',
+    card: 'border border-[var(--warning)]/45 bg-[var(--warning-soft)]',
+    badge: 'bg-[var(--warning)] text-white border-transparent',
     label: 'ارزان‌تر از بررسی قبل',
   },
   normal: {
@@ -103,28 +108,30 @@ export const FlightDealsStrip: React.FC<FlightDealsStripProps> = ({
     filterMode === 'priced'
       ? allDeals.filter((d) => d.foundPriceToman !== null)
       : allDeals;
+  const flightFreshness = evaluateFlightFreshness(data?.fetchedAt);
+  const isFlightStale = Boolean(data?.stale || flightFreshness.stale);
 
   return (
     <section aria-label="استعلام مستقیم نرخ پروازهای ایران و نجف" className="space-y-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <p className="jk-label flex items-center gap-1.5">
-            <Plane className="w-3.5 h-3.5" />
+            <Plane className="size-3.5 text-[var(--accent)]" strokeWidth={1.75} />
             <span>پروازهای ایران ↔ نجف</span>
           </p>
-          <h2 className="mt-1 text-[22px] sm:text-[26px] leading-tight font-black tracking-tight">
+          <h2 className="mt-1 text-[19px] sm:text-[22px] leading-tight font-extrabold tracking-tight text-[var(--ink)]">
             نرخ روز بلیط‌های تهران و مشهد به نجف
           </h2>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
           {!compact && pricedCount > 0 && pricedCount < allDeals.length && (
-            <div className="inline-flex rounded-md border border-[var(--edge)] bg-[var(--paper-2)] p-0.5 text-xs font-bold">
+            <div className="inline-flex rounded-[var(--r-sm)] border border-[var(--edge)] bg-[var(--paper-2)] p-0.5 text-xs font-semibold">
               <button
                 type="button"
                 onClick={() => setFilterMode('all')}
                 className={`px-2.5 py-1 rounded cursor-pointer ${
-                  filterMode === 'all' ? 'bg-[var(--ink)] text-[var(--paper)]' : 'text-[var(--ink-2)]'
+                  filterMode === 'all' ? 'bg-[var(--accent)] text-[var(--accent-fg)]' : 'text-[var(--ink-2)]'
                 }`}
               >
                 همه ۴ مسیر
@@ -133,7 +140,7 @@ export const FlightDealsStrip: React.FC<FlightDealsStripProps> = ({
                 type="button"
                 onClick={() => setFilterMode('priced')}
                 className={`px-2.5 py-1 rounded cursor-pointer ${
-                  filterMode === 'priced' ? 'bg-emerald-600 text-white' : 'text-[var(--ink-2)]'
+                  filterMode === 'priced' ? 'bg-[var(--success)] text-white' : 'text-[var(--ink-2)]'
                 }`}
               >
                 مسیرهای دارای نرخ ({formatFaNumber(pricedCount)})
@@ -145,9 +152,9 @@ export const FlightDealsStrip: React.FC<FlightDealsStripProps> = ({
             type="button"
             disabled={loading}
             onClick={() => void loadDeals(true)}
-            className="jk-btn !min-h-[36px] !px-3 !text-xs"
+            className="jk-btn !min-h-[34px] !px-3 !text-xs"
           >
-            {loading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <RefreshCw className="w-3.5 h-3.5" />}
+            {loading ? <Loader2 className="size-3.5 animate-spin" /> : <RefreshCw className="size-3.5" strokeWidth={1.75} />}
             <span>به‌روزرسانی نرخ</span>
           </button>
 
@@ -155,10 +162,10 @@ export const FlightDealsStrip: React.FC<FlightDealsStripProps> = ({
             <button
               type="button"
               onClick={() => onNavigate('#/tool/62')}
-              className="jk-btn jk-btn-primary !min-h-[36px] !px-3 !text-xs"
+              className="jk-btn jk-btn-primary !min-h-[34px] !px-3 !text-xs"
             >
               <span>نمای کامل و مقایسه</span>
-              <ArrowLeft className="w-3.5 h-3.5" />
+              <ArrowLeft className="size-3.5" strokeWidth={1.75} />
             </button>
           )}
         </div>
@@ -166,16 +173,16 @@ export const FlightDealsStrip: React.FC<FlightDealsStripProps> = ({
 
       {/* Loading State */}
       {loading && !data && (
-        <div className="jk-card p-6 flex items-center justify-center gap-3 text-xs font-bold text-[var(--ink-2)]">
-          <Loader2 className="w-4 h-4 animate-spin" />
+        <div className="jk-card-flat p-5 flex items-center justify-center gap-3 text-xs font-medium text-[var(--ink-2)]">
+          <Loader2 className="size-4 animate-spin text-[var(--accent)]" />
           <span>در حال دریافت کمترین نرخ ثبت‌شده مسیرهای تهران↔نجف و مشهد↔نجف...</span>
         </div>
       )}
 
       {/* Error State (transparent, never fabricated) */}
       {error && (
-        <div className="jk-card p-4 border-rose-500/40 bg-rose-500/5 flex flex-wrap items-center justify-between gap-3">
-          <div className="text-xs font-bold text-rose-700 dark:text-rose-300">{error}</div>
+        <div className="jk-card-flat p-4 border-[var(--danger)]/40 bg-[var(--danger-soft)] flex flex-wrap items-center justify-between gap-3">
+          <div className="text-xs font-semibold text-[var(--danger)]">{error}</div>
           <button
             type="button"
             onClick={() => void loadDeals(true)}
@@ -189,19 +196,26 @@ export const FlightDealsStrip: React.FC<FlightDealsStripProps> = ({
       {/* Deals Grid */}
       {data?.ok && (
         <>
-          {data.stale && (
-            <div className="rounded-[var(--r)] border border-amber-500/50 bg-amber-500/10 px-4 py-2 text-xs font-bold text-amber-800 dark:text-amber-300">
+          {isFlightStale && (
+            <div className="rounded-[var(--r)] border border-[var(--warning)]/40 bg-[var(--warning-soft)] px-4 py-2 text-xs font-semibold text-[var(--warning)]">
               {data.staleNoticeFa ||
-                'اتصال لحظه‌ای به تابلوی پروازها برقرار نشد؛ آخرین نرخ‌های ذخیره‌شده نمایش داده می‌شود.'}
+                `نرخ‌های پرواز مربوط به بررسی قبلی (${flightFreshness.badgeFa}) هستند؛ پیش از خرید، قیمت نهایی را در سامانه فروشنده کنترل کنید.`}
+            </div>
+          )}
+
+          {typeof data.cooldownRemainingSec === 'number' && data.cooldownRemainingSec > 0 && (
+            <div className="rounded-[var(--r)] border border-[var(--edge)] bg-[var(--paper-2)] px-4 py-2 text-xs font-medium text-[var(--ink-2)]">
+              استعلام تازه به‌تازگی روی سرور انجام شده است؛ امکان استعلام مجدد تا{' '}
+              <strong className="tabular-nums font-bold text-[var(--ink)]">{formatFaNumber(Math.ceil(data.cooldownRemainingSec / 60), 0)}</strong> دقیقه دیگر فعال می‌شود.
             </div>
           )}
 
           {data.summaryFa && (
-            <div className="rounded-[var(--r)] border border-[var(--edge)] bg-[var(--paper-2)] px-4 py-2.5 text-xs font-semibold text-[var(--ink-2)] flex flex-wrap items-center justify-between gap-2">
+            <div className="rounded-[var(--r)] border border-[var(--edge)] bg-[var(--paper-2)] px-4 py-2.5 text-xs text-[var(--ink-2)] flex flex-wrap items-center justify-between gap-2">
               <span>{data.summaryFa}</span>
               {data.fetchedAt && (
-                <span className="text-[11px] font-bold text-[var(--ink-3)] tabular-nums">
-                  آخرین بررسی: {new Date(data.fetchedAt).toLocaleString('fa-IR')}
+                <span className="text-[11px] font-medium text-[var(--ink-3)] tabular-nums">
+                  آخرین استعلام: {new Date(data.fetchedAt).toLocaleString('fa-IR')} ({flightFreshness.badgeFa})
                 </span>
               )}
             </div>
@@ -224,16 +238,16 @@ export const FlightDealsStrip: React.FC<FlightDealsStripProps> = ({
               return (
                 <article
                   key={deal.id}
-                  className={`rounded-[var(--r)] p-4 shadow-[var(--sh-sm)] flex flex-col justify-between gap-3 ${st.card}`}
+                  className={`rounded-[var(--r-lg)] p-4 shadow-[var(--sh-sm)] flex flex-col justify-between gap-3 ${st.card}`}
                 >
                   <div className="space-y-2">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="inline-flex items-center gap-1.5 text-sm font-black text-[var(--ink)]">
-                        <Plane className="w-4 h-4 shrink-0" />
+                      <span className="inline-flex items-center gap-1.5 text-[13.5px] font-bold text-[var(--ink)]">
+                        <Plane className="size-3.5 text-[var(--accent)] shrink-0" strokeWidth={1.75} />
                         <span>{deal.routeTitleFa}</span>
                       </span>
                       <span
-                        className={`rounded border px-1.5 py-0.5 text-[10.5px] font-black whitespace-nowrap ${st.badge}`}
+                        className={`rounded-[var(--r-sm)] border px-1.5 py-0.5 text-[10.5px] font-semibold whitespace-nowrap ${st.badge}`}
                       >
                         {deal.discountPercent > 0
                           ? `${formatFaNumber(deal.discountPercent, 0)}٪ ارزان‌تر`
@@ -244,21 +258,21 @@ export const FlightDealsStrip: React.FC<FlightDealsStripProps> = ({
                     </div>
 
                     <div className="pt-1 space-y-0.5">
-                      <div className="text-lg font-black text-[var(--ink)] tabular-nums">
+                      <div className="text-[17px] font-extrabold text-[var(--ink)] tabular-nums">
                         {deal.foundPriceToman
                           ? `${formatFaNumber(Math.round(deal.foundPriceToman), 0)} تومان`
                           : 'درج‌نشده در تابلو'}
                       </div>
                       {iqdApprox && (
-                        <div className="text-[11px] font-bold text-[var(--ink-2)] tabular-nums">
+                        <div className="text-[11.5px] font-semibold text-[var(--ink-2)] tabular-nums">
                           ≈ {formatFaNumber(iqdApprox, 0)} دینار عراق
                         </div>
                       )}
                       {deal.normalDailyPriceToman && (
                         <div className="text-[11px] text-[var(--ink-3)] tabular-nums flex items-center gap-1">
-                          <TrendingDown className="w-3 h-3" />
+                          <TrendingDown className="size-3" />
                           <span>
-                            میانگین بررسی‌های اخیر: {formatFaNumber(Math.round(deal.normalDailyPriceToman), 0)} تومان
+                            میانگین اخیر: {formatFaNumber(Math.round(deal.normalDailyPriceToman), 0)} تومان
                           </span>
                         </div>
                       )}
