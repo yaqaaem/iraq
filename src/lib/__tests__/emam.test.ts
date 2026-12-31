@@ -643,23 +643,27 @@ describe('emam.my end-of-turn verification suite', () => {
     expect(stripped.body.length).toBeGreaterThan(1000);
   });
 
-  it('15. verifies DirectAdmin PHP 8.1+ backend, .htaccess routing/protections, and secret isolation', async () => {
+  it('15. verifies DirectAdmin PHP 8.0+ backend, .htaccess routing/protections, and secret isolation', async () => {
     const { existsSync } = await import('node:fs');
 
     const phpFiles = [
       'public/api/lib/bootstrap.php',
       'public/api/lib/cache.php',
+      'public/api/lib/rates_store.php',
       'public/api/lib/gemini.php',
       'public/api/lib/stats_store.php',
       'public/api/lib/index.php',
       'public/api/storage/index.php',
+      'public/api/rates.php',
       'public/api/gold-live.php',
       'public/api/flight-deals.php',
+      'public/api/weather-aqi.php',
       'public/api/stats-click.php',
       'public/api/stats-popular.php',
       'public/api/health.php',
       'deploy-directadmin/iraqyar-private/config.example.php',
-      'deploy-directadmin/iraqyar-private/cron-warm-cache.php',
+      'deploy-directadmin/cron/update_emam_rates.php',
+      'deploy-directadmin/cron/update_emam_flights.php',
     ];
 
     for (const rel of phpFiles) {
@@ -667,9 +671,22 @@ describe('emam.my end-of-turn verification suite', () => {
       expect(existsSync(full)).toBe(true);
       const src = readFileSync(full, 'utf-8');
       expect(src.startsWith('<?php\ndeclare(strict_types=1);')).toBe(true);
+      // PHP 8.0 compatibility: must NEVER use PHP 8.1+ ': never' return type
+      expect(src).not.toMatch(/\)\s*:\s*never\b/);
       // Must never contain hardcoded real Gemini API keys
       expect(src).not.toMatch(/AIza[0-9A-Za-z_-]{30,}/);
     }
+
+    // Security: bootstrap must NOT accept cron_token in query string, and must allow top-level read-only GET navigations
+    const bootstrapPhp = readFileSync(resolve(process.cwd(), 'public/api/lib/bootstrap.php'), 'utf-8');
+    expect(bootstrapPhp).not.toContain("$_GET['cron_token']");
+    expect(bootstrapPhp).toContain("HTTP_SEC_FETCH_MODE");
+    expect(bootstrapPhp).toContain("!== 'navigate'");
+    expect(bootstrapPhp).toContain("HTTP_ORIGIN");
+
+    // Canonical flight cache key alignment between flight-deals.php and health.php
+    const healthPhp = readFileSync(resolve(process.cwd(), 'public/api/health.php'), 'utf-8');
+    expect(healthPhp).toContain("'flight_deals_direct'");
 
     // Verify Gemini PHP cURL uses header key (never query-string ?key=) and enforces TLS
     const geminiPhp = readFileSync(resolve(process.cwd(), 'public/api/lib/gemini.php'), 'utf-8');
@@ -686,6 +703,7 @@ describe('emam.my end-of-turn verification suite', () => {
     // Verify root & subdirectory .htaccess security and clean API rewrite rules
     const rootHtaccess = readFileSync(resolve(process.cwd(), 'public/.htaccess'), 'utf-8');
     for (const rule of [
+      'RewriteRule ^api/rates/?$ api/rates.php',
       'RewriteRule ^api/gold-live/?$ api/gold-live.php',
       'RewriteRule ^api/flight-deals/?$ api/flight-deals.php',
       'RewriteRule ^api/stats/click/?$ api/stats-click.php',
@@ -701,13 +719,14 @@ describe('emam.my end-of-turn verification suite', () => {
     expect(libHtaccess).toContain('Require all denied');
     expect(storageHtaccess).toContain('Require all denied');
 
-    // Verify private config example has empty gemini_api_key and install guide exists
+    // Verify private config example has empty gemini_api_key and install/cron guides exist
     const cfgExample = readFileSync(
       resolve(process.cwd(), 'deploy-directadmin/iraqyar-private/config.example.php'),
       'utf-8'
     );
     expect(cfgExample).toContain("'gemini_api_key' => ''");
     expect(existsSync(resolve(process.cwd(), 'deploy-directadmin/DIRECTADMIN-INSTALL-FA.md'))).toBe(true);
+    expect(existsSync(resolve(process.cwd(), 'deploy-directadmin/cron/CRON-SETUP-FA.md'))).toBe(true);
   });
 
   it('16. verifies v5.0 P0 integrity: fail-closed status, 5-tier 1405 registry boundaries, Sistani 3.456g fiqh, phone/USSD safety, and zero-AI flights', async () => {
@@ -810,7 +829,290 @@ describe('emam.my end-of-turn verification suite', () => {
       expect(existsSync(resolve(process.cwd(), icon))).toBe(true);
     }
   });
+
+  it('17. verifies v5.0 full expansion: 92 active services, zero planned stubs, all v5 engines, grounded assistant honesty, and weather-aqi.php', async () => {
+    const { existsSync } = await import('node:fs');
+    const { ACTIVE_ITEMS, CATALOG_ITEMS } = await import('../../data/catalog');
+    const {
+      analyzeArabicNotice,
+      answerGroundedQuestion,
+      buildBilingualInvitationText,
+      buildBilingualLeaseText,
+      compareTelecomBundles,
+      compareTransferMethods,
+      computeIraqOfficeStatuses,
+      estimateApplianceAmperes,
+      estimateShippingCost,
+      evaluatePriceAlerts,
+      summarizeLedger,
+    } = await import('../v5Engines');
+
+    // Catalog integrity: 92 active services, zero planned stubs, unique IDs & unique routes
+    expect(CATALOG_ITEMS.length).toBe(92);
+    expect(ACTIVE_ITEMS.length).toBe(92);
+    expect(CATALOG_ITEMS.some((i) => i.status === 'planned')).toBe(false);
+    expect(new Set(CATALOG_ITEMS.map((i) => i.id)).size).toBe(92);
+    expect(new Set(CATALOG_ITEMS.map((i) => i.route)).size).toBe(92);
+    for (const item of ACTIVE_ITEMS) {
+      expect(item.route).not.toContain('#/planned/');
+      expect(item.route).toMatch(/^#\/(?:tool|guide|directory|links|community|scenario)\//);
+    }
+
+    // 1. Transfer comparator
+    const transfers = compareTransferMethods({
+      amount: 10_000_000,
+      currency: 'TOMAN',
+      direction: 'ir_to_iq',
+      iqdToman: 186.3,
+      usdToman: 289710,
+    });
+    expect(transfers.length).toBeGreaterThanOrEqual(3);
+    expect(transfers.filter((t) => t.isBestNet).length).toBe(1);
+
+    // 2. Appliance ampere estimator & overload alert
+    const amps = estimateApplianceAmperes({ split_1ton: 1, fridge: 1, lighting_tv: 1 }, 15000, 186.3, 6);
+    expect(amps.runningAmps).toBeGreaterThan(6);
+    expect(amps.overloadWarning).toBe(true);
+    expect(amps.monthlyGeneratorIqd).toBe(6 * 15000);
+
+    // 3. Telecom bundle comparator
+    const bundles = compareTelecomBundles(186.3, 'all', 0);
+    expect(bundles.length).toBeGreaterThanOrEqual(5);
+    expect(bundles.some((b) => b.isBestPerGb)).toBe(true);
+
+    // 4. Household & talabeh multi-currency ledger
+    const ledger = summarizeLedger(
+      [
+        { id: '1', date: '2026-05-01', kind: 'income', profile: 'talabeh', category: 'شهریه', title: 'شهریه ماهانه', amount: 500000, currency: 'IQD' },
+        { id: '2', date: '2026-05-02', kind: 'expense', profile: 'talabeh', category: 'مسکن', title: 'اجاره', amount: 250000, currency: 'IQD' },
+      ],
+      186.3,
+      289710,
+      '2026-05',
+      'talabeh'
+    );
+    expect(ledger.balanceToman).toBeCloseTo(250000 * 186.3, -1);
+
+    // 5. Price alert evaluator
+    const alerts = evaluatePriceAlerts(
+      [{ id: 'a1', asset: 'IQD', condition: 'below', targetValue: 190, label: 'دینار زیر ۱۹۰', enabled: true }],
+      { IQD: 186.3 }
+    );
+    expect(alerts[0].triggered).toBe(true);
+
+    // 6. Book/parcel shipping estimator
+    const ship = estimateShippingCost({
+      mode: 'books_parcel',
+      weightKg: 40,
+      boxesCount: 3,
+      flightExcessRateTomanPerKg: 350000,
+      landFreightRateTomanPerKg: 100000,
+      pickupVanToman: 0,
+      customsHandlingToman: 1000000,
+      iqdToman: 186.3,
+    });
+    expect(ship.cheaper).toBe('land');
+    expect(ship.savingsToman).toBe(9000000);
+
+    // 7. Arabic notice analyzer
+    const analysis = analyzeArabicNotice('إعلان تعطيل الدروس في النجف 2026/05/14 وبدء توزيع الراتب 250000 دينار');
+    expect(analysis.detectedDates).toContain('2026/05/14');
+    expect(analysis.detectedAmounts.length).toBeGreaterThan(0);
+    expect(analysis.detectedLocations).toContain('نجف اشرف');
+
+    // 8. Iraq office live status (UTC+3 Wednesday 10:00 Baghdad = 07:00 UTC)
+    const wedMorningBaghdad = new Date('2026-05-13T07:00:00Z');
+    const offices = computeIraqOfficeStatuses(wedMorningBaghdad);
+    expect(offices.find((o) => o.entry.id === 'iqama')?.isOpenNow).toBe(true);
+
+    // 9. Grounded assistant: answers grounded FAQ AND refuses to fabricate on unknown query
+    const emptyDataset: LoadedDataset = {
+      rates: null,
+      customs: null,
+      holidays: null,
+      lunar: null,
+      prayer: null,
+      notices: null,
+      directory: null,
+      guides: null,
+      links: null,
+      fixtureActive: false,
+      errors: {},
+    };
+    const knownAns = answerGroundedQuestion('آیا ایرانی می‌تواند بطاقة السكن بگیرد؟', emptyDataset, 'نجف');
+    expect(knownAns.found).toBe(true);
+    expect(knownAns.shortAnswer).toContain('تأييد سكن');
+
+    const unknownAns = answerGroundedQuestion('قیمت بلیط ماه‌نوردی به کره مریخ چقدر است؟', emptyDataset, 'نجف');
+    expect(unknownAns.found).toBe(false);
+    expect(unknownAns.shortAnswer).toContain('اطلاعات معتبر کافی نداریم');
+
+    // 10. Bilingual lease & invitation text builders
+    const lease = buildBilingualLeaseText({
+      city: 'النجف الأشرف',
+      district: 'حي الأنصار',
+      landlordName: 'آقای الف',
+      tenantName: 'آقای ب',
+      monthlyRentIqd: '500000',
+      depositIqd: '500000',
+      startDate: '1405/03/01',
+      durationMonths: 12,
+      generatorAmps: '10',
+      notes: '',
+    });
+    expect(lease.arabic).toContain('تأييد السكن');
+    expect(lease.persian).toContain('پیش‌نویس');
+
+    const inv = buildBilingualInvitationText({
+      kind: 'lesson',
+      titleFa: 'درس خارج اصول',
+      titleAr: 'بحث الخارج في الأصول',
+      host: 'مدرسه علمیه',
+      dateText: 'شنبه',
+      timeText: '۹ صبح',
+      locationFa: 'نجف',
+      locationAr: 'النجف',
+      note: '',
+    });
+    expect(inv).toContain('بحث الخارج في الأصول');
+
+    // 11. Zero-AI DirectAdmin PHP weather-aqi endpoint & .htaccess rewrite
+    expect(existsSync(resolve(process.cwd(), 'public/api/weather-aqi.php'))).toBe(true);
+    const weatherPhp = readFileSync(resolve(process.cwd(), 'public/api/weather-aqi.php'), 'utf-8');
+    expect(weatherPhp.startsWith('<?php\ndeclare(strict_types=1);')).toBe(true);
+    expect(weatherPhp).toContain('open-meteo.com');
+    const htaccess = readFileSync(resolve(process.cwd(), 'public/.htaccess'), 'utf-8');
+    expect(htaccess).toContain('RewriteRule ^api/weather-aqi/?$ api/weather-aqi.php');
+  });
+
+  it('18. verifies v5.0.1 multi-reference FX architecture, Schema v3 seed/live rates, direct USD<->IQD routing, and secondary tool propagation', async () => {
+    const { existsSync } = await import('node:fs');
+    const { resolveFxRates, convertMultiCurrency, computeCrossDivergence } = await import('../fxEngine');
+    const { normalizeRawRatesToRatesFile } = await import('../dataLoader');
+    const { evaluateRateFreshness } = await import('../rateFreshness');
+    const { convertIraqIranGold } = await import('../iraqV3Extras');
+    const { compareTransferMethods, estimateRentSummary } = await import('../v5Engines');
+    const { NEIGHBORHOOD_PROFILES } = await import('../v5Data');
+
+    // Schema v3 live & seed files exist and carry multi-market pairs
+    expect(existsSync(resolve(process.cwd(), 'public/data/rates.seed.json'))).toBe(true);
+    const seedRaw = readDataJson<Record<string, unknown>>('rates.seed.json');
+    expect(seedRaw.isSeed).toBe(true);
+    expect(seedRaw.schemaVersion).toBe(3);
+
+    const liveRaw = readDataJson<Record<string, unknown>>('rates.json');
+    const ratesFile = normalizeRawRatesToRatesFile(liveRaw, './data/rates.json', false)!;
+    expect(ratesFile.pairs?.usd_iqd_parallel?.per100).toBe(168400);
+    expect(ratesFile.pairs?.usd_iqd_official?.rate).toBe(1510);
+
+    // Direct parallel USD <-> IQD (no Toman pivot!)
+    const resolved = resolveFxRates(ratesFile, null, 'parallel');
+    const conv = convertMultiCurrency(100, 'USD', resolved)!;
+    expect(conv.iqd?.value).toBe(168400);
+    expect(conv.iqd?.marketType).toBe('iraq_parallel_market');
+    expect(conv.iqd?.isEstimated).toBe(false);
+    expect(conv.toman?.value).toBe(28971000);
+
+    // Strict separation from CBI Official rate
+    const resolvedCbi = resolveFxRates(ratesFile, null, 'official');
+    const convCbi = convertMultiCurrency(100, 'USD', resolvedCbi)!;
+    expect(convCbi.iqd?.value).toBe(151000);
+    expect(convCbi.iqd?.rateType).toBe('official');
+
+    // Exact divergence calculation for real server rates (USD=293,500 T, IQD=188.9 T vs 168,000 IQD/$100)
+    const div = computeCrossDivergence({
+      iqdToman: 188.9,
+      usdToman: 293500,
+      iraqParallelUsdToIqd: 1680,
+      cbiOfficialUsdToIqd: 1510,
+    });
+    expect(div.iranImpliedIqdPer100Usd).toBe(155373);
+    expect(div.deltaIqdPer100Usd).toBe(12627);
+    expect(div.hasSignificantDivergence).toBe(true);
+
+    // Secondary tools propagate direct Iraq USD/IQD instead of Toman cross
+    const goldDirect = convertIraqIranGold({
+      amount: 1,
+      unit: 'iraqi_mithqal',
+      karat: 21,
+      unitPrice: 861000,
+      priceCurrency: 'IQD',
+      iqdToman: 186.3,
+      usdToman: 289710,
+      usdToIqd: 1684,
+      iran18kGramToman: 24931400,
+    });
+    expect(goldDirect.totalPriceUsd).toBeCloseTo(861000 / 1684, 2);
+
+    const transferDirect = compareTransferMethods({
+      amount: 1000,
+      currency: 'USD',
+      direction: 'ir_to_iq',
+      iqdToman: 188.9,
+      usdToman: 293500,
+      usdToIqd: 1680,
+    });
+    // Best-net transfer method for $1,000 must use direct Iraq USD/IQD (~1,680,000 minus small spread, NOT Toman cross ~1,553,730!)
+    const bestTransfer = transferDirect.find((m) => m.isBestNet) ?? transferDirect[0];
+    expect(bestTransfer).toBeDefined();
+    expect(bestTransfer.netReceivedIqd).toBeGreaterThan(1_600_000);
+
+    const rentDirect = estimateRentSummary(NEIGHBORHOOD_PROFILES[0], '2bed', 188.9, 293500, 1680);
+    const rentMidIqd = (rentDirect.minIqd + rentDirect.maxIqd) / 2;
+    expect(rentDirect.midUsd).toBe(Math.round(rentMidIqd / 1680));
+
+    // Seed fallback always flagged honestly as stale/seed
+    const seedFresh = evaluateRateFreshness({
+      updatedAt: '1405-10-10',
+      fetchedAtUtc: new Date().toISOString(),
+      isSeedFallback: true,
+    });
+    expect(seedFresh.level).toBe('seed');
+    expect(seedFresh.stale).toBe(true);
+
+    // Regression: nested PHP /api/rates envelope { ok: true, rates: { schemaVersion: 3, pairs, fetchedAtUtc, ... } }
+    // MUST unwrap cleanly without losing pairs.usd_iqd_parallel or misclassifying fresh rates as stale
+    const recentIso = new Date(Date.now() - 5 * 60 * 1000).toISOString();
+    const phpWrappedEnvelope: Record<string, unknown> = {
+      ok: true,
+      refreshed: true,
+      cached: false,
+      stale: false,
+      freshness: 'fresh',
+      servedAt: recentIso,
+      rates: {
+        ...liveRaw,
+        tomanPerDinar: 190.9,
+        tomanPerDollar: 294940,
+        tomanPerEuro: 315560,
+        updatedAt: '1405-10-10',
+        updatedAtTime: '21:26',
+        fetchedAtUtc: recentIso,
+        storedAtUtc: recentIso,
+        isSeed: false,
+        isSeedFallback: false,
+      },
+    };
+    const unwrapped = normalizeRawRatesToRatesFile(phpWrappedEnvelope, '/api/rates');
+    expect(unwrapped.pairs?.usd_iqd_parallel?.per100).toBe(168400);
+    expect(unwrapped.fetchedAtUtc).toBe(recentIso);
+    expect(unwrapped.updatedAt).toBe('1405-10-10');
+    expect(unwrapped.updatedAtTime).toBe('21:26');
+    expect(unwrapped.gold?.tehran18kGramToman).toBeGreaterThan(0);
+
+    const unwrappedFreshness = evaluateRateFreshness(unwrapped);
+    expect(unwrappedFreshness.level).toBe('fresh');
+    expect(unwrappedFreshness.stale).toBe(false);
+
+    const unwrappedFx = resolveFxRates(unwrapped, null, 'parallel');
+    const unwrappedConv = convertMultiCurrency(100, 'USD', unwrappedFx)!;
+    expect(unwrappedConv.iqd?.value).toBe(168400);
+    expect(unwrappedConv.iqd?.rateType).toBe('direct');
+    expect(unwrappedConv.iqd?.isEstimated).toBe(false);
+  });
 });
+
+
 
 
 

@@ -9,7 +9,14 @@ import {
   gregorianToHijriCalculated,
   gregorianToJalaali,
 } from '../lib/calendar';
-import { formatFaNumber, formatIsoDateFa, getEffectiveStatus } from '../lib/text';
+import { resolveFxRates } from '../lib/fxEngine';
+import { evaluateRateFreshness } from '../lib/rateFreshness';
+import {
+  formatFaNumber,
+  formatIsoDateFa,
+  getEffectiveStatus,
+  toPersianDigits,
+} from '../lib/text';
 import type { CityId, LoadedDataset, ManualRates } from '../types/data';
 
 interface TodaySummaryProps {
@@ -25,7 +32,7 @@ export const TodaySummary: React.FC<TodaySummaryProps> = ({
   manualRates,
   onNavigate,
 }) => {
-  const [activeDetail, setActiveDetail] = useState<string>('clocks');
+  const [activeDetail, setActiveDetail] = useState<string>('rate');
   const [now, setNow] = useState(() => new Date());
 
   useEffect(() => {
@@ -60,35 +67,30 @@ export const TodaySummary: React.FC<TodaySummaryProps> = ({
   const irWeekend = tehran.weekdayIndex === 5;
   const iqWeekend = baghdad.weekdayIndex === 5 || baghdad.weekdayIndex === 6;
 
-  const fetchedIqd = dataset.rates?.records.find(
-    (r) => r.currency === 'IQD' && getEffectiveStatus(r.status, r.validUntil, now) === 'verified'
-  );
-  const fetchedUsd = dataset.rates?.records.find(
-    (r) => r.currency === 'USD' && getEffectiveStatus(r.status, r.validUntil, now) === 'verified'
-  );
-  const fetchedEur = dataset.rates?.records.find(
-    (r) => r.currency === 'EUR' && getEffectiveStatus(r.status, r.validUntil, now) === 'verified'
-  );
-  const activeIqd = manualRates.iqdToman ?? fetchedIqd?.tomanPerUnit ?? null;
-  const activeUsd = manualRates.usdToman ?? fetchedUsd?.tomanPerUnit ?? null;
-  const activeEur = manualRates.eurToman ?? fetchedEur?.tomanPerUnit ?? null;
+  const resolvedFx = resolveFxRates(dataset.rates, manualRates);
+  const rateFreshness = evaluateRateFreshness(dataset.rates, now.getTime());
+  const activeIqd = resolvedFx.iqdToman?.rate ?? null;
+  const activeUsd = resolvedFx.usdToman?.rate ?? null;
+  const activeEur = resolvedFx.eurToman?.rate ?? null;
+  const iraqParallelPer100 = resolvedFx.usdToIqd ? Math.round(resolvedFx.usdToIqd.rate * 100) : null;
   const ratesUpdated = dataset.rates?.updatedAt ? formatIsoDateFa(dataset.rates.updatedAt) : '';
   const iqdSource = manualRates.iqdToman
     ? 'نرخ دستی شما'
-    : fetchedIqd?.tomanPerUnit
-    ? fetchedIqd.isFixture
-      ? 'آزمایشی'
-      : ratesUpdated
-      ? `${fetchedIqd.sourceName} · ${ratesUpdated}`
-      : fetchedIqd.sourceName
-    : 'تنظیم نشده';
+    : rateFreshness.isSeed
+      ? 'نمونه اولیه (نیاز به استعلام)'
+      : rateFreshness.stale
+        ? `نیاز به بروزرسانی · ${ratesUpdated || 'قبلی'}`
+        : iraqParallelPer100
+          ? `۱۰۰$ عراق: ${formatFaNumber(iraqParallelPer100, 0)} د.ع`
+          : ratesUpdated
+            ? `بروزرسانی · ${ratesUpdated}`
+            : 'نرخ بازار';
 
   const activeNotices = (dataset.notices?.notices ?? []).filter(
     (n) => getEffectiveStatus(n.status, n.validUntil, now) === 'verified'
   );
   const latestNotice = activeNotices[0] ?? null;
 
-  // Next prayer time for active city (Iraq timezone)
   const cityIdMap: Record<CityId, string> = {
     نجف: 'najaf',
     کربلا: 'karbala',
@@ -144,102 +146,105 @@ export const TodaySummary: React.FC<TodaySummaryProps> = ({
     notice: '#/tool/19',
   };
 
+  const cellClass = (key: string) =>
+    `text-right p-3.5 transition-colors cursor-pointer flex flex-col justify-between ${
+      activeDetail === key
+        ? 'bg-[var(--surface)] shadow-[inset_0_0_0_999px_var(--accent-soft),inset_-3px_0_0_0_var(--accent)]'
+        : 'bg-[var(--surface)] hover:bg-[var(--paper-2)]'
+    }`;
+
   return (
     <div
-      data-cat="mint"
       aria-label="خلاصه امروز"
       className="jk-card flex h-full flex-col overflow-hidden"
     >
-      {/* Jellykit Striped Pastel Top Bar */}
-      <div className="jk-stripes flex items-center justify-between gap-2 border-b border-[var(--edge)] bg-[var(--cat-soft)] px-4 py-3">
+      {/* Calm Header Band (No diagonal stripes) */}
+      <div className="flex items-center justify-between gap-2 border-b border-[var(--edge)] bg-[var(--paper-2)] px-4 py-3">
         <div className="min-w-0">
-          <div className="text-[14px] font-black text-[var(--ink)]">خلاصه زنده امروز</div>
-          <div className="text-[11.5px] font-semibold text-[var(--ink-2)] truncate">
-            {baghdad.weekdayFa} · {formatJalaaliDateFa(jalaaliToday)} · شهر {city}
+          <div className="text-[13.5px] font-bold text-[var(--ink)]">امروز در {city}</div>
+          <div className="text-[11.5px] font-medium text-[var(--ink-3)] truncate tabular-nums">
+            {baghdad.weekdayFa} · {toPersianDigits(formatJalaaliDateFa(jalaaliToday))}
           </div>
         </div>
-        <span className="shrink-0 font-mono text-[13px] font-black text-[var(--ink)] tabular-nums ltr-inline">
-          {baghdad.timeText.slice(0, 5)}
+        <span className="shrink-0 text-[14px] font-bold text-[var(--accent)] tabular-nums ltr-inline">
+          {toPersianDigits(baghdad.timeText.slice(0, 5))}
         </span>
       </div>
 
-      {/* Interactive Tactile Metric Tiles */}
-      <div className="grid grid-cols-2 gap-2.5 p-4 flex-1">
-        {/* 1. Clocks */}
-        <button
-          type="button"
-          onClick={() => setActiveDetail('clocks')}
-          data-cat="blue"
-          className={`jk-press text-right rounded-[var(--r)] border p-3 cursor-pointer flex flex-col justify-between ${
-            activeDetail === 'clocks'
-              ? 'border-[var(--ink)] bg-[var(--cat-tint)] shadow-[var(--sh-sm)]'
-              : 'border-[var(--edge)] bg-[var(--surface)]'
-          }`}
-        >
-          <div className="flex items-center justify-between gap-1.5">
-            <span className="jk-label">ساعت دو کشور</span>
-            <Clock className="size-3.5 text-[var(--ink-3)]" aria-hidden="true" />
-          </div>
-          <div className="mt-2 space-y-0.5 tabular-nums">
-            <div className="flex items-baseline justify-between text-[13px] font-black">
-              <span>عراق</span>
-              <span className="ltr-inline font-mono">{baghdad.timeText.slice(0, 5)}</span>
-            </div>
-            <div className="flex items-baseline justify-between text-[11.5px] font-semibold text-[var(--ink-3)]">
-              <span>ایران</span>
-              <span className="ltr-inline font-mono">{tehran.timeText.slice(0, 5)}</span>
-            </div>
-          </div>
-        </button>
-
-        {/* 2. Lunar Dates */}
-        <button
-          type="button"
-          onClick={() => setActiveDetail('lunar')}
-          data-cat="mint"
-          className={`jk-press text-right rounded-[var(--r)] border p-3 cursor-pointer flex flex-col justify-between ${
-            activeDetail === 'lunar'
-              ? 'border-[var(--ink)] bg-[var(--cat-tint)] shadow-[var(--sh-sm)]'
-              : 'border-[var(--edge)] bg-[var(--surface)]'
-          }`}
-        >
-          <div className="flex items-center justify-between gap-1.5">
-            <span className="jk-label">تاریخ قمری</span>
-            <Moon className="size-3.5 text-[var(--ink-3)]" aria-hidden="true" />
-          </div>
-          <div className="mt-2">
-            <div className="text-[13px] font-black truncate">
-              {sistaniAnnouncement && sistaniAnnouncement.hijriDay
-                ? `${sistaniAnnouncement.hijriDay} / ${sistaniAnnouncement.hijriMonth} (نجف)`
-                : formatHijriDateFa(calcHijri)}
-            </div>
-            <div className="text-[11px] font-semibold text-[var(--ink-3)] truncate mt-0.5">
-              {sistaniAnnouncement ? 'تطبیق نجف و ایران' : 'محاسباتی'}
-            </div>
-          </div>
-        </button>
-
-        {/* 3. Rate */}
+      {/* Flat Hairline-Divided Metric Grid (Zero nested boxes) */}
+      <div className="grid grid-cols-2 gap-px bg-[var(--edge)] flex-1">
+        {/* 1. Exchange Rate */}
         <button
           type="button"
           onClick={() => setActiveDetail('rate')}
-          data-cat="yellow"
-          className={`jk-press text-right rounded-[var(--r)] border p-3 cursor-pointer flex flex-col justify-between ${
-            activeDetail === 'rate'
-              ? 'border-[var(--ink)] bg-[var(--cat-tint)] shadow-[var(--sh-sm)]'
-              : 'border-[var(--edge)] bg-[var(--surface)]'
-          }`}
+          className={cellClass('rate')}
         >
           <div className="flex items-center justify-between gap-1.5">
             <span className="jk-label">هر ۱٬۰۰۰ دینار</span>
-            <Coins className="size-3.5 text-[var(--ink-3)]" aria-hidden="true" />
+            <Coins
+              className={`size-3.5 ${activeDetail === 'rate' ? 'text-[var(--accent)]' : 'text-[var(--ink-3)]'}`}
+              strokeWidth={1.75}
+              aria-hidden="true"
+            />
           </div>
           <div className="mt-2">
-            <div className="text-[13px] font-black tabular-nums truncate">
+            <div className="text-[14px] font-bold text-[var(--ink)] tabular-nums truncate">
               {activeIqd ? `${formatFaNumber(activeIqd * 1000)} تومان` : 'ورود نرخ دستی'}
             </div>
-            <div className="text-[11px] font-semibold text-[var(--ink-3)] truncate mt-0.5">
+            <div className="text-[11px] font-medium text-[var(--ink-3)] truncate mt-0.5 tabular-nums">
               {iqdSource}
+            </div>
+          </div>
+        </button>
+
+        {/* 2. Clocks */}
+        <button
+          type="button"
+          onClick={() => setActiveDetail('clocks')}
+          className={cellClass('clocks')}
+        >
+          <div className="flex items-center justify-between gap-1.5">
+            <span className="jk-label">ساعت دو کشور</span>
+            <Clock
+              className={`size-3.5 ${activeDetail === 'clocks' ? 'text-[var(--accent)]' : 'text-[var(--ink-3)]'}`}
+              strokeWidth={1.75}
+              aria-hidden="true"
+            />
+          </div>
+          <div className="mt-2 space-y-0.5 tabular-nums">
+            <div className="flex items-baseline justify-between text-[13.5px] font-bold text-[var(--ink)]">
+              <span>عراق</span>
+              <span className="ltr-inline">{toPersianDigits(baghdad.timeText.slice(0, 5))}</span>
+            </div>
+            <div className="flex items-baseline justify-between text-[11.5px] font-medium text-[var(--ink-3)]">
+              <span>ایران</span>
+              <span className="ltr-inline">{toPersianDigits(tehran.timeText.slice(0, 5))}</span>
+            </div>
+          </div>
+        </button>
+
+        {/* 3. Lunar Dates */}
+        <button
+          type="button"
+          onClick={() => setActiveDetail('lunar')}
+          className={cellClass('lunar')}
+        >
+          <div className="flex items-center justify-between gap-1.5">
+            <span className="jk-label">تاریخ قمری</span>
+            <Moon
+              className={`size-3.5 ${activeDetail === 'lunar' ? 'text-[var(--accent)]' : 'text-[var(--ink-3)]'}`}
+              strokeWidth={1.75}
+              aria-hidden="true"
+            />
+          </div>
+          <div className="mt-2">
+            <div className="text-[13px] font-bold text-[var(--ink)] truncate tabular-nums">
+              {sistaniAnnouncement && sistaniAnnouncement.hijriDay
+                ? toPersianDigits(`${sistaniAnnouncement.hijriDay} / ${sistaniAnnouncement.hijriMonth} (نجف)`)
+                : toPersianDigits(formatHijriDateFa(calcHijri))}
+            </div>
+            <div className="text-[11px] font-medium text-[var(--ink-3)] truncate mt-0.5">
+              {sistaniAnnouncement ? 'تطبیق نجف و ایران' : 'محاسباتی'}
             </div>
           </div>
         </button>
@@ -248,76 +253,80 @@ export const TodaySummary: React.FC<TodaySummaryProps> = ({
         <button
           type="button"
           onClick={() => setActiveDetail('holiday')}
-          data-cat="orange"
-          className={`jk-press text-right rounded-[var(--r)] border p-3 cursor-pointer flex flex-col justify-between ${
-            activeDetail === 'holiday'
-              ? 'border-[var(--ink)] bg-[var(--cat-tint)] shadow-[var(--sh-sm)]'
-              : 'border-[var(--edge)] bg-[var(--surface)]'
-          }`}
+          className={cellClass('holiday')}
         >
           <div className="flex items-center justify-between gap-1.5">
-            <span className="jk-label">وضعیت تعطیلی</span>
-            <Calendar className="size-3.5 text-[var(--ink-3)]" aria-hidden="true" />
+            <span className="jk-label">وضعیت کاری</span>
+            <Calendar
+              className={`size-3.5 ${activeDetail === 'holiday' ? 'text-[var(--accent)]' : 'text-[var(--ink-3)]'}`}
+              strokeWidth={1.75}
+              aria-hidden="true"
+            />
           </div>
           <div className="mt-2">
-            <div className="text-[13px] font-black truncate">
+            <div className="text-[13px] font-bold text-[var(--ink)] truncate">
               {iqHolidayToday || iqWeekend ? 'عراق: تعطیل' : 'عراق: روز کاری'}
             </div>
-            <div className="text-[11px] font-semibold text-[var(--ink-3)] truncate mt-0.5">
+            <div className="text-[11px] font-medium text-[var(--ink-3)] truncate mt-0.5">
               {irHolidayToday || irWeekend ? 'ایران: تعطیل' : 'ایران: روز کاری'}
             </div>
           </div>
         </button>
 
-        {/* 5. Latest Hawza Notice (Full-width bottom row inside card) */}
+        {/* 5. Latest Hawza Notice */}
         <button
           type="button"
           onClick={() => setActiveDetail('notice')}
-          data-cat="lavender"
-          className={`jk-press col-span-2 text-right rounded-[var(--r)] border p-3 cursor-pointer flex items-center justify-between gap-3 ${
+          className={`col-span-2 text-right px-3.5 py-3 transition-colors cursor-pointer flex items-center justify-between gap-3 ${
             activeDetail === 'notice'
-              ? 'border-[var(--ink)] bg-[var(--cat-tint)] shadow-[var(--sh-sm)]'
-              : 'border-[var(--edge)] bg-[var(--surface)]'
+              ? 'bg-[var(--surface)] shadow-[inset_0_0_0_999px_var(--accent-soft),inset_-3px_0_0_0_var(--accent)]'
+              : 'bg-[var(--surface)] hover:bg-[var(--paper-2)]'
           }`}
         >
           <div className="min-w-0">
             <div className="jk-label">آخرین اعلان حوزه و شهریه</div>
-            <div className="text-[13px] font-black truncate mt-0.5">
+            <div className="text-[12.5px] font-bold text-[var(--ink)] truncate mt-0.5">
               {latestNotice ? latestNotice.title : 'اعلان فعال تازه ثبت نشده'}
             </div>
           </div>
-          <ScrollText className="size-4 shrink-0 text-[var(--ink-3)]" aria-hidden="true" />
+          <ScrollText
+            className={`size-4 shrink-0 ${activeDetail === 'notice' ? 'text-[var(--accent)]' : 'text-[var(--ink-3)]'}`}
+            strokeWidth={1.75}
+            aria-hidden="true"
+          />
         </button>
-        {/* 6. Live Next Prayer Countdown for Active City */}
+
+        {/* 6. Next Prayer Countdown */}
         {nextPrayerInfo && (
           <button
             type="button"
             onClick={() => onNavigate('#/tool/14')}
-            className="jk-press col-span-2 text-right rounded-[var(--r)] border border-[var(--edge)] bg-[var(--paper-2)] hover:border-[var(--edge-strong)] px-3 py-2.5 cursor-pointer flex items-center justify-between gap-2"
+            className="col-span-2 text-right bg-[var(--surface)] hover:bg-[var(--paper-2)] px-3.5 py-2.5 transition-colors cursor-pointer flex items-center justify-between gap-2"
           >
             <div className="flex items-center gap-2 min-w-0">
-              <Compass className="size-4 shrink-0 text-[var(--turq)]" aria-hidden="true" />
+              <Compass className="size-4 shrink-0 text-[var(--accent)]" strokeWidth={1.75} aria-hidden="true" />
               <div className="min-w-0">
-                <div className="text-[11.5px] font-bold text-[var(--ink-2)] truncate">
-                  وقت شرعی بعدی {city}: <strong className="text-[var(--ink)]">{nextPrayerInfo.label}</strong>
+                <div className="text-[12px] font-medium text-[var(--ink-2)] truncate">
+                  وقت شرعی بعدی {city}:{' '}
+                  <strong className="font-bold text-[var(--ink)]">{nextPrayerInfo.label}</strong>
                 </div>
-                <div className="text-[10.5px] text-[var(--ink-3)] tabular-nums">
-                  تا {nextPrayerInfo.remText}
+                <div className="text-[11px] text-[var(--ink-3)] tabular-nums">
+                  {nextPrayerInfo.remText}
                 </div>
               </div>
             </div>
-            <span className="shrink-0 font-mono text-[13px] font-black text-[var(--ink)] tabular-nums ltr-inline px-2 py-0.5 rounded-md bg-[var(--surface)] border border-[var(--edge)]">
-              {nextPrayerInfo.timeText}
+            <span className="shrink-0 text-[13.5px] font-bold text-[var(--ink)] tabular-nums ltr-inline">
+              {toPersianDigits(nextPrayerInfo.timeText)}
             </span>
           </button>
         )}
       </div>
 
-      {/* Interactive Detail Bar */}
-      <div className="border-t border-[var(--edge)] bg-[var(--paper-2)] px-4 py-3 flex items-center justify-between gap-3 text-[12px]">
+      {/* Interactive Detail Footer Bar */}
+      <div className="border-t border-[var(--edge)] bg-[var(--paper-2)] px-4 py-2.5 flex items-center justify-between gap-3 text-[12px]">
         <div className="min-w-0 text-[var(--ink-2)] leading-snug">
           {activeDetail === 'clocks' && (
-            <span>
+            <span className="tabular-nums">
               بغداد/نجف ({baghdad.isoDate}) · تهران ({tehran.isoDate})
             </span>
           )}
@@ -338,11 +347,13 @@ export const TodaySummary: React.FC<TodaySummaryProps> = ({
             <span className="tabular-nums">
               {activeIqd
                 ? `دینار: ${formatFaNumber(activeIqd, 2)} ت${
-                    activeUsd ? ` · دلار: ${formatFaNumber(activeUsd, 0)} ت` : ''
-                  }${activeEur ? ` · یورو: ${formatFaNumber(activeEur, 0)} ت` : ''}${
-                    ratesUpdated ? ` (${ratesUpdated})` : ''
-                  }`
-                : 'نرخ صرافی یا فید emam.my را در مبدل ارز تنظیم کنید.'}
+                    activeUsd ? ` · دلار ایران: ${formatFaNumber(activeUsd, 0)} ت` : ''
+                  }${
+                    iraqParallelPer100
+                      ? ` · ۱۰۰$ عراق: ${formatFaNumber(iraqParallelPer100, 0)} د.ع`
+                      : ''
+                  }${activeEur ? ` · یورو: ${formatFaNumber(activeEur, 0)} ت` : ''}`
+                : 'نرخ صرافی محله را در مبدل ارز تنظیم کنید.'}
             </span>
           )}
           {activeDetail === 'notice' && (
@@ -358,7 +369,7 @@ export const TodaySummary: React.FC<TodaySummaryProps> = ({
           className="jk-btn jk-btn-primary shrink-0 !min-h-[34px] !px-3 !text-[12px]"
         >
           <span>باز کردن</span>
-          <ArrowLeft className="size-3.5" aria-hidden="true" />
+          <ArrowLeft className="size-3.5" strokeWidth={1.75} aria-hidden="true" />
         </button>
       </div>
     </div>

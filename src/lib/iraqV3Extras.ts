@@ -22,6 +22,8 @@ export interface GoldConvertInput {
   priceCurrency?: GoldCurrency;
   iqdToman: number | null;
   usdToman: number | null;
+  /** Optional direct Iraq USD -> IQD rate (IQD per 1 USD) to avoid Toman-pivot distortion */
+  usdToIqd?: number | null;
   iran18kGramToman?: number | null;
 }
 
@@ -68,6 +70,11 @@ export function convertIraqIranGold(input: GoldConvertInput): GoldConvertResult 
     input.unitPrice > 0 &&
     safeAmount > 0;
 
+  const directUsdToIqd =
+    typeof input.usdToIqd === 'number' && Number.isFinite(input.usdToIqd) && input.usdToIqd > 0
+      ? input.usdToIqd
+      : null;
+
   if (hasPrice) {
     const rawTotal = safeAmount * (input.unitPrice as number);
     const cur = input.priceCurrency ?? 'IQD';
@@ -76,7 +83,9 @@ export function convertIraqIranGold(input: GoldConvertInput): GoldConvertResult 
       if (input.iqdToman && input.iqdToman > 0) {
         totalPriceToman = rawTotal * input.iqdToman;
       }
-      if (totalPriceToman !== null && input.usdToman && input.usdToman > 0) {
+      if (directUsdToIqd) {
+        totalPriceUsd = rawTotal / directUsdToIqd;
+      } else if (totalPriceToman !== null && input.usdToman && input.usdToman > 0) {
         totalPriceUsd = totalPriceToman / input.usdToman;
       }
     } else if (cur === 'USD') {
@@ -84,7 +93,9 @@ export function convertIraqIranGold(input: GoldConvertInput): GoldConvertResult 
       if (input.usdToman && input.usdToman > 0) {
         totalPriceToman = rawTotal * input.usdToman;
       }
-      if (totalPriceToman !== null && input.iqdToman && input.iqdToman > 0) {
+      if (directUsdToIqd) {
+        totalPriceIqd = rawTotal * directUsdToIqd;
+      } else if (totalPriceToman !== null && input.iqdToman && input.iqdToman > 0) {
         totalPriceIqd = totalPriceToman / input.iqdToman;
       }
     } else {

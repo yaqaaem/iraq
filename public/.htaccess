@@ -14,8 +14,10 @@ ServerSignature Off
     RewriteRule ^api/(lib|storage|_private)(/|$) - [F,L]
 
     # Clean internal PHP API routes (keeps Frontend URLs identical without Node.js)
+    RewriteRule ^api/rates/?$ api/rates.php [L,QSA]
     RewriteRule ^api/gold-live/?$ api/gold-live.php [L,QSA]
     RewriteRule ^api/flight-deals/?$ api/flight-deals.php [L,QSA]
+    RewriteRule ^api/weather-aqi/?$ api/weather-aqi.php [L,QSA]
     RewriteRule ^api/stats/click/?$ api/stats-click.php [L,QSA]
     RewriteRule ^api/stats/popular/?$ api/stats-popular.php [L,QSA]
     RewriteRule ^api/health/?$ api/health.php [L,QSA]
@@ -36,10 +38,10 @@ ServerSignature Off
 <IfModule mod_headers.c>
     Header always set X-Content-Type-Options "nosniff"
     Header always set Referrer-Policy "strict-origin-when-cross-origin"
-    Header always set Permissions-Policy "camera=(), microphone=(), geolocation=()"
+    Header always set Permissions-Policy "camera=(self), microphone=(self), geolocation=()"
 
     # Always serve fresh index.html, PWA service worker, manifest, and live rates.json
-    <FilesMatch "^(index\.html|rates\.json|sw\.js|registerSW\.js|manifest\.webmanifest)$">
+    <FilesMatch "^(index\.html|rates\.json|rates\.seed\.json|sw\.js|registerSW\.js|manifest\.webmanifest)$">
         Header set Cache-Control "no-store, no-cache, must-revalidate, max-age=0"
     </FilesMatch>
 </IfModule>

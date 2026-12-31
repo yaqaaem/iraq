@@ -43,8 +43,8 @@ export const PopularToolsPage: React.FC<PopularToolsPageProps> = ({
 
       <div className="jk-card p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <span className="flex size-10 items-center justify-center rounded-lg border-2 border-[var(--edge-strong)] bg-[var(--yellow)] text-[#111]">
-            <Flame className="w-5 h-5" />
+          <span className="iy-icon-badge size-10">
+            <Flame className="w-5 h-5" strokeWidth={1.75} />
           </span>
           <div>
             <div className="text-sm font-black text-[var(--ink)]">
@@ -86,14 +86,11 @@ export const PopularToolsPage: React.FC<PopularToolsPageProps> = ({
                   onClick={() => onNavigate(entry.item.route)}
                   className="group w-full flex items-center gap-3 px-4 py-3 text-right hover:bg-[var(--surface-2)] transition-colors cursor-pointer"
                 >
-                  <span className="w-8 shrink-0 font-mono text-base font-black text-[var(--ink-3)] tabular-nums">
-                    {String(idx + 1).padStart(2, '0')}
+                  <span className="w-7 shrink-0 text-sm font-black text-[var(--ink-3)] tabular-nums text-center">
+                    {formatFaNumber(idx + 1)}
                   </span>
 
-                  <span
-                    data-cat={entry.theme.catKey}
-                    className="flex size-8 shrink-0 items-center justify-center rounded-[5px] border-2 border-[var(--edge-strong)] bg-[var(--cat)] text-[#111]"
-                  >
+                  <span className="iy-icon-badge size-8">
                     <Icon className="w-4 h-4" />
                   </span>
 
@@ -109,7 +106,7 @@ export const PopularToolsPage: React.FC<PopularToolsPageProps> = ({
                     {entry.clicks > 0 && (
                       <div className="h-1.5 w-full max-w-md rounded-full bg-[var(--paper-2)] overflow-hidden">
                         <div
-                          className="h-full rounded-full bg-[var(--ink)] transition-all"
+                          className="h-full rounded-full bg-[var(--accent)] transition-all"
                           style={{ width: `${pct}%` }}
                         />
                       </div>
@@ -117,7 +114,7 @@ export const PopularToolsPage: React.FC<PopularToolsPageProps> = ({
                   </div>
 
                   <div className="flex items-center gap-2 shrink-0">
-                    <span className="rounded-md border border-[var(--edge)] bg-[var(--paper-2)] px-2.5 py-1 font-mono text-xs font-black text-[var(--ink)] tabular-nums">
+                    <span className="rounded-md border border-[var(--edge)] bg-[var(--paper-2)] px-2.5 py-1 text-xs font-black text-[var(--ink)] tabular-nums">
                       {formatFaNumber(entry.clicks)}
                     </span>
                     <ArrowLeft className="w-4 h-4 text-[var(--ink-3)] group-hover:-translate-x-1 transition-transform" />

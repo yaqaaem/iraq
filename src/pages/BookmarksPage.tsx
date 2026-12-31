@@ -37,7 +37,7 @@ export const BookmarksPage: React.FC<BookmarksPageProps> = ({
           <button
             type="button"
             onClick={() => onNavigate('#/')}
-            className="jk-btn jk-btn-yellow mt-1"
+            className="jk-btn jk-btn-primary mt-1"
           >
             <span>بازگشت به داشبورد</span>
             <ArrowLeft className="size-4" />
@@ -62,9 +62,8 @@ export const BookmarksPage: React.FC<BookmarksPageProps> = ({
                     className="flex items-start gap-3 text-right flex-1 min-w-0 cursor-pointer"
                   >
                     <span
-                      data-cat={theme.catKey}
                       aria-hidden="true"
-                      className="flex size-10 shrink-0 items-center justify-center rounded-[6px] border-2 border-[var(--edge-strong)] bg-[var(--cat)] text-[#111] transition-transform group-hover:rotate-[-6deg]"
+                      className="iy-icon-badge size-10"
                     >
                       <Icon className="size-5" />
                     </span>

@@ -39,7 +39,8 @@ interface RenderedPreviewPage {
 
 async function renderImageWithRotationToPngBytes(
   file: File,
-  rotation: 0 | 90 | 180 | 270
+  rotation: 0 | 90 | 180 | 270,
+  enhanceScan = false
 ): Promise<{ bytes: Uint8Array; width: number; height: number }> {
   const url = URL.createObjectURL(file);
   try {
@@ -59,7 +60,11 @@ async function renderImageWithRotationToPngBytes(
 
     ctx.translate(canvas.width / 2, canvas.height / 2);
     ctx.rotate((rotation * Math.PI) / 180);
+    if (enhanceScan) {
+      ctx.filter = 'grayscale(100%) contrast(155%) brightness(108%)';
+    }
     ctx.drawImage(img, -img.naturalWidth / 2, -img.naturalHeight / 2);
+    ctx.filter = 'none';
 
     const blob = await new Promise<Blob>((resolve, reject) => {
       canvas.toBlob(
@@ -87,6 +92,7 @@ export const PdfToolsPage: React.FC<PdfToolsPageProps> = ({
 
   // Mode 1: Images -> PDF
   const [images, setImages] = useState<ImageQueueItem[]>([]);
+  const [enhanceScan, setEnhanceScan] = useState(false);
   const [imgError, setImgError] = useState('');
   const [buildingPdf, setBuildingPdf] = useState(false);
 
@@ -175,7 +181,11 @@ export const PdfToolsPage: React.FC<PdfToolsPageProps> = ({
     try {
       const doc = await PDFDocument.create();
       for (const item of images) {
-        const rendered = await renderImageWithRotationToPngBytes(item.file, item.rotation);
+        const rendered = await renderImageWithRotationToPngBytes(
+          item.file,
+          item.rotation,
+          enhanceScan
+        );
         const embedded = await doc.embedPng(rendered.bytes);
         const page = doc.addPage([rendered.width, rendered.height]);
         page.drawImage(embedded, {
@@ -413,16 +423,25 @@ export const PdfToolsPage: React.FC<PdfToolsPageProps> = ({
       {mode === 'img2pdf' && (
         <div className="jk-card p-4 sm:p-5 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <label className="min-h-[44px] px-4 rounded-xl border border-dashed border-[var(--ink)] text-[var(--ink)] font-black text-sm font-semibold inline-flex items-center gap-2 cursor-pointer hover:bg-[#F0F7F6] dark:hover:bg-[#142624]">
-              <span>انتخاب تصاویر صفحات جزوه</span>
-              <input
-                type="file"
-                accept="image/*"
-                multiple
-                onChange={handleAddImages}
-                className="sr-only"
-              />
-            </label>
+            <div className="flex flex-wrap items-center gap-2">
+              <label className="min-h-[44px] px-4 rounded-xl border border-dashed border-[var(--ink)] text-[var(--ink)] font-black text-sm inline-flex items-center gap-2 cursor-pointer hover:bg-[#F0F7F6] dark:hover:bg-[#142624]">
+                <span>انتخاب تصاویر صفحات جزوه یا مدارک</span>
+                <input
+                  type="file"
+                  accept="image/*"
+                  multiple
+                  onChange={handleAddImages}
+                  className="sr-only"
+                />
+              </label>
+              <button
+                type="button"
+                onClick={() => setEnhanceScan((v) => !v)}
+                className={`jk-chip !min-h-[42px] !text-xs ${enhanceScan ? 'jk-chip-on' : ''}`}
+              >
+                {enhanceScan ? 'بهبود اسکن سیاه‌وسفید: فعال' : 'حالت اسکن واضح (تقویت کنتراست متن)'}
+              </button>
+            </div>
 
             {images.length > 0 && (
               <button

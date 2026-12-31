@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
-import { Database, Download, Moon, RefreshCw, Sun, Trash2, Upload, XCircle } from 'lucide-react';
+import { Check, Database, Download, Moon, Palette, RefreshCw, Sun, Trash2, Upload, XCircle } from 'lucide-react';
 import { PageHeader } from '../components/PageHeader';
 import { CITIES } from '../data/catalog';
 import { validateBackupPayload, type BackupValidationResult } from '../lib/storage';
 import { formatFaNumber } from '../lib/text';
+import { VISUAL_THEMES, normalizeVisualTheme } from '../lib/themeManager';
 import type { AppUserState, CityId, LoadedDataset } from '../types/data';
 
 interface SettingsPageProps {
@@ -86,11 +87,66 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
         </div>
       )}
 
-      {/* General preferences */}
-      <section className="jk-card p-5 space-y-4">
-        <h3 className="text-[16px] font-black text-[var(--ink)]">ظاهر و شهر پیش‌فرض</h3>
+      {/* General preferences + 3-Theme Studio */}
+      <section className="jk-card p-5 space-y-5">
+        <div className="flex items-center justify-between gap-2">
+          <h3 className="text-[16px] font-bold text-[var(--ink)] flex items-center gap-2">
+            <Palette className="size-4 text-[var(--accent)]" strokeWidth={1.75} aria-hidden="true" />
+            <span>ظاهر، انتخاب تم و شهر پیش‌فرض</span>
+          </h3>
+        </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        {/* 3 Visual Themes Picker */}
+        <div className="space-y-2">
+          <span className="block jk-label">انتخاب یکی از ۳ تم طراحی‌شده عراقیار</span>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3" role="radiogroup" aria-label="انتخاب تم ظاهری عراقیار">
+            {VISUAL_THEMES.map((item) => {
+              const activeVisual = normalizeVisualTheme(state.visualTheme);
+              const selected = activeVisual === item.id;
+              const swatches = state.theme === 'dark' ? item.swatchesDark : item.swatchesLight;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={selected}
+                  onClick={() => onUpdateState((prev) => ({ ...prev, visualTheme: item.id }))}
+                  className={`rounded-[var(--r)] border p-3.5 text-right transition-colors cursor-pointer flex flex-col justify-between gap-3 ${
+                    selected
+                      ? 'border-[var(--accent)] bg-[var(--accent-soft)]'
+                      : 'border-[var(--edge)] bg-[var(--surface)] hover:border-[var(--edge-strong)] hover:bg-[var(--paper-2)]'
+                  }`}
+                >
+                  <div className="space-y-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[13.5px] font-bold text-[var(--ink)]">{item.nameFa}</span>
+                      {selected && (
+                        <Check className="size-4 text-[var(--accent)] shrink-0" strokeWidth={2.2} aria-hidden="true" />
+                      )}
+                    </div>
+                    <p className="text-[11.5px] text-[var(--ink-2)] leading-relaxed">
+                      {item.descriptionFa}
+                    </p>
+                  </div>
+                  <div className="flex items-center justify-between pt-2 border-t border-[var(--line-soft)]">
+                    <span className="text-[11px] font-semibold text-[var(--ink-3)]">پالت فعال</span>
+                    <span className="inline-flex items-center gap-1" aria-hidden="true">
+                      {swatches.map((hex, i) => (
+                        <span
+                          key={i}
+                          className="size-4 rounded-full border border-black/15"
+                          style={{ backgroundColor: hex }}
+                        />
+                      ))}
+                    </span>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-[var(--line-soft)]">
           <div>
             <label htmlFor="set-city" className="block jk-label mb-1.5">
               شهر پیش‌فرض
@@ -105,7 +161,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                   newcomerProfile: { ...prev.newcomerProfile, city: e.target.value as CityId },
                 }))
               }
-              className="jk-field w-full min-h-[44px] px-3 text-sm font-bold cursor-pointer"
+              className="jk-field w-full min-h-[42px] px-3 text-sm font-semibold cursor-pointer"
             >
               {CITIES.map((c) => (
                 <option key={c} value={c}>
@@ -116,22 +172,22 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
           </div>
 
           <div>
-            <span className="block jk-label mb-1.5">پوسته نمایش</span>
+            <span className="block jk-label mb-1.5">حالت نور صفحه</span>
             <div className="grid grid-cols-2 gap-2">
               <button
                 type="button"
                 onClick={() => onUpdateState((prev) => ({ ...prev, theme: 'light' }))}
-                className={`jk-btn ${state.theme === 'light' ? 'jk-btn-yellow' : ''}`}
+                className={`jk-btn ${state.theme === 'light' ? 'jk-btn-primary' : ''}`}
               >
-                <Sun className="size-4" />
-                <span>روشن کاغذی</span>
+                <Sun className="size-4" strokeWidth={1.75} />
+                <span>حالت روشن</span>
               </button>
               <button
                 type="button"
                 onClick={() => onUpdateState((prev) => ({ ...prev, theme: 'dark' }))}
                 className={`jk-btn ${state.theme === 'dark' ? 'jk-btn-primary' : ''}`}
               >
-                <Moon className="size-4" />
+                <Moon className="size-4" strokeWidth={1.75} />
                 <span>حالت تاریک</span>
               </button>
             </div>

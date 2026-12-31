@@ -355,7 +355,7 @@ export const ClassifiedsPage: React.FC<ClassifiedsPageProps> = ({
                 <div className="flex items-start justify-between gap-2">
                   <div className="space-y-1">
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="rounded bg-[var(--yellow)] border border-[var(--edge-strong)] px-2 py-0.5 text-[10.5px] font-black text-[#111]">
+                      <span className="rounded bg-[var(--accent-soft)] border border-[var(--edge)] px-2 py-0.5 text-[10.5px] font-extrabold text-[var(--accent)]">
                         {CAT_LABELS[ad.category]}
                       </span>
                       <span className="rounded border border-[var(--edge)] bg-[var(--paper-2)] px-2 py-0.5 text-[10.5px] font-bold">

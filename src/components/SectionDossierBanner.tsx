@@ -30,14 +30,14 @@ export const SectionDossierBanner: React.FC<SectionDossierBannerProps> = ({
   return (
     <section
       aria-label="پرونده پژوهشی مستند این بخش"
-      className="no-print mt-8 rounded-xl border-2 border-[var(--edge-strong)] bg-[var(--surface)] p-4 shadow-[var(--sh-sm)] space-y-3"
+      className="no-print mt-8 jk-card p-4 sm:p-5 space-y-3"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <span className="flex size-8 items-center justify-center rounded-md border-2 border-[var(--edge-strong)] bg-[var(--mint)] text-[#111]">
-            <FileCheck2 className="size-4" />
+        <div className="flex items-center gap-2.5">
+          <span className="iy-icon-badge size-8">
+            <FileCheck2 className="size-4" strokeWidth={1.75} />
           </span>
-            <div>
+          <div>
             <h2 className="text-sm font-black text-[var(--ink)]">
               پرونده جامع و مستند این بخش
             </h2>
@@ -49,7 +49,7 @@ export const SectionDossierBanner: React.FC<SectionDossierBannerProps> = ({
         <button
           type="button"
           onClick={() => onNavigate('#/dossiers')}
-          className="text-xs font-extrabold text-[var(--ink-2)] hover:text-[var(--ink)] underline underline-offset-4 cursor-pointer"
+          className="text-xs font-extrabold text-[var(--accent)] hover:underline underline-offset-4 cursor-pointer"
         >
           مشاهده کل ۲۳ پرونده
         </button>
@@ -61,11 +61,11 @@ export const SectionDossierBanner: React.FC<SectionDossierBannerProps> = ({
             key={unit.id}
             type="button"
             onClick={() => onNavigate(`#/dossier/${unit.id}`)}
-            className="group flex items-start justify-between gap-3 rounded-lg border-2 border-[var(--edge)] bg-[var(--paper-2)]/70 p-3 text-right hover:border-[var(--edge-strong)] hover:bg-[var(--surface)] transition-colors cursor-pointer"
+            className="group flex items-start justify-between gap-3 rounded-[var(--r)] border border-[var(--edge)] bg-[var(--paper-2)]/70 p-3 text-right hover:border-[var(--edge-strong)] hover:bg-[var(--surface)] transition-colors cursor-pointer"
           >
             <div className="min-w-0 space-y-1">
               <div className="flex flex-wrap items-center gap-1.5 text-[10.5px] font-extrabold">
-                <span className="rounded bg-[var(--yellow)]/80 px-1.5 py-0.5 text-[#111]">
+                <span className="rounded border border-[var(--edge)] bg-[var(--accent-soft)] px-2 py-0.5 text-[var(--accent)]">
                   {unit.category}
                 </span>
               </div>
@@ -78,7 +78,7 @@ export const SectionDossierBanner: React.FC<SectionDossierBannerProps> = ({
                 </p>
               )}
             </div>
-            <span className="flex size-7 shrink-0 items-center justify-center rounded-md border border-[var(--edge)] bg-[var(--surface)] text-[var(--ink)] group-hover:-translate-x-0.5 transition-transform">
+            <span className="flex size-7 shrink-0 items-center justify-center rounded-md border border-[var(--edge)] bg-[var(--surface)] text-[var(--ink-2)] group-hover:-translate-x-0.5 transition-transform">
               <ChevronLeft className="size-4" />
             </span>
           </button>

@@ -45,9 +45,16 @@ export default defineConfig({
         ],
       },
       workbox: {
+        skipWaiting: true,
+        clientsClaim: true,
+        navigateFallbackDenylist: [/^\/api\//, /^\/data\//],
         globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2}'],
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
         runtimeCaching: [
+          {
+            urlPattern: /\/api\/(?:health|stats)|\/api\/.*refresh=1/i,
+            handler: 'NetworkOnly',
+          },
           {
             urlPattern: /\/data\/rates\.json(\?.*)?$/i,
             handler: 'NetworkFirst',
@@ -66,7 +73,7 @@ export default defineConfig({
             handler: 'NetworkFirst',
             options: {
               cacheName: 'iraqyar-api-cache',
-              networkTimeoutSeconds: 6,
+              networkTimeoutSeconds: 8,
               expiration: {
                 maxEntries: 20,
                 maxAgeSeconds: 60 * 60 * 12,

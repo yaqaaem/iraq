@@ -3,6 +3,7 @@ import { Plus, ShoppingBag, Trash2, Trophy } from 'lucide-react';
 import { PageHeader } from '../../components/PageHeader';
 import { compareMarketUnitPrices, type MarketProductItem } from '../../lib/iraqV4Extras';
 import { formatFaNumber, parseLocalizedNumber } from '../../lib/text';
+import { GROCERY_BASKET_SAMPLES } from '../../lib/v5Data';
 import type { LoadedDataset, ManualRates } from '../../types/data';
 
 interface UnitPriceComparePageProps {
@@ -215,6 +216,92 @@ export const UnitPriceComparePage: React.FC<UnitPriceComparePageProps> = ({
           })}
         </div>
       )}
+
+      {/* Iraq vs Iran Essential Grocery Basket Reference (Brief #11) */}
+      <section className="jk-card p-5 space-y-3.5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="text-sm sm:text-base font-black text-[var(--ink)]">
+              مقایسه سبد اقلام ضروری خوراکی (بازار عراق ↔ ایران)
+            </h2>
+            <p className="text-xs text-[var(--ink-2)] mt-0.5">
+              نرخ‌های نمونه برآوردی با تبدیل آنی دینار به تومان بر اساس نرخ روز؛ روی هر قلم بزنید تا مستقیم وارد محاسبه‌گر بالا شود.
+            </p>
+          </div>
+          <span className="rounded border border-[var(--edge)] bg-[var(--paper-2)] px-2.5 py-1 text-[11px] font-bold">
+            برآوردی — نیازمند تطبیق با فروشگاه محله
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+          {GROCERY_BASKET_SAMPLES.map((g) => {
+            const safeRate = iqdToman && iqdToman > 0 ? iqdToman : 186.3;
+            const iraqToman = Math.round(g.iraqTypicalIqd * safeRate);
+            const cheaperInIraq = iraqToman <= g.iranTypicalToman;
+            return (
+              <div
+                key={g.id}
+                className="rounded-[var(--r)] border border-[var(--edge)] bg-[var(--paper-2)] p-3.5 space-y-2 text-xs"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <div className="font-black text-[var(--ink)]">{g.name}</div>
+                    <div className="text-[11px] text-[var(--ink-3)]">{g.unitLabel}</div>
+                  </div>
+                  <span
+                    className={`rounded px-2 py-0.5 text-[10.5px] font-black shrink-0 ${
+                      cheaperInIraq
+                        ? 'bg-emerald-600 text-white'
+                        : 'bg-amber-500/20 text-amber-800 dark:text-amber-200'
+                    }`}
+                  >
+                    {cheaperInIraq ? 'در عراق به‌صرفه‌تر' : 'در ایران ارزان‌تر'}
+                  </span>
+                </div>
+                <div className="space-y-1 tabular-nums">
+                  <div className="flex justify-between">
+                    <span className="text-[var(--ink-2)]">برآورد عراق:</span>
+                    <strong>
+                      {formatFaNumber(g.iraqTypicalIqd)} دینار (≈ {formatFaNumber(iraqToman)} ت)
+                    </strong>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-[var(--ink-2)]">برآورد ایران:</span>
+                    <strong>{formatFaNumber(g.iranTypicalToman)} تومان</strong>
+                  </div>
+                </div>
+                <p className="text-[11px] text-[var(--ink-3)] leading-5">{g.note}</p>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setRows([
+                      {
+                        id: `${g.id}-iq`,
+                        name: `${g.name} (عراق)`,
+                        priceStr: String(g.iraqTypicalIqd),
+                        currency: 'IQD',
+                        qtyStr: '1',
+                        unit: 'piece',
+                      },
+                      {
+                        id: `${g.id}-ir`,
+                        name: `${g.name} (ایران)`,
+                        priceStr: String(g.iranTypicalToman),
+                        currency: 'TOMAN',
+                        qtyStr: '1',
+                        unit: 'piece',
+                      },
+                    ])
+                  }
+                  className="jk-btn w-full !min-h-[32px] !text-[11px]"
+                >
+                  بارگذاری در مقایسه‌گر بالا
+                </button>
+              </div>
+            );
+          })}
+        </div>
+      </section>
     </div>
   );
 };

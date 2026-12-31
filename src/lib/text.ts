@@ -9,6 +9,12 @@ export function toLatinDigits(input: string): string {
     .replace(/[٠-٩]/g, (ch) => String(ARABIC_DIGITS.indexOf(ch)));
 }
 
+export function toPersianDigits(input: string): string {
+  return input
+    .replace(/[0-9]/g, (d) => PERSIAN_DIGITS[Number(d)] ?? d)
+    .replace(/[٠-٩]/g, (ch) => PERSIAN_DIGITS[ARABIC_DIGITS.indexOf(ch)] ?? ch);
+}
+
 export function normalizeSearchText(input: string): string {
   return toLatinDigits(input)
     .toLowerCase()

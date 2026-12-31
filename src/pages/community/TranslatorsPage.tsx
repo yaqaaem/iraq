@@ -208,9 +208,9 @@ export const TranslatorsPage: React.FC<TranslatorsPageProps> = ({
             <button
               type="button"
               onClick={() => setMode('offer')}
-              className={`rounded-lg border-2 py-2.5 text-xs font-black cursor-pointer ${
+              className={`rounded-lg border py-2.5 text-xs font-black cursor-pointer transition-colors ${
                 mode === 'offer'
-                  ? 'border-[var(--edge-strong)] bg-[var(--mint)] text-[#111]'
+                  ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]'
                   : 'border-[var(--edge)] bg-[var(--surface)] text-[var(--ink-2)]'
               }`}
             >
@@ -219,9 +219,9 @@ export const TranslatorsPage: React.FC<TranslatorsPageProps> = ({
             <button
               type="button"
               onClick={() => setMode('request')}
-              className={`rounded-lg border-2 py-2.5 text-xs font-black cursor-pointer ${
+              className={`rounded-lg border py-2.5 text-xs font-black cursor-pointer transition-colors ${
                 mode === 'request'
-                  ? 'border-[var(--edge-strong)] bg-[var(--yellow)] text-[#111]'
+                  ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]'
                   : 'border-[var(--edge)] bg-[var(--surface)] text-[var(--ink-2)]'
               }`}
             >

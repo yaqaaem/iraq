@@ -1,7 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Calculator, Copy, Scale, Wallet } from 'lucide-react';
+import { Calculator, CalendarPlus, Copy, Scale, Wallet } from 'lucide-react';
 import { PageHeader } from '../../components/PageHeader';
 import { useToast } from '../../components/Toast';
+import { buildOccasionIcs } from '../../lib/iraqV3Extras';
 import { calculateFitrah, calculateMultiCurrencyKhums } from '../../lib/iraqV4Extras';
 import { formatFaNumber, parseLocalizedNumber } from '../../lib/text';
 import type { LoadedDataset, ManualRates } from '../../types/data';
@@ -39,6 +40,11 @@ export const ShariaFinancePage: React.FC<ShariaFinancePageProps> = ({
 
   // Khums state (persisted locally on user's device only)
   const [khumsDate, setKhumsDate] = useState('۱ محرم');
+  const [khumsReminderIso, setKhumsReminderIso] = useState(() => {
+    const d = new Date();
+    d.setDate(d.getDate() + 30);
+    return d.toISOString().slice(0, 10);
+  });
   const [cashIqdStr, setCashIqdStr] = useState('500000');
   const [cashTomanStr, setCashTomanStr] = useState('15000000');
   const [cashUsdStr, setCashUsdStr] = useState('200');
@@ -125,9 +131,9 @@ export const ShariaFinancePage: React.FC<ShariaFinancePageProps> = ({
         <button
           type="button"
           onClick={() => setTab('fitrah')}
-          className={`flex items-center justify-center gap-2 rounded-lg border-2 py-2.5 text-xs sm:text-sm font-black cursor-pointer ${
+          className={`flex items-center justify-center gap-2 rounded-lg border py-2.5 text-xs sm:text-sm font-black cursor-pointer transition-colors ${
             tab === 'fitrah'
-              ? 'border-[var(--edge-strong)] bg-[var(--yellow)] text-[#111]'
+              ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]'
               : 'border-[var(--edge)] bg-[var(--surface)] text-[var(--ink-2)]'
           }`}
         >
@@ -137,9 +143,9 @@ export const ShariaFinancePage: React.FC<ShariaFinancePageProps> = ({
         <button
           type="button"
           onClick={() => setTab('khums')}
-          className={`flex items-center justify-center gap-2 rounded-lg border-2 py-2.5 text-xs sm:text-sm font-black cursor-pointer ${
+          className={`flex items-center justify-center gap-2 rounded-lg border py-2.5 text-xs sm:text-sm font-black cursor-pointer transition-colors ${
             tab === 'khums'
-              ? 'border-[var(--edge-strong)] bg-[var(--mint)] text-[#111]'
+              ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]'
               : 'border-[var(--edge)] bg-[var(--surface)] text-[var(--ink-2)]'
           }`}
         >
@@ -320,11 +326,48 @@ export const ShariaFinancePage: React.FC<ShariaFinancePageProps> = ({
           </div>
 
           <div className="lg:col-span-6 jk-card p-5 space-y-4">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-sm font-black text-[var(--ink)]">جمع‌بندی سال خمسی ({khumsDate})</h2>
-              <button type="button" onClick={copySummary} className="jk-btn !min-h-[34px] !text-xs">
-                <Copy className="w-3.5 h-3.5" />
-                <span>کپی گزارش</span>
+              <div className="flex items-center gap-1.5">
+                <button type="button" onClick={copySummary} className="jk-btn !min-h-[34px] !text-xs">
+                  <Copy className="w-3.5 h-3.5" />
+                  <span>کپی گزارش</span>
+                </button>
+              </div>
+            </div>
+
+            <div className="rounded-lg border border-[var(--edge)] bg-[var(--paper-2)] p-3 flex flex-wrap items-end gap-2">
+              <div className="flex-1 min-w-[150px]">
+                <label className="block text-[11px] font-bold mb-1">تاریخ یادآور تقویم گوشی برای سال خمسی (.ics)</label>
+                <input
+                  type="date"
+                  dir="ltr"
+                  value={khumsReminderIso}
+                  onChange={(e) => setKhumsReminderIso(e.target.value)}
+                  className="jk-field w-full min-h-[36px] px-2.5 text-xs font-bold"
+                />
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  const ics = buildOccasionIcs(
+                    `یادآور سررسید سال خمسی (${khumsDate})`,
+                    khumsReminderIso,
+                    `یادآور ثبت‌شده در عراقیار — جمع دارایی: ${fmtToman(khumsResult.grossAssetsToman)}`
+                  );
+                  const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
+                  const url = URL.createObjectURL(blob);
+                  const a = document.createElement('a');
+                  a.href = url;
+                  a.download = 'khums-reminder.ics';
+                  a.click();
+                  setTimeout(() => URL.revokeObjectURL(url), 1000);
+                  showToast('فایل یادآور تقویم سال خمسی دانلود شد.');
+                }}
+                className="jk-btn jk-btn-gold !min-h-[36px] !text-xs"
+              >
+                <CalendarPlus className="size-3.5" />
+                <span>دانلود یادآور .ics</span>
               </button>
             </div>
 

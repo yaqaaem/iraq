@@ -3,6 +3,8 @@ import type {
   CustomsFile,
   EmergencyContactsFile,
   FiqhUnitsFile,
+  FxDivergenceInfo,
+  FxPairsMap,
   GlossaryPhrasesFile,
   HolidaysFile,
   LoadedDataset,
@@ -53,9 +55,17 @@ async function fetchJsonSafe<T>(
 const DATA_SNAPSHOT_KEY = 'iraqyar_data_snapshot_v1';
 
 function readUpdatedAt(obj: unknown): string | undefined {
-  if (obj && typeof obj === 'object' && 'updatedAt' in obj) {
-    const val = (obj as { updatedAt?: unknown }).updatedAt;
-    return typeof val === 'string' ? val : undefined;
+  if (obj && typeof obj === 'object') {
+    if ('updatedAt' in obj && typeof (obj as { updatedAt?: unknown }).updatedAt === 'string') {
+      return (obj as { updatedAt: string }).updatedAt;
+    }
+    if ('rates' in obj) {
+      const nested = (obj as { rates?: unknown }).rates;
+      if (nested && typeof nested === 'object' && 'updatedAt' in nested) {
+        const val = (nested as { updatedAt?: unknown }).updatedAt;
+        if (typeof val === 'string') return val;
+      }
+    }
   }
   return undefined;
 }
@@ -101,7 +111,11 @@ export async function loadAllData(
     templatesR,
     fixtureR,
   ] = await Promise.all([
-    fetchJsonSafe<RatesFile>(`${base}/rates.json`, bustCache),
+    fetchJsonSafe<RatesFile>('./api/rates', bustCache).then((r) =>
+      r.data && (r.data as unknown as { ok?: boolean }).ok !== false
+        ? r
+        : fetchJsonSafe<RatesFile>(`${base}/rates.json`, bustCache)
+    ),
     fetchJsonSafe<SiteConfigFile>(`${base}/site.json`, bustCache),
     fetchJsonSafe<RegistryRulesFile>(`${base}/registry-rules.json`, bustCache),
     fetchJsonSafe<Record<string, unknown>>(`${base}/holidays.json`, bustCache),
@@ -194,65 +208,38 @@ export async function loadAllData(
     emergencyContactsR.data
   );
 
-  // Normalize local ./data/rates.json (emam.my Cron JSON: IQD/USD/EUR + optional TGJU gold/coin/ounce fields)
-  if (!useFixtures && rates) {
-    const rawRates = rates as RatesFile & {
-      note?: string;
-      updatedAtTime?: string;
-      goldSource?: string;
-      tehranGold18kToman?: number;
-      tehranGoldMesghalToman?: number;
-      tehranEmamiCoinToman?: number;
-      globalGoldOunceUsd?: number;
-      iraqGold21kGramEstimatedIqd?: number;
-      iraqGold21kMithqalEstimatedIqd?: number;
-    };
-    const posNum = (v: unknown): number | undefined =>
-      typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : undefined;
-    const goldSnap = {
-      tehran18kGramToman: posNum(rawRates.tehranGold18kToman),
-      tehranMesghalToman: posNum(rawRates.tehranGoldMesghalToman),
-      tehranEmamiCoinToman: posNum(rawRates.tehranEmamiCoinToman),
-      globalOunceUsd: posNum(rawRates.globalGoldOunceUsd),
-      iraq21kGramEstimatedIqd: posNum(rawRates.iraqGold21kGramEstimatedIqd),
-      iraq21kMithqalEstimatedIqd: posNum(rawRates.iraqGold21kMithqalEstimatedIqd),
-      updatedAt: rawRates.updatedAt,
-      updatedAtTime: typeof rawRates.updatedAtTime === 'string' ? rawRates.updatedAtTime : undefined,
-      source: typeof rawRates.goldSource === 'string' ? rawRates.goldSource : 'TGJU',
-    };
-    const hasGold = Boolean(
-      goldSnap.tehran18kGramToman ||
-        goldSnap.tehranMesghalToman ||
-        goldSnap.tehranEmamiCoinToman ||
-        goldSnap.globalOunceUsd
-    );
-
-    const localParsed = parseExternalRatesFeed(rawRates, './data/rates.json');
-    if (localParsed.ok && localParsed.records.length > 0) {
-      const existing = Array.isArray(rawRates.records) ? rawRates.records : [];
-      const parsedCurrencies = new Set(localParsed.records.map((r) => r.currency));
-      rates = {
-        schemaVersion: rawRates.schemaVersion ?? 1,
-        updatedAt: rawRates.updatedAt ?? localParsed.records[0].checkedAt,
-        updatedAtTime: typeof rawRates.updatedAtTime === 'string' ? rawRates.updatedAtTime : undefined,
-        externalFeedUrl: rawRates.externalFeedUrl ?? '',
-        notes: rawRates.notes || rawRates.note || '',
-        records: [
-          ...localParsed.records,
-          ...existing.filter((r) => !parsedCurrencies.has(r.currency)),
-        ],
-        gold: hasGold ? goldSnap : undefined,
-      };
+  // Fallback to ./data/rates.seed.json ONLY when live ./data/rates.json is missing on a fresh install
+  let ratesSeedFallback = false;
+  if (!rates) {
+    const seedR = await fetchJsonSafe<RatesFile>(`${base}/rates.seed.json`, bustCache);
+    if (seedR.data) {
+      rates = seedR.data;
+      ratesSeedFallback = true;
+      delete errors.rates;
     }
   }
 
+  // Normalize local ./data/rates.json (Schema v1/v2/v3: IQD/USD/EUR + TGJU gold + Iraq parallel & CBI pairs)
+  if (!useFixtures && rates) {
+    rates = normalizeRawRatesToRatesFile(
+      rates as unknown as Record<string, unknown>,
+      ratesSeedFallback ? './data/rates.seed.json' : './data/rates.json',
+      ratesSeedFallback
+    );
+  }
+
   // Optional external rates JSON feed (priority: user URL > VITE_RATES_FEED_URL > rates.json externalFeedUrl)
+  // NOTE: Skip legacy single-currency zaer-iqd-rate.json if Schema v3 multi-reference pairs are already loaded,
+  // and always preserve existing pairs, divergence, and gold snapshot when merging a custom feed.
   const envFeedUrl =
     typeof import.meta !== 'undefined' && import.meta.env?.VITE_RATES_FEED_URL
       ? String(import.meta.env.VITE_RATES_FEED_URL)
       : '';
-  const activeFeedUrl =
+  const rawActiveFeedUrl =
     customRatesFeedUrl.trim() || envFeedUrl.trim() || rates?.externalFeedUrl?.trim() || '';
+  const isLegacyZaerFeed = /mohsenzadeh\.ir\/zaer-iqd-rate\.json/i.test(rawActiveFeedUrl);
+  const activeFeedUrl =
+    isLegacyZaerFeed && rates?.pairs?.usd_iqd_parallel ? '' : rawActiveFeedUrl;
 
   if (!useFixtures && activeFeedUrl) {
     const ext = await fetchExternalRatesFeed(activeFeedUrl);
@@ -260,8 +247,9 @@ export async function loadAllData(
       const existing = rates?.records ?? [];
       const extCurrencies = new Set(ext.records.map((r) => r.currency));
       rates = {
+        ...(rates ?? {}),
         schemaVersion: rates?.schemaVersion ?? 1,
-        updatedAt: ext.records[0].checkedAt,
+        updatedAt: ext.records[0].checkedAt || rates?.updatedAt || '',
         externalFeedUrl: activeFeedUrl,
         notes: rates?.notes ?? '',
         records: [...ext.records, ...existing.filter((r) => !extCurrencies.has(r.currency))],
@@ -369,4 +357,95 @@ export async function loadAllData(
   }
 
   return result;
+}
+
+/**
+ * Normalizes a raw Schema v1/v2/v3 rates payload (from ./data/rates.json, ./data/rates.seed.json, or /api/rates)
+ * into a strongly typed RatesFile preserving pairs, divergence, gold snapshot, and honest timestamps.
+ */
+export function normalizeRawRatesToRatesFile(
+  inputRaw: Record<string, unknown>,
+  sourceUrl = '/api/rates',
+  forceSeedFallback = false
+): RatesFile {
+  // Unwrap API envelope { ok: true, rates: { ... } } (e.g. PHP /api/rates) while supporting flat payloads
+  const nestedRates =
+    inputRaw.rates && typeof inputRaw.rates === 'object' && !Array.isArray(inputRaw.rates)
+      ? (inputRaw.rates as Record<string, unknown>)
+      : null;
+  const raw: Record<string, unknown> = nestedRates ? { ...inputRaw, ...nestedRates } : inputRaw;
+
+  const posNum = (v: unknown): number | undefined =>
+    typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : undefined;
+
+  const goldSnap = {
+    tehran18kGramToman: posNum(raw.tehranGold18kToman ?? raw.iran18kGramToman),
+    tehranMesghalToman: posNum(raw.tehranGoldMesghalToman ?? raw.iranMesghalToman),
+    tehranEmamiCoinToman: posNum(raw.tehranEmamiCoinToman ?? raw.iranEmamiCoinToman),
+    globalOunceUsd: posNum(raw.globalGoldOunceUsd),
+    iraq21kGramEstimatedIqd: posNum(raw.iraqGold21kGramEstimatedIqd ?? raw.iraq21kGramEstimatedIqd),
+    iraq21kMithqalEstimatedIqd: posNum(raw.iraqGold21kMithqalEstimatedIqd ?? raw.iraq21kMithqalIqd),
+    iraqGoldEstimateBasis:
+      typeof raw.iraqGoldEstimateBasis === 'string' ? raw.iraqGoldEstimateBasis : undefined,
+    updatedAt: typeof raw.updatedAt === 'string' ? raw.updatedAt : undefined,
+    updatedAtTime: typeof raw.updatedAtTime === 'string' ? raw.updatedAtTime : undefined,
+    source: typeof raw.goldSource === 'string' ? raw.goldSource : 'TGJU',
+  };
+  const hasGold = Boolean(
+    goldSnap.tehran18kGramToman ||
+      goldSnap.tehranMesghalToman ||
+      goldSnap.tehranEmamiCoinToman ||
+      goldSnap.globalOunceUsd
+  );
+
+  const localParsed = parseExternalRatesFeed(raw, sourceUrl);
+  const existing = Array.isArray(raw.records) ? (raw.records as RatesFile['records']) : [];
+  const parsedCurrencies = new Set(localParsed.records.map((r) => r.currency));
+  const records =
+    localParsed.ok && localParsed.records.length > 0
+      ? [...localParsed.records, ...existing.filter((r) => !parsedCurrencies.has(r.currency))]
+      : existing;
+
+  const isSeed = Boolean(forceSeedFallback || raw.isSeed || raw.isSeedFallback);
+
+  return {
+    schemaVersion: typeof raw.schemaVersion === 'number' ? raw.schemaVersion : 1,
+    updatedAt:
+      typeof raw.updatedAt === 'string'
+        ? raw.updatedAt
+        : localParsed.records[0]?.checkedAt ?? '',
+    updatedAtTime: typeof raw.updatedAtTime === 'string' ? raw.updatedAtTime : undefined,
+    sourceUpdatedAt: typeof raw.sourceUpdatedAt === 'string' ? raw.sourceUpdatedAt : null,
+    fetchedAtUtc:
+      typeof raw.fetchedAtUtc === 'string'
+        ? raw.fetchedAtUtc
+        : typeof raw.fetchedAt === 'string'
+          ? raw.fetchedAt
+          : null,
+    storedAtUtc:
+      typeof raw.storedAtUtc === 'string'
+        ? raw.storedAtUtc
+        : typeof raw.storedAt === 'string'
+          ? raw.storedAt
+          : null,
+    source: typeof raw.source === 'string' ? raw.source : undefined,
+    isSeedFallback: isSeed,
+    externalFeedUrl: typeof raw.externalFeedUrl === 'string' ? raw.externalFeedUrl : '',
+    notes:
+      typeof raw.notes === 'string'
+        ? raw.notes
+        : typeof raw.note === 'string'
+          ? raw.note
+          : '',
+    records,
+    gold: hasGold ? goldSnap : (raw.gold as RatesFile['gold'] | undefined),
+    pairs:
+      raw.pairs && typeof raw.pairs === 'object'
+        ? (raw.pairs as FxPairsMap)
+        : undefined,
+    divergence:
+      raw.divergence && typeof raw.divergence === 'object'
+        ? (raw.divergence as FxDivergenceInfo)
+        : undefined,
+  };
 }

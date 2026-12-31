@@ -39,17 +39,20 @@ function iraqyar_config(): array
         'gemini_fallback_model' => 'gemini-helium',
         'gemini_api_mode' => 'auto', // 'auto' | 'generate_content' | 'interactions'
         'gemini_timeout_sec' => 35,
-        'gold_cache_ttl' => 43200,       // 12 hours (rates.json is primary with 0 AI calls)
-        'flight_cache_ttl' => 43200,     // 12 hours (twice daily morning/evening cron)
-        'max_stale_ttl' => 259200,       // 72 hours fallback on upstream failure/quota exhaustion
-        'force_refresh_cooldown' => 300, // seconds between global force refreshes
-        'quota_hourly_limit' => 6,       // max live Gemini API calls/hour globally
-        'quota_daily_limit' => 20,       // max live Gemini API calls/day globally
-        'rate_limit_ai_window' => 600,   // 10 minutes
-        'rate_limit_ai_max' => 25,       // max requests per IP per 10 min
-        'rate_limit_force_max' => 3,     // max force refreshes per IP per 10 min
-        'rate_limit_stats_window' => 60, // 1 minute
-        'rate_limit_stats_max' => 45,    // max click events per IP per minute
+        'gold_cache_ttl' => 14400,          // 4 hours freshness reference for rates
+        'flight_cache_ttl' => 14400,        // 4 hours direct charter cache (0 AI calls)
+        'rates_stale_after_sec' => 64800,   // 18 hours before rates are flagged stale
+        'flight_stale_after_sec' => 43200,  // 12 hours before flights are flagged stale
+        'max_stale_ttl' => 259200,          // 72 hours stale fallback on upstream outage
+        'force_refresh_cooldown' => 120,    // seconds between global manual flight refreshes
+        'rates_refresh_cooldown' => 180,    // seconds between global manual TGJU refreshes
+        'quota_hourly_limit' => 6,          // max live Gemini API calls/hour globally (unused by rates/flights)
+        'quota_daily_limit' => 20,          // max live Gemini API calls/day globally (unused by rates/flights)
+        'rate_limit_ai_window' => 600,      // 10 minutes
+        'rate_limit_ai_max' => 30,          // max requests per IP per 10 min
+        'rate_limit_force_max' => 4,        // max manual refreshes per IP per 10 min
+        'rate_limit_stats_window' => 60,    // 1 minute
+        'rate_limit_stats_max' => 45,       // max click events per IP per minute
         'allowed_hosts' => ['emam.my', 'www.emam.my'],
         'trust_cloudflare_ip' => true,
         'cron_token' => '',
@@ -138,11 +141,12 @@ function iraqyar_config(): array
 
 /**
  * Sends a clean JSON response with security headers and terminates execution.
+ * Uses void return type for full PHP 8.0–8.4 compatibility.
  *
  * @param array<string, mixed> $payload
  * @param array<string, string> $extraHeaders
  */
-function iraqyar_json_response(int $status, array $payload, array $extraHeaders = []): never
+function iraqyar_json_response(int $status, array $payload, array $extraHeaders = []): void
 {
     if (!headers_sent()) {
         http_response_code($status);
@@ -160,7 +164,9 @@ function iraqyar_json_response(int $status, array $payload, array $extraHeaders 
 }
 
 /**
- * Restricts API access to same-origin requests from allowed hosts (no wildcard CORS).
+ * Restricts API mutations & cross-origin fetches to allowed hosts (no wildcard CORS),
+ * while permitting top-level read-only GET link navigations (e.g., opening /api/health
+ * or /api/rates from a chat, bookmark, or uptime monitor that sends an external Referer).
  */
 function iraqyar_enforce_same_origin(bool $requireCustomHeaderForMutation = false): void
 {
@@ -172,6 +178,13 @@ function iraqyar_enforce_same_origin(bool $requireCustomHeaderForMutation = fals
         $allowedHosts[] = $currentHostNoPort;
     }
 
+    $method = strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? 'GET'));
+    $isRefreshAction = (($_GET['refresh'] ?? '') === '1');
+    $isMutation = ($method !== 'GET' && $method !== 'HEAD' && $method !== 'OPTIONS')
+        || $requireCustomHeaderForMutation
+        || $isRefreshAction;
+
+    // 1. Always enforce Origin header if present (browsers send Origin on cross-origin CORS fetches and POSTs)
     $origin = trim((string) ($_SERVER['HTTP_ORIGIN'] ?? ''));
     if ($origin !== '') {
         $parsedHost = strtolower((string) (parse_url($origin, PHP_URL_HOST) ?? ''));
@@ -183,8 +196,12 @@ function iraqyar_enforce_same_origin(bool $requireCustomHeaderForMutation = fals
         }
     }
 
+    // 2. Enforce Referer on state-changing/refresh requests and cross-site subresource embeds,
+    //    but allow top-level read-only GET browser navigations (e.g., clicking a link to /api/health).
     $referer = trim((string) ($_SERVER['HTTP_REFERER'] ?? ''));
-    if ($origin === '' && $referer !== '') {
+    $secFetchMode = strtolower(trim((string) ($_SERVER['HTTP_SEC_FETCH_MODE'] ?? '')));
+    $isSubresourceFetch = ($secFetchMode !== '' && $secFetchMode !== 'navigate');
+    if ($origin === '' && $referer !== '' && ($isMutation || $isSubresourceFetch)) {
         $refHost = strtolower((string) (parse_url($referer, PHP_URL_HOST) ?? ''));
         if ($refHost !== '' && !in_array($refHost, $allowedHosts, true)) {
             iraqyar_json_response(403, [
@@ -194,7 +211,6 @@ function iraqyar_enforce_same_origin(bool $requireCustomHeaderForMutation = fals
         }
     }
 
-    $method = strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? 'GET'));
     if ($method === 'OPTIONS') {
         iraqyar_json_response(204, []);
     }
@@ -441,7 +457,7 @@ function iraqyar_to_positive_number(mixed $val): ?float
 }
 
 /**
- * Verifies optional cron secret token for CLI / scheduled cache warming.
+ * Verifies optional cron/admin secret token for CLI, scheduled jobs, or protected health diagnostics.
  */
 function iraqyar_is_authorized_cron(): bool
 {
@@ -453,6 +469,9 @@ function iraqyar_is_authorized_cron(): bool
     if ($expected === '' || strlen($expected) < 16) {
         return false;
     }
-    $provided = trim((string) ($_SERVER['HTTP_X_CRON_TOKEN'] ?? ($_GET['cron_token'] ?? '')));
+    $provided = trim((string) (
+        $_SERVER['HTTP_X_ADMIN_TOKEN']
+        ?? ($_SERVER['HTTP_X_CRON_TOKEN'] ?? '')
+    ));
     return $provided !== '' && hash_equals($expected, $provided);
 }

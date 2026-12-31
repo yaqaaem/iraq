@@ -259,8 +259,8 @@ export const DossiersPage: React.FC<DossiersPageProps> = ({
       <div className="jk-card p-5 sm:p-6 space-y-3">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="flex items-start gap-3">
-            <span className="flex size-11 shrink-0 items-center justify-center rounded-lg border-2 border-[var(--edge-strong)] bg-[var(--mint)] text-[#111] shadow-[var(--sh-sm)]">
-              <BookOpenCheck className="size-5" />
+            <span className="iy-icon-badge size-11">
+              <BookOpenCheck className="size-5" strokeWidth={1.75} />
             </span>
             <div>
               <h1 className="text-lg sm:text-xl font-black text-[var(--ink)]">
@@ -297,9 +297,9 @@ export const DossiersPage: React.FC<DossiersPageProps> = ({
                 key={tab.id}
                 type="button"
                 onClick={() => setActiveTab(tab.id)}
-                className={`inline-flex items-center gap-1.5 rounded-md border-2 px-3 py-1.5 text-xs font-extrabold cursor-pointer transition-colors ${
+                className={`inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-extrabold cursor-pointer transition-colors ${
                   active
-                    ? 'border-[var(--edge-strong)] bg-[var(--ink)] text-[var(--paper)] shadow-[var(--sh-sm)]'
+                    ? 'border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-fg)]'
                     : 'border-[var(--edge)] bg-[var(--surface)] text-[var(--ink-2)] hover:text-[var(--ink)]'
                 }`}
               >
@@ -337,9 +337,9 @@ export const DossiersPage: React.FC<DossiersPageProps> = ({
                   key={w.wave}
                   type="button"
                   onClick={() => setWaveFilter(w.wave)}
-                  className={`rounded-md border-2 px-2.5 py-1.5 text-xs font-extrabold cursor-pointer ${
+                  className={`rounded-md border px-2.5 py-1.5 text-xs font-extrabold cursor-pointer transition-colors ${
                     waveFilter === w.wave
-                      ? 'border-[var(--edge-strong)] bg-[var(--yellow)] text-[#111]'
+                      ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]'
                       : 'border-[var(--edge)] bg-[var(--surface)] text-[var(--ink-2)] hover:text-[var(--ink)]'
                   }`}
                 >
@@ -364,7 +364,7 @@ export const DossiersPage: React.FC<DossiersPageProps> = ({
                 >
                   <div className="space-y-2">
                     <div className="flex flex-wrap items-center justify-between gap-1.5 text-[11px] font-extrabold">
-                      <span className="rounded bg-[var(--mint)]/75 border border-[var(--edge)] px-1.5 py-0.5 text-[#111]">
+                      <span className="rounded bg-[var(--accent-soft)] border border-[var(--edge)] px-2 py-0.5 text-[var(--accent)]">
                         {u.category}
                       </span>
                     </div>

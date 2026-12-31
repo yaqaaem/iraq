@@ -136,42 +136,40 @@ export const SearchModal: React.FC<SearchModalProps> = ({
                 <button
                   key={`${item.id}-${idx}`}
                   type="button"
-                  data-cat={theme.catKey}
                   onClick={() => {
                     onSelectRoute(item.route);
                     onClose();
                   }}
                   onMouseEnter={() => setActiveIndex(idx)}
-                  className={`w-full text-right px-4 py-3 min-h-[58px] flex items-center justify-between gap-3 transition-colors cursor-pointer ${
-                    idx === activeIndex ? 'bg-[var(--surface-2)]' : 'hover:bg-[var(--hover)]'
+                  className={`group w-full text-right px-4 py-3 min-h-[56px] flex items-center justify-between gap-3 transition-colors cursor-pointer ${
+                    idx === activeIndex ? 'bg-[var(--paper-2)]' : 'hover:bg-[var(--hover)]'
                   }`}
                 >
                   <div className="flex items-center gap-3 min-w-0">
                     <span
-                      data-cat={theme.catKey}
                       aria-hidden="true"
-                      className="flex size-8 shrink-0 items-center justify-center rounded-[5px] border-2 border-[var(--edge-strong)] bg-[var(--cat)] text-[#111]"
+                      className={`iy-icon-badge size-8 shrink-0 ${idx === activeIndex ? 'iy-icon-badge-active' : ''}`}
                     >
                       <Icon className="size-4" />
                     </span>
                     <div className="min-w-0">
-                      <div className="text-[14px] font-black text-[var(--ink)] truncate">
+                      <div className="text-[13.5px] font-bold text-[var(--ink)] truncate">
                         {item.title}
                       </div>
-                      <div className="mt-0.5 text-[12px] font-medium text-[var(--ink-3)] flex flex-wrap items-center gap-1.5">
+                      <div className="mt-0.5 text-[12px] font-normal text-[var(--ink-3)] flex flex-wrap items-center gap-1.5">
                         <span>{item.categoryLabel}</span>
                         <span aria-hidden="true">·</span>
                         <span className="truncate">{item.subtitle}</span>
                         {item.arabicHint && (
                           <>
                             <span aria-hidden="true">·</span>
-                            <span className="font-bold text-[var(--ink-2)]">{item.arabicHint}</span>
+                            <span className="font-semibold text-[var(--ink-2)]">{item.arabicHint}</span>
                           </>
                         )}
                       </div>
                     </div>
                   </div>
-                  <ArrowLeft className="size-4 text-[var(--ink-3)] shrink-0" aria-hidden="true" />
+                  <ArrowLeft className="size-4 text-[var(--ink-3)] shrink-0" strokeWidth={1.75} aria-hidden="true" />
                 </button>
               );
             })
