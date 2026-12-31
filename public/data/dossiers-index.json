@@ -16,7 +16,7 @@
       "summary": "ساختار تعرفه و منابع رجیستری مسافری؛ برای مبلغ پرداختی، ارزش گوشی و نرخ رسمی همان تاریخ را استعلام کنید.",
       "file": "data/dossiers/01-01-phone-registry-1405-v1.1-FINAL.md",
       "filename": "01-01-phone-registry-1405-v1.1-FINAL.md",
-      "revision": "1.1+review2",
+      "revision": "1.1+review3",
       "wave": 1,
       "category": "مالی و گمرک",
       "routes": [
@@ -24,8 +24,8 @@
         "#/tool/3"
       ],
       "checkedAt": "2026-12-25",
-      "confidence": "official_plus_cross_checked",
-      "sizeBytes": 62308,
+      "confidence": "reported_secondary_verify_circular",
+      "sizeBytes": 62648,
       "fieldGapIds": [
         "FQ-REG-01",
         "FQ-REG-02",
@@ -41,7 +41,7 @@
       "summary": "مباحث عوارض خروج و حمل کالا، ارز و طلا؛ سقف‌ها و معافیت‌ها نیازمند استعلام روز هستند.",
       "file": "data/dossiers/01-02-exit-tax-customs-1405-v1.0-FINAL.md",
       "filename": "01-02-exit-tax-customs-1405-v1.0-FINAL.md",
-      "revision": "1.0+review2",
+      "revision": "1.0+review3",
       "wave": 1,
       "category": "مالی و گمرک",
       "routes": [
@@ -50,8 +50,8 @@
         "#/tool/63"
       ],
       "checkedAt": "2026-12-25",
-      "confidence": "official_plus_cross_checked",
-      "sizeBytes": 23692,
+      "confidence": "reported_secondary_verify_circular",
+      "sizeBytes": 23964,
       "fieldGapIds": [
         "FQ-EXT-01",
         "FQ-EXT-02",
@@ -64,7 +64,7 @@
       "summary": "تفکیک تقویم‌ها، تعطیلات رسمی و استهلال؛ برای تعطیلی محلی، اطلاعیه همان اداره را بررسی کنید.",
       "file": "data/dossiers/02-01-calendar-1405-official-v1.0-FINAL.md",
       "filename": "02-01-calendar-1405-official-v1.0-FINAL.md",
-      "revision": "1.0",
+      "revision": "1.0+review3",
       "wave": 1,
       "category": "تقویم و اوقات",
       "routes": [
@@ -75,8 +75,8 @@
         "#/tool/14"
       ],
       "checkedAt": "2026-12-25",
-      "confidence": "official_plus_cross_checked",
-      "sizeBytes": 18391,
+      "confidence": "mixed_requires_field_check",
+      "sizeBytes": 19128,
       "fieldGapIds": [
         "FQ-CAL-01",
         "FQ-CAL-02"
@@ -88,7 +88,7 @@
       "summary": "آشنایی با ساختار مدارس علمیه، حوزه‌های ایرانی و مسیرهای پذیرش؛ ظرفیت و ساعات درس از دفتر مربوط استعلام شود.",
       "file": "data/dossiers/03-01-hawza-seminaries-v1.0-FINAL.md",
       "filename": "03-01-hawza-seminaries-v1.0-FINAL.md",
-      "revision": "1.0",
+      "revision": "1.0+review3",
       "wave": 3,
       "category": "حوزه و پژوهش",
       "routes": [
@@ -98,7 +98,7 @@
       ],
       "checkedAt": "2026-12-25",
       "confidence": "secondary_cross_checked",
-      "sizeBytes": 8022,
+      "sizeBytes": 8788,
       "fieldGapIds": [
         "FQ-HWZ-01",
         "FQ-HWZ-02"
@@ -110,7 +110,7 @@
       "summary": "راهنمای شناخت دفاتر مراجع و کتابخانه‌ها؛ اطلاعات تماس و عضویت را پیش از مراجعه بررسی کنید.",
       "file": "data/dossiers/03-02-maraji-libraries-v1.0-FINAL.md",
       "filename": "03-02-maraji-libraries-v1.0-FINAL.md",
-      "revision": "1.0",
+      "revision": "1.0+review3",
       "wave": 3,
       "category": "حوزه و پژوهش",
       "routes": [
@@ -120,7 +120,7 @@
       ],
       "checkedAt": "2026-12-25",
       "confidence": "secondary_cross_checked",
-      "sizeBytes": 7570,
+      "sizeBytes": 8253,
       "fieldGapIds": [
         "FQ-LIB-01",
         "FQ-LIB-02"
@@ -132,7 +132,7 @@
       "summary": "شناخت مسیرهای ورود و اقامت و تفاوت وضعیت سفر و سکونت؛ مهلت از مرجع پرونده دریافت شود.",
       "file": "data/dossiers/05-01-entry-visa-residency-v1.0-FINAL.md",
       "filename": "05-01-entry-visa-residency-v1.0-FINAL.md",
-      "revision": "1.0",
+      "revision": "1.0+review3",
       "wave": 1,
       "category": "ورود، اقامت و اسکان",
       "routes": [
@@ -142,8 +142,8 @@
         "#/tool/39"
       ],
       "checkedAt": "2026-12-25",
-      "confidence": "official_plus_cross_checked",
-      "sizeBytes": 13278,
+      "confidence": "mixed_requires_field_check",
+      "sizeBytes": 14046,
       "fieldGapIds": [
         "FQ-VIS-01",
         "FQ-VIS-02"
@@ -155,7 +155,7 @@
       "summary": "معرفی خدمت فحص و پرسش‌های استعلام شمول، مرکز و مهلت برای اقامت.",
       "file": "data/dossiers/05-02-wafideen-v1.3-FINAL.md",
       "filename": "05-02-wafideen-v1.3-FINAL.md",
-      "revision": "1.3",
+      "revision": "1.3+review3",
       "wave": 1,
       "category": "ورود، اقامت و اسکان",
       "routes": [
@@ -164,7 +164,7 @@
       ],
       "checkedAt": "2026-12-25",
       "confidence": "local_classified_verify_official",
-      "sizeBytes": 79756,
+      "sizeBytes": 80609,
       "fieldGapIds": [
         "FQ-WAF-01",
         "FQ-WAF-02",
@@ -184,7 +184,7 @@
       "summary": "موضوعات قرارداد اجاره، بررسی اختیار مالک و تحویل خانه؛ شروط حقوقی نیازمند بررسی موردی است.",
       "file": "data/dossiers/05-03-housing-setup-v1.0-FINAL.md",
       "filename": "05-03-housing-setup-v1.0-FINAL.md",
-      "revision": "1.0",
+      "revision": "1.0+review3",
       "wave": 1,
       "category": "ورود، اقامت و اسکان",
       "routes": [
@@ -193,8 +193,8 @@
         "#/guide/26"
       ],
       "checkedAt": "2026-12-25",
-      "confidence": "official_plus_cross_checked",
-      "sizeBytes": 10511,
+      "confidence": "mixed_requires_field_check",
+      "sizeBytes": 11316,
       "fieldGapIds": [
         "FQ-HSE-01",
         "FQ-HSE-02"
@@ -206,7 +206,7 @@
       "summary": "چارچوب سبد هزینه زندگی و روش ثبت داده‌های محلی؛ ارقام تاریخی نرخ امروز نیستند.",
       "file": "data/dossiers/05-04-cost-of-living-2026-v1.0-FINAL.md",
       "filename": "05-04-cost-of-living-2026-v1.0-FINAL.md",
-      "revision": "1.0",
+      "revision": "1.0+review3",
       "wave": 2,
       "category": "ورود، اقامت و اسکان",
       "routes": [
@@ -216,7 +216,7 @@
       ],
       "checkedAt": "2026-12-25",
       "confidence": "secondary_cross_checked",
-      "sizeBytes": 10050,
+      "sizeBytes": 10825,
       "fieldGapIds": [
         "FQ-COL-01",
         "FQ-COL-02"
@@ -228,7 +228,7 @@
       "summary": "آشنایی با گزینه‌های سفر زمینی و هوایی؛ وضعیت مسیر، فاصله و شرایط عبور قابل تغییر است.",
       "file": "data/dossiers/05-05-borders-airports-v1.0-FINAL.md",
       "filename": "05-05-borders-airports-v1.0-FINAL.md",
-      "revision": "1.0+review2",
+      "revision": "1.0+review3",
       "wave": 2,
       "category": "سفر و مرزها",
       "routes": [
@@ -238,8 +238,8 @@
         "#/tool/63"
       ],
       "checkedAt": "2026-12-25",
-      "confidence": "official_plus_cross_checked",
-      "sizeBytes": 8648,
+      "confidence": "secondary_cross_checked",
+      "sizeBytes": 8963,
       "fieldGapIds": [
         "FQ-BRD-01",
         "FQ-BRD-02"
@@ -251,7 +251,7 @@
       "summary": "معرفی اپراتورها، ارتباطات و انتخاب بسته؛ راهنمای اصلاح‌شده کدهای زین و بررسی شرایط روز.",
       "file": "data/dossiers/06-01-telecom-internet-v1.0-FINAL.md",
       "filename": "06-01-telecom-internet-v1.0-FINAL.md",
-      "revision": "1.0",
+      "revision": "1.0+review3",
       "wave": 1,
       "category": "ارتباطات و زندگی روزمره",
       "routes": [
@@ -259,8 +259,8 @@
         "#/tool/64"
       ],
       "checkedAt": "2026-12-25",
-      "confidence": "official_plus_cross_checked",
-      "sizeBytes": 10289,
+      "confidence": "mixed_requires_field_check",
+      "sizeBytes": 11063,
       "fieldGapIds": [
         "FQ-TEL-01",
         "FQ-TEL-02"
@@ -272,7 +272,7 @@
       "summary": "واژه‌های رایج ادارات، املاک و بانک با نکات کاربردی برای استعلام.",
       "file": "data/dossiers/06-02-glossary-admin-housing-v1.0-FINAL.md",
       "filename": "06-02-glossary-admin-housing-v1.0-FINAL.md",
-      "revision": "1.0",
+      "revision": "1.0+review3",
       "wave": 3,
       "category": "واژه‌نامه و مکاتبات",
       "routes": [
@@ -280,8 +280,8 @@
         "#/tool/26"
       ],
       "checkedAt": "2026-12-25",
-      "confidence": "official_plus_cross_checked",
-      "sizeBytes": 6694,
+      "confidence": "editorial_reviewed_archive",
+      "sizeBytes": 7425,
       "fieldGapIds": [
         "FQ-GLA-01"
       ]
@@ -292,7 +292,7 @@
       "summary": "واژه‌های مکالمه روزمره در بازار، درمان و محیط حوزوی؛ مناسب آمادگی مراجعه حضوری.",
       "file": "data/dossiers/06-03-glossary-health-daily-v1.0-FINAL.md",
       "filename": "06-03-glossary-health-daily-v1.0-FINAL.md",
-      "revision": "1.0",
+      "revision": "1.0+review3",
       "wave": 3,
       "category": "واژه‌نامه و مکاتبات",
       "routes": [
@@ -300,8 +300,8 @@
         "#/directory/33"
       ],
       "checkedAt": "2026-12-25",
-      "confidence": "secondary_cross_checked",
-      "sizeBytes": 5112,
+      "confidence": "editorial_reviewed_archive",
+      "sizeBytes": 5805,
       "fieldGapIds": [
         "FQ-GLH-01"
       ]
@@ -312,7 +312,7 @@
       "summary": "نمونه مکاتبات اداری و حوزوی؛ متن و نوع تصدیق را با مرجع پذیرنده تطبیق دهید.",
       "file": "data/dossiers/07-01-letter-templates-v1.0-FINAL.md",
       "filename": "07-01-letter-templates-v1.0-FINAL.md",
-      "revision": "1.0",
+      "revision": "1.0+review3",
       "wave": 3,
       "category": "واژه‌نامه و مکاتبات",
       "routes": [
@@ -320,8 +320,8 @@
         "#/guide/38"
       ],
       "checkedAt": "2026-12-25",
-      "confidence": "secondary_cross_checked",
-      "sizeBytes": 5455,
+      "confidence": "editorial_reviewed_archive",
+      "sizeBytes": 6209,
       "fieldGapIds": [
         "FQ-LTR-01"
       ]
@@ -332,7 +332,7 @@
       "summary": "چارچوب مقایسه واحدهای فقهی؛ ملاک نهایی عمل، فتوای مرجع تقلید در مسئله مربوط است.",
       "file": "data/dossiers/08-01-fiqh-units-verified-v1.0-FINAL.md",
       "filename": "08-01-fiqh-units-verified-v1.0-FINAL.md",
-      "revision": "1.0+review2",
+      "revision": "1.0+review3",
       "wave": 3,
       "category": "ابزارهای شرعی و فقهی",
       "routes": [
@@ -340,27 +340,27 @@
         "#/tool/59"
       ],
       "checkedAt": "2026-12-25",
-      "confidence": "secondary_cross_checked",
-      "sizeBytes": 5527,
+      "confidence": "mixed_requires_field_check",
+      "sizeBytes": 5855,
       "fieldGapIds": [
         "FQ-FQH-01"
       ]
     },
     {
       "id": "09-01-iranian-schools",
-      "title": "مدارس رسمی ایرانی در عراق (علوی نجف، حسینی کربلا و سلیمانی بغداد)",
-      "summary": "معرفی گزینه‌های آموزش ایرانی در عراق؛ ثبت‌نام، پایه، ظرفیت و تماس از مدرسه استعلام شود.",
+      "title": "مدارس ایرانی در عراق؛ فهرست شش مرکز و پرونده ثبت‌نام",
+      "summary": "فهرست رسمی شش مدرسه در شش شهر؛ ظرفیت و شرایط پذیرش نیازمند استعلام مستقیم است.",
       "file": "data/dossiers/09-01-iranian-schools-v1.0-FINAL.md",
       "filename": "09-01-iranian-schools-v1.0-FINAL.md",
-      "revision": "1.0+review2",
+      "revision": "1.0+review3",
       "wave": 2,
       "category": "مدارس و آموزش",
       "routes": [
         "#/directory/29"
       ],
       "checkedAt": "2026-12-25",
-      "confidence": "official_plus_cross_checked",
-      "sizeBytes": 10874,
+      "confidence": "mixed_requires_field_check",
+      "sizeBytes": 11100,
       "fieldGapIds": [
         "FQ-SCH-01",
         "FQ-SCH-02"
@@ -372,15 +372,15 @@
       "summary": "شناخت مسیر تحصیل در مدارس عراقی و پرسش‌های معادل‌سازی مدارک.",
       "file": "data/dossiers/09-02-iraqi-schools-eschool-v1.0-FINAL.md",
       "filename": "09-02-iraqi-schools-eschool-v1.0-FINAL.md",
-      "revision": "1.0+review2",
+      "revision": "1.0+review3",
       "wave": 2,
       "category": "مدارس و آموزش",
       "routes": [
         "#/directory/29"
       ],
       "checkedAt": "2026-12-25",
-      "confidence": "official_plus_cross_checked",
-      "sizeBytes": 8656,
+      "confidence": "mixed_requires_field_check",
+      "sizeBytes": 8983,
       "fieldGapIds": [
         "FQ-ESQ-01",
         "FQ-ESQ-02"
@@ -392,7 +392,7 @@
       "summary": "آشنایی با خدمات نمایندگی‌های دیپلماتیک و درگاه‌های پیگیری رسمی؛ پیش از مراجعه نوبت را بررسی کنید.",
       "file": "data/dossiers/10-01-diplomatic-missions-v1.0-FINAL.md",
       "filename": "10-01-diplomatic-missions-v1.0-FINAL.md",
-      "revision": "1.0+review2",
+      "revision": "1.0+review3",
       "wave": 2,
       "category": "نمایندگی‌ها و نهادها",
       "routes": [
@@ -400,8 +400,8 @@
         "#/links/46"
       ],
       "checkedAt": "2026-12-25",
-      "confidence": "official_plus_cross_checked",
-      "sizeBytes": 9187,
+      "confidence": "mixed_requires_field_check",
+      "sizeBytes": 9541,
       "fieldGapIds": [
         "FQ-MSN-01",
         "FQ-MSN-02"
@@ -413,7 +413,7 @@
       "summary": "آشنایی با نهادهای ایرانی فعال در عراق، حوزه فعالیت و مسیرهای ارتباط.",
       "file": "data/dossiers/10-02-iranian-institutions-v1.0-FINAL.md",
       "filename": "10-02-iranian-institutions-v1.0-FINAL.md",
-      "revision": "1.0",
+      "revision": "1.0+review3",
       "wave": 2,
       "category": "نمایندگی‌ها و نهادها",
       "routes": [
@@ -422,7 +422,7 @@
       ],
       "checkedAt": "2026-12-25",
       "confidence": "secondary_cross_checked",
-      "sizeBytes": 7032,
+      "sizeBytes": 7718,
       "fieldGapIds": [
         "FQ-INS-01"
       ]
@@ -433,7 +433,7 @@
       "summary": "معرفی انواع مراکز درمانی و تسهیلات؛ تخصص، تعرفه، پوشش و نوبت را مستقیم استعلام کنید.",
       "file": "data/dossiers/11-01-healthcare-directory-v1.0-FINAL.md",
       "filename": "11-01-healthcare-directory-v1.0-FINAL.md",
-      "revision": "1.0",
+      "revision": "1.0+review3",
       "wave": 2,
       "category": "بهداشت و درمان",
       "routes": [
@@ -443,8 +443,8 @@
         "#/directory/35"
       ],
       "checkedAt": "2026-12-25",
-      "confidence": "official_plus_cross_checked",
-      "sizeBytes": 10440,
+      "confidence": "mixed_requires_field_check",
+      "sizeBytes": 11213,
       "fieldGapIds": [
         "FQ-HLC-01",
         "FQ-HLC-02"
@@ -456,7 +456,7 @@
       "summary": "موضوعات گواهینامه، رانندگی اتباع و مجوز بین‌المللی؛ پیش از رانندگی شرایط جاری را بررسی کنید.",
       "file": "data/dossiers/12-01-driving-license-idp-v1.0-FINAL.md",
       "filename": "12-01-driving-license-idp-v1.0-FINAL.md",
-      "revision": "1.0",
+      "revision": "1.0+review3",
       "wave": 2,
       "category": "مدارک، رانندگی و بانک",
       "routes": [
@@ -464,8 +464,8 @@
         "#/tool/63"
       ],
       "checkedAt": "2026-12-25",
-      "confidence": "official_plus_cross_checked",
-      "sizeBytes": 17810,
+      "confidence": "mixed_requires_field_check",
+      "sizeBytes": 18549,
       "fieldGapIds": [
         "FQ-DRV-01",
         "FQ-DRV-02"
@@ -477,7 +477,7 @@
       "summary": "موضوعات حساب بانکی، کیف‌پول و کارت؛ پذیرش و شرایط از ارائه‌دهنده و شعبه استعلام شود.",
       "file": "data/dossiers/12-02-banking-cards-v1.0-FINAL.md",
       "filename": "12-02-banking-cards-v1.0-FINAL.md",
-      "revision": "1.0",
+      "revision": "1.0+review3",
       "wave": 2,
       "category": "مدارک، رانندگی و بانک",
       "routes": [
@@ -485,8 +485,8 @@
         "#/tool/64"
       ],
       "checkedAt": "2026-12-25",
-      "confidence": "official_plus_cross_checked",
-      "sizeBytes": 15772,
+      "confidence": "mixed_requires_field_check",
+      "sizeBytes": 16598,
       "fieldGapIds": [
         "FQ-BNK-01",
         "FQ-BNK-02"
@@ -498,7 +498,7 @@
       "summary": "تفاوت عناوین کارت و تأییدیه سکونت؛ مدرک قابل پذیرش را از اداره مقصد بپرسید.",
       "file": "data/dossiers/12-03-sakan-card-v1.0-FINAL.md",
       "filename": "12-03-sakan-card-v1.0-FINAL.md",
-      "revision": "1.0",
+      "revision": "1.0+review3",
       "wave": 1,
       "category": "مدارک، رانندگی و بانک",
       "routes": [
@@ -506,8 +506,8 @@
         "#/tool/56"
       ],
       "checkedAt": "2026-12-25",
-      "confidence": "official_plus_cross_checked",
-      "sizeBytes": 13349,
+      "confidence": "mixed_requires_field_check",
+      "sizeBytes": 14057,
       "fieldGapIds": [
         "FQ-SAK-01",
         "FQ-SAK-02"

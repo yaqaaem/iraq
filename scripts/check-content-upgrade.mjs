@@ -8,6 +8,14 @@ assert.equal(new Set(index.units.map(u=>u.id)).size,index.units.length);
 assert.equal(index.units.filter(u=>u.confidence==='editorial_guidance').length,37);
 for(const unit of index.units){
   assert(existsSync('public/'+unit.file),unit.file);
+  if(!unit.id.startsWith('guide-')){
+    const raw=readFileSync('public/'+unit.file,'utf8');
+    const end=raw.indexOf('\n---\n',4);
+    assert(end>0,unit.file);
+    assert(raw.slice(end+5).includes('## یادداشت بازبینی محتوا'),unit.file);
+    assert(!raw.slice(0,end).includes('## یادداشت بازبینی محتوا'),unit.file);
+    assert.equal(Buffer.byteLength(raw),unit.sizeBytes,unit.file);
+  }
   if(unit.confidence==='editorial_guidance'){
     const bytes=readFileSync('public/'+unit.file);
     assert.equal(bytes.length,unit.sizeBytes,unit.file);
