@@ -4,7 +4,7 @@
   "updatedAt": "2026-12-31",
   "updatedAtJalali": "1405-10-10",
   "preservesLiveRatesJson": true,
-  "unitsCount": 39,
+  "unitsCount": 60,
   "wave1ManifestFile": "data/wave-1-manifest.json",
   "wave1SourcesFile": "data/wave-1-sources-index.json",
   "fieldChecklistFile": "data/dossiers/FIELD-CHECKLIST-WAVE-1.md",
@@ -16,7 +16,7 @@
       "summary": "ساختار تعرفه و منابع رجیستری مسافری؛ برای مبلغ پرداختی، ارزش گوشی و نرخ رسمی همان تاریخ را استعلام کنید.",
       "file": "data/dossiers/01-01-phone-registry-1405-v1.1-FINAL.md",
       "filename": "01-01-phone-registry-1405-v1.1-FINAL.md",
-      "revision": "1.1",
+      "revision": "1.1+review2",
       "wave": 1,
       "category": "مالی و گمرک",
       "routes": [
@@ -25,7 +25,7 @@
       ],
       "checkedAt": "2026-12-25",
       "confidence": "official_plus_cross_checked",
-      "sizeBytes": 61835,
+      "sizeBytes": 62308,
       "fieldGapIds": [
         "FQ-REG-01",
         "FQ-REG-02",
@@ -41,7 +41,7 @@
       "summary": "مباحث عوارض خروج و حمل کالا، ارز و طلا؛ سقف‌ها و معافیت‌ها نیازمند استعلام روز هستند.",
       "file": "data/dossiers/01-02-exit-tax-customs-1405-v1.0-FINAL.md",
       "filename": "01-02-exit-tax-customs-1405-v1.0-FINAL.md",
-      "revision": "1.0",
+      "revision": "1.0+review2",
       "wave": 1,
       "category": "مالی و گمرک",
       "routes": [
@@ -51,7 +51,7 @@
       ],
       "checkedAt": "2026-12-25",
       "confidence": "official_plus_cross_checked",
-      "sizeBytes": 23263,
+      "sizeBytes": 23692,
       "fieldGapIds": [
         "FQ-EXT-01",
         "FQ-EXT-02",
@@ -228,7 +228,7 @@
       "summary": "آشنایی با گزینه‌های سفر زمینی و هوایی؛ وضعیت مسیر، فاصله و شرایط عبور قابل تغییر است.",
       "file": "data/dossiers/05-05-borders-airports-v1.0-FINAL.md",
       "filename": "05-05-borders-airports-v1.0-FINAL.md",
-      "revision": "1.0",
+      "revision": "1.0+review2",
       "wave": 2,
       "category": "سفر و مرزها",
       "routes": [
@@ -239,7 +239,7 @@
       ],
       "checkedAt": "2026-12-25",
       "confidence": "official_plus_cross_checked",
-      "sizeBytes": 8267,
+      "sizeBytes": 8648,
       "fieldGapIds": [
         "FQ-BRD-01",
         "FQ-BRD-02"
@@ -332,7 +332,7 @@
       "summary": "چارچوب مقایسه واحدهای فقهی؛ ملاک نهایی عمل، فتوای مرجع تقلید در مسئله مربوط است.",
       "file": "data/dossiers/08-01-fiqh-units-verified-v1.0-FINAL.md",
       "filename": "08-01-fiqh-units-verified-v1.0-FINAL.md",
-      "revision": "1.0",
+      "revision": "1.0+review2",
       "wave": 3,
       "category": "ابزارهای شرعی و فقهی",
       "routes": [
@@ -341,7 +341,7 @@
       ],
       "checkedAt": "2026-12-25",
       "confidence": "secondary_cross_checked",
-      "sizeBytes": 4985,
+      "sizeBytes": 5527,
       "fieldGapIds": [
         "FQ-FQH-01"
       ]
@@ -352,7 +352,7 @@
       "summary": "معرفی گزینه‌های آموزش ایرانی در عراق؛ ثبت‌نام، پایه، ظرفیت و تماس از مدرسه استعلام شود.",
       "file": "data/dossiers/09-01-iranian-schools-v1.0-FINAL.md",
       "filename": "09-01-iranian-schools-v1.0-FINAL.md",
-      "revision": "1.0",
+      "revision": "1.0+review2",
       "wave": 2,
       "category": "مدارس و آموزش",
       "routes": [
@@ -360,7 +360,7 @@
       ],
       "checkedAt": "2026-12-25",
       "confidence": "official_plus_cross_checked",
-      "sizeBytes": 10317,
+      "sizeBytes": 10874,
       "fieldGapIds": [
         "FQ-SCH-01",
         "FQ-SCH-02"
@@ -372,7 +372,7 @@
       "summary": "شناخت مسیر تحصیل در مدارس عراقی و پرسش‌های معادل‌سازی مدارک.",
       "file": "data/dossiers/09-02-iraqi-schools-eschool-v1.0-FINAL.md",
       "filename": "09-02-iraqi-schools-eschool-v1.0-FINAL.md",
-      "revision": "1.0",
+      "revision": "1.0+review2",
       "wave": 2,
       "category": "مدارس و آموزش",
       "routes": [
@@ -380,7 +380,7 @@
       ],
       "checkedAt": "2026-12-25",
       "confidence": "official_plus_cross_checked",
-      "sizeBytes": 8245,
+      "sizeBytes": 8656,
       "fieldGapIds": [
         "FQ-ESQ-01",
         "FQ-ESQ-02"
@@ -392,7 +392,7 @@
       "summary": "آشنایی با خدمات نمایندگی‌های دیپلماتیک و درگاه‌های پیگیری رسمی؛ پیش از مراجعه نوبت را بررسی کنید.",
       "file": "data/dossiers/10-01-diplomatic-missions-v1.0-FINAL.md",
       "filename": "10-01-diplomatic-missions-v1.0-FINAL.md",
-      "revision": "1.0",
+      "revision": "1.0+review2",
       "wave": 2,
       "category": "نمایندگی‌ها و نهادها",
       "routes": [
@@ -401,7 +401,7 @@
       ],
       "checkedAt": "2026-12-25",
       "confidence": "official_plus_cross_checked",
-      "sizeBytes": 8820,
+      "sizeBytes": 9187,
       "fieldGapIds": [
         "FQ-MSN-01",
         "FQ-MSN-02"
@@ -828,6 +828,404 @@
       "checkedAt": "2026-12-31",
       "confidence": "editorial_guidance",
       "sizeBytes": 1957,
+      "fieldGapIds": []
+    },
+    {
+      "id": "guide-school-transfer",
+      "title": "انتقال پرونده تحصیلی میان ایران و عراق",
+      "summary": "پرونده تحصیلی را قبل از جابجایی آماده کنید، زیرا بازگرداندن مدارک پس از سفر هزینه و زمان دارد.",
+      "file": "data/dossiers/guide-school-transfer.md",
+      "filename": "guide-school-transfer.md",
+      "revision": "1.0",
+      "wave": 3,
+      "category": "مدارس و آموزش",
+      "routes": [
+        "#/directory/29",
+        "#/tool/55",
+        "#/tool/56"
+      ],
+      "checkedAt": "2026-12-31",
+      "confidence": "editorial_guidance",
+      "sizeBytes": 1919,
+      "fieldGapIds": []
+    },
+    {
+      "id": "guide-school-year-plan",
+      "title": "برنامه خانواده برای آغاز سال تحصیلی در عراق",
+      "summary": "تقویم مدرسه را از تقویم عمومی جدا کنید؛ تاریخ شروع درس، آزمون و تعطیلات داخلی ممکن است متفاوت باشند.",
+      "file": "data/dossiers/guide-school-year-plan.md",
+      "filename": "guide-school-year-plan.md",
+      "revision": "1.0",
+      "wave": 3,
+      "category": "مدارس و آموزش",
+      "routes": [
+        "#/directory/29",
+        "#/tool/15",
+        "#/tool/39"
+      ],
+      "checkedAt": "2026-12-31",
+      "confidence": "editorial_guidance",
+      "sizeBytes": 1911,
+      "fieldGapIds": []
+    },
+    {
+      "id": "guide-hawza-library",
+      "title": "روش بهره‌گیری از کتابخانه‌های نجف برای پژوهش",
+      "summary": "کتابخانه را براساس رشته و امکانات انتخاب کنید، نه صرفاً شهرت؛ جست‌وجوی منابع و ثبت داده کتاب‌شناختی پیش از مراجعه مهم است.",
+      "file": "data/dossiers/guide-hawza-library.md",
+      "filename": "guide-hawza-library.md",
+      "revision": "1.0",
+      "wave": 3,
+      "category": "حوزه و پژوهش",
+      "routes": [
+        "#/directory/30",
+        "#/tool/17",
+        "#/links/45"
+      ],
+      "checkedAt": "2026-12-31",
+      "confidence": "editorial_guidance",
+      "sizeBytes": 1813,
+      "fieldGapIds": []
+    },
+    {
+      "id": "guide-study-workflow",
+      "title": "برنامه هفتگی مطالعه، مباحثه و تثبیت درس حوزوی",
+      "summary": "حضور در درس تنها یکی از اجزای یادگیری است؛ پیش‌مطالعه و تقریرنویسی باید در برنامه جای مستقل داشته باشد.",
+      "file": "data/dossiers/guide-study-workflow.md",
+      "filename": "guide-study-workflow.md",
+      "revision": "1.0",
+      "wave": 3,
+      "category": "حوزه و پژوهش",
+      "routes": [
+        "#/tool/17",
+        "#/tool/7",
+        "#/community/talabeh"
+      ],
+      "checkedAt": "2026-12-31",
+      "confidence": "editorial_guidance",
+      "sizeBytes": 1790,
+      "fieldGapIds": []
+    },
+    {
+      "id": "guide-housing-handover",
+      "title": "صورت‌جلسه تحویل خانه و پیشگیری از اختلاف ودیعه",
+      "summary": "تحویل خانه را از امضای قرارداد جدا کنید؛ وضع واقعی وسایل و قبوض در روز تحویل باید ثبت شود.",
+      "file": "data/dossiers/guide-housing-handover.md",
+      "filename": "guide-housing-handover.md",
+      "revision": "1.0",
+      "wave": 3,
+      "category": "اقامت و زندگی",
+      "routes": [
+        "#/tool/26",
+        "#/tool/27",
+        "#/tool/56"
+      ],
+      "checkedAt": "2026-12-31",
+      "confidence": "editorial_guidance",
+      "sizeBytes": 1832,
+      "fieldGapIds": []
+    },
+    {
+      "id": "guide-shared-expense",
+      "title": "تقسیم عادلانه هزینه‌های سفر و خانه مشترک",
+      "summary": "هزینه مشترک، هزینه شخصی و بدهی قبلی را جدا کنید؛ تقسیم مساوی همیشه تقسیم توافق‌شده نیست.",
+      "file": "data/dossiers/guide-shared-expense.md",
+      "filename": "guide-shared-expense.md",
+      "revision": "1.0",
+      "wave": 3,
+      "category": "مالی و گمرک",
+      "routes": [
+        "#/tool/5",
+        "#/tool/1",
+        "#/tool/7"
+      ],
+      "checkedAt": "2026-12-31",
+      "confidence": "editorial_guidance",
+      "sizeBytes": 1741,
+      "fieldGapIds": []
+    },
+    {
+      "id": "guide-unit-shopping",
+      "title": "مقایسه خریدهای روزمره با قیمت واحد",
+      "summary": "بسته بزرگ همیشه ارزان‌تر نیست. وزن خالص، کیفیت و هزینه حمل را یکسان‌سازی کنید.",
+      "file": "data/dossiers/guide-unit-shopping.md",
+      "filename": "guide-unit-shopping.md",
+      "revision": "1.0",
+      "wave": 3,
+      "category": "مالی و گمرک",
+      "routes": [
+        "#/tool/9",
+        "#/tool/1"
+      ],
+      "checkedAt": "2026-12-31",
+      "confidence": "editorial_guidance",
+      "sizeBytes": 1607,
+      "fieldGapIds": []
+    },
+    {
+      "id": "guide-rate-reading",
+      "title": "خواندن نرخ تبدیل ارز و ثبت هزینه نهایی معامله",
+      "summary": "نرخ نمایش‌داده‌شده ممکن است با نرخ خرید، فروش یا مبلغ تحویلی فرق کند؛ واحد تومان، ریال و دینار را صریح بنویسید.",
+      "file": "data/dossiers/guide-rate-reading.md",
+      "filename": "guide-rate-reading.md",
+      "revision": "1.0",
+      "wave": 3,
+      "category": "مالی و گمرک",
+      "routes": [
+        "#/tool/1",
+        "#/tool/3",
+        "#/tool/8"
+      ],
+      "checkedAt": "2026-12-31",
+      "confidence": "editorial_guidance",
+      "sizeBytes": 1783,
+      "fieldGapIds": []
+    },
+    {
+      "id": "guide-phone-customs",
+      "title": "خرید گوشی برای مسافر؛ کنترل اسناد و رجیستری پیش از پرداخت",
+      "summary": "قیمت فروشگاه به‌تنهایی هزینه نهایی گوشی نیست؛ وضعیت قانونی ورود، شناسه دستگاه و تعرفه روز را قبل از خرید بررسی کنید.",
+      "file": "data/dossiers/guide-phone-customs.md",
+      "filename": "guide-phone-customs.md",
+      "revision": "1.0",
+      "wave": 3,
+      "category": "مالی و گمرک",
+      "routes": [
+        "#/tool/2",
+        "#/tool/3"
+      ],
+      "checkedAt": "2026-12-31",
+      "confidence": "editorial_guidance",
+      "sizeBytes": 1918,
+      "fieldGapIds": []
+    },
+    {
+      "id": "guide-calendar-two-countries",
+      "title": "مدیریت تقویم‌های شمسی، قمری و میلادی در زندگی دوکشوری",
+      "summary": "تاریخ اداری، تاریخ قمری مناسک و ساعت محلی را از هم جدا کنید؛ تبدیل نرم‌افزاری جای اعلام رسمی آغاز ماه را نمی‌گیرد.",
+      "file": "data/dossiers/guide-calendar-two-countries.md",
+      "filename": "guide-calendar-two-countries.md",
+      "revision": "1.0",
+      "wave": 3,
+      "category": "زمان و تقویم",
+      "routes": [
+        "#/tool/10",
+        "#/tool/11",
+        "#/tool/12",
+        "#/tool/13",
+        "#/tool/15"
+      ],
+      "checkedAt": "2026-12-31",
+      "confidence": "editorial_guidance",
+      "sizeBytes": 1921,
+      "fieldGapIds": []
+    },
+    {
+      "id": "guide-prayer-travel",
+      "title": "سفر بین شهرها و پیگیری اوقات شرعی",
+      "summary": "زمان اذان، تعیین وظیفه نماز مسافر و مسافت قانونی یا جاده‌ای سه مسئله جدا هستند.",
+      "file": "data/dossiers/guide-prayer-travel.md",
+      "filename": "guide-prayer-travel.md",
+      "revision": "1.0",
+      "wave": 3,
+      "category": "ابزارهای شرعی و فقهی",
+      "routes": [
+        "#/tool/14",
+        "#/tool/58",
+        "#/tool/41"
+      ],
+      "checkedAt": "2026-12-31",
+      "confidence": "editorial_guidance",
+      "sizeBytes": 1864,
+      "fieldGapIds": []
+    },
+    {
+      "id": "guide-fasting-obligations",
+      "title": "فدیه، قضا، کفاره و فطریه؛ چرا یک فرمول کافی نیست؟",
+      "summary": "فطریه، قضا، فدیه بیماری یا موارد خاص، کفاره تأخیر و افطار عمدی عناوین جدا هستند. محاسبه مبلغ تعیین حکم نیست.",
+      "file": "data/dossiers/guide-fasting-obligations.md",
+      "filename": "guide-fasting-obligations.md",
+      "revision": "1.0",
+      "wave": 3,
+      "category": "ابزارهای شرعی و فقهی",
+      "routes": [
+        "#/tool/58",
+        "#/tool/59"
+      ],
+      "checkedAt": "2026-12-31",
+      "confidence": "editorial_guidance",
+      "sizeBytes": 1956,
+      "fieldGapIds": []
+    },
+    {
+      "id": "guide-khums-record",
+      "title": "دفتر سال خمسی؛ تفکیک اطلاعات از تشخیص حکم",
+      "summary": "پیش از محاسبه خمس، ماهیت دارایی باید روشن شود؛ همه موجودی نقدی یا همه بدهی‌ها حکم واحد ندارند.",
+      "file": "data/dossiers/guide-khums-record.md",
+      "filename": "guide-khums-record.md",
+      "revision": "1.0",
+      "wave": 3,
+      "category": "ابزارهای شرعی و فقهی",
+      "routes": [
+        "#/tool/59",
+        "#/tool/7",
+        "#/tool/1"
+      ],
+      "checkedAt": "2026-12-31",
+      "confidence": "editorial_guidance",
+      "sizeBytes": 1938,
+      "fieldGapIds": []
+    },
+    {
+      "id": "guide-flight-ticket-check",
+      "title": "کنترل بلیت هواپیما؛ بار، توقف، تغییر و بازپرداخت",
+      "summary": "قیمت لحظه‌ای تا زمان صدور بلیت تضمین نمی‌شود و قیمت پایه ممکن است هزینه‌های دیگری داشته باشد.",
+      "file": "data/dossiers/guide-flight-ticket-check.md",
+      "filename": "guide-flight-ticket-check.md",
+      "revision": "1.0",
+      "wave": 3,
+      "category": "سفر و مرزها",
+      "routes": [
+        "#/tool/62",
+        "#/tool/41"
+      ],
+      "checkedAt": "2026-12-31",
+      "confidence": "editorial_guidance",
+      "sizeBytes": 1791,
+      "fieldGapIds": []
+    },
+    {
+      "id": "guide-temporary-car",
+      "title": "ورود موقت خودرو؛ استعلام پیش از سفر و مدیریت مهلت مجوز",
+      "summary": "نوع و اعتبار مجوز خودرو، حق رانندگی و مهلت خروج باید از مراجع مسئول همان مسیر بررسی شود؛ مدت عمومی جای متن مجوز را نمی‌گیرد.",
+      "file": "data/dossiers/guide-temporary-car.md",
+      "filename": "guide-temporary-car.md",
+      "revision": "1.0",
+      "wave": 3,
+      "category": "سفر و مرزها",
+      "routes": [
+        "#/tool/63",
+        "#/guide/36",
+        "#/tool/15"
+      ],
+      "checkedAt": "2026-12-31",
+      "confidence": "editorial_guidance",
+      "sizeBytes": 1921,
+      "fieldGapIds": []
+    },
+    {
+      "id": "guide-driving-precheck",
+      "title": "آمادگی رانندگی در عراق؛ مدارک، بیمه و اجاره خودرو",
+      "summary": "اعتبار گواهینامه و پوشش بیمه به شرایط شخص، نوع خودرو و مقررات جاری بستگی دارد؛ صرف داشتن ترجمه کافی دانسته نشود.",
+      "file": "data/dossiers/guide-driving-precheck.md",
+      "filename": "guide-driving-precheck.md",
+      "revision": "1.0",
+      "wave": 3,
+      "category": "مدارک، رانندگی و بانک",
+      "routes": [
+        "#/guide/36",
+        "#/tool/63"
+      ],
+      "checkedAt": "2026-12-31",
+      "confidence": "editorial_guidance",
+      "sizeBytes": 1837,
+      "fieldGapIds": []
+    },
+    {
+      "id": "guide-consular-loss",
+      "title": "گم‌شدن گذرنامه و مسیر پیگیری کنسولی",
+      "summary": "در مفقودی گذرنامه، اولویت حفاظت از هویت و تماس با نمایندگی رسمی است؛ اقدام فوری برای سفر بدون مدرک ممکن نیست.",
+      "file": "data/dossiers/guide-consular-loss.md",
+      "filename": "guide-consular-loss.md",
+      "revision": "1.0",
+      "wave": 3,
+      "category": "مدارک، رانندگی و بانک",
+      "routes": [
+        "#/directory/31",
+        "#/guide/24",
+        "#/links/46"
+      ],
+      "checkedAt": "2026-12-31",
+      "confidence": "editorial_guidance",
+      "sizeBytes": 1924,
+      "fieldGapIds": []
+    },
+    {
+      "id": "guide-payment-security",
+      "title": "دسترسی امن به سامانه ایرانی از عراق و تشخیص درگاه جعلی",
+      "summary": "دسترسی از خارج کشور ممکن است تغییر کند؛ اولویت تماس با پشتیبانی رسمی و حفظ اطلاعات ورود است، نه تضمین یک راه اتصال.",
+      "file": "data/dossiers/guide-payment-security.md",
+      "filename": "guide-payment-security.md",
+      "revision": "1.0",
+      "wave": 3,
+      "category": "مدارک، رانندگی و بانک",
+      "routes": [
+        "#/tool/64",
+        "#/guide/37",
+        "#/links/46"
+      ],
+      "checkedAt": "2026-12-31",
+      "confidence": "editorial_guidance",
+      "sizeBytes": 1875,
+      "fieldGapIds": []
+    },
+    {
+      "id": "guide-medical-followup",
+      "title": "آماده‌سازی پرونده پزشکی و پیگیری بعد از ویزیت",
+      "summary": "راهنمای مرکز درمانی تنها برای یافتن مسیر مراجعه است؛ تشخیص و دستور درمان را از پزشک بگیرید.",
+      "file": "data/dossiers/guide-medical-followup.md",
+      "filename": "guide-medical-followup.md",
+      "revision": "1.0",
+      "wave": 3,
+      "category": "بهداشت و درمان",
+      "routes": [
+        "#/directory/32",
+        "#/directory/33",
+        "#/directory/35",
+        "#/tool/52"
+      ],
+      "checkedAt": "2026-12-31",
+      "confidence": "editorial_guidance",
+      "sizeBytes": 1829,
+      "fieldGapIds": []
+    },
+    {
+      "id": "guide-pdf-document",
+      "title": "آماده‌سازی پی‌دی‌اف اداری و محافظت از نسخه مدارک",
+      "summary": "اسکن خوانا و کم‌حجم با حفظ اطلاعات لازم، از ارسال انبوه تصاویر پراکنده بهتر است؛ نسخه اصلی را بدون تغییر نگه دارید.",
+      "file": "data/dossiers/guide-pdf-document.md",
+      "filename": "guide-pdf-document.md",
+      "revision": "1.0",
+      "wave": 3,
+      "category": "واژه‌نامه و مکاتبات",
+      "routes": [
+        "#/tool/54",
+        "#/tool/55",
+        "#/tool/56"
+      ],
+      "checkedAt": "2026-12-31",
+      "confidence": "editorial_guidance",
+      "sizeBytes": 1906,
+      "fieldGapIds": []
+    },
+    {
+      "id": "guide-community-ad",
+      "title": "آگهی قابل اعتماد در جامعه ایرانیان عراق",
+      "summary": "آگهی خوب به تصمیم آگاهانه کمک می‌کند؛ اطلاعات هویتی، تبلیغ مبهم و وعده بدون پشتوانه اعتماد را تضعیف می‌کنند.",
+      "file": "data/dossiers/guide-community-ad.md",
+      "filename": "guide-community-ad.md",
+      "revision": "1.0",
+      "wave": 3,
+      "category": "ارتباطات و زندگی روزمره",
+      "routes": [
+        "#/community/needs",
+        "#/community/kindness",
+        "#/community/translators",
+        "#/community/ziyarat"
+      ],
+      "checkedAt": "2026-12-31",
+      "confidence": "editorial_guidance",
+      "sizeBytes": 1922,
       "fieldGapIds": []
     }
   ]

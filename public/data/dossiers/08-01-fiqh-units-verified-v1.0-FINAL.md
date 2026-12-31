@@ -1,4 +1,7 @@
 ---
+
+> **یادداشت بازبینی ۲۰۲۶-۱۲-۳۱ (مقدم بر متن تاریخی):** عبارت فدیه/کفاره غیرعمد نباید به همه روزه‌های فوت‌شده تعمیم داده شود. در فتوای آیت‌الله سیستانی، فدیه بیماری مستمر، کفاره تأخیر و افطار عمدی احکام مجزا دارند؛ https://www.sistani.org/persian/book/26576/5771/ و https://www.sistani.org/persian/book/26576/5772/ و https://www.sistani.org/persian/book/26576/5770/ .
+
 schema_version: "2.0"
 id: 08-01-fiqh-units-verified
 review_revision: "1.0"

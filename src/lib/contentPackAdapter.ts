@@ -55,9 +55,15 @@ export function mapSourceOrigin(raw?: string, url?: string): SourceOrigin {
   const s = (raw ?? '').trim().toLowerCase();
   if (s.includes('official_plus_cross_checked')) return 'official_plus_cross_checked';
   if (s.includes('secondary') || s.includes('media')) return 'secondary_media';
-  if (s.includes('field')) return 'field_report';
+  if (s === 'field_report' || s === 'field_verified') return 'field_report';
   if (s.includes('estimate')) return 'internal_estimate';
-  if (url && /\.(gov\.iq|gov\.ir|iq|ir)\b/i.test(url)) return 'official_primary';
+  if (url) {
+    try {
+      const host = new URL(url).hostname.toLowerCase();
+      const primary = ['iranianschools.org', 'sistani.org', 'leader.ir', 'miuiraq.net', 'iq.zain.com', 'asiacell.com', 'gov.uk'];
+      if (/\.(gov\.iq|gov\.ir)$/.test(host) || host === 'gov.iq' || host === 'gov.ir' || primary.some((domain) => host === domain || host.endsWith('.' + domain))) return 'official_primary';
+    } catch { /* unrecognised source */ }
+  }
   return 'unknown';
 }
 
@@ -583,6 +589,7 @@ interface RawSchoolsPack {
     city: string;
     address?: string;
     phones?: string[];
+    email?: string;
     levels?: string;
     url?: string;
     source?: ContentPackSource;
@@ -742,7 +749,7 @@ export function adaptDirectoryPacks(
 
   // 29: Schools
   (schoolsRaw?.iranianSchoolsInIraq ?? []).forEach((s) => {
-    const contact = buildContactFields(s.phones);
+    const contact = buildContactFields(s.phones, s.email);
     const addr = buildAddressFields(s.address, s.city);
     items.push({
       id: `school-${s.id}`,

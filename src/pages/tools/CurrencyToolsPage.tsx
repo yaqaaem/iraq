@@ -764,7 +764,7 @@ export const CurrencyToolsPage: React.FC<CurrencyToolsPageProps> = ({
                   onClick={() => setRegistryMode('rule')}
                   className={`jk-chip ${registryMode === 'rule' ? 'jk-chip-on' : ''}`}
                 >
-                  فرمول دقیق پله‌ای گمرک ({verifiedRule.version})
+                  سناریوی پله‌ای گزارش‌شده (نیازمند تطبیق بخشنامه) ({verifiedRule.version})
                 </button>
               )}
               <button
@@ -904,7 +904,7 @@ export const CurrencyToolsPage: React.FC<CurrencyToolsPageProps> = ({
                     {!isUsingCustomCustomsEur && (
                       <div className="rounded-xl border border-amber-500/35 bg-amber-500/8 px-3 py-2 text-[11.5px] leading-relaxed text-[var(--ink-2)]">
                         <strong className="text-amber-900 dark:text-amber-200">برآورد مشروط: </strong>
-                        گمرک برای گوشی مسافری از <strong>نرخ یوروی سنا / مرکز مبادله</strong> استفاده می‌کند که معمولاً از یوروی بازار آزاد متفاوت است. برای عدد دقیق‌تر، نرخ امروز یوروی سنا را در کادر زیر وارد کنید.
+                        گمرک برای گوشی مسافری از <strong>نرخ یوروی سنا / مرکز مبادله</strong> استفاده می‌کند که معمولاً از یوروی بازار آزاد متفاوت است. برای تخمین بهتر، نرخ رسمی مورد قبول گمرک را وارد کنید و مبلغ نهایی را از سامانه رسمی بگیرید.
                       </div>
                     )}
 
@@ -1323,7 +1323,7 @@ export const CurrencyToolsPage: React.FC<CurrencyToolsPageProps> = ({
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <h3 className="text-sm sm:text-base font-black text-[var(--ink)] flex items-center gap-2">
                       <Plane className="size-4 text-[var(--accent)]" aria-hidden="true" />
-                      <span>جدول عوارض خروج از کشور ۱۴۰۵ (با معادل دینار روز)</span>
+                      <span>برآورد عوارض خروج ۱۴۰۵ از منابع ثانویه (نه مبلغ قطعی)</span>
                     </h3>
                     {effectiveIqdToman && (
                       <span className="text-[11px] font-bold text-[var(--ink-3)] tabular-nums">

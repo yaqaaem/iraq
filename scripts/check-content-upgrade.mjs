@@ -5,7 +5,7 @@ const index=data('dossiers-index.json');
 const catalog=readFileSync('src/data/catalog.ts','utf8');
 assert.equal(index.unitsCount,index.units.length);
 assert.equal(new Set(index.units.map(u=>u.id)).size,index.units.length);
-assert.equal(index.units.filter(u=>u.confidence==='editorial_guidance').length,16);
+assert.equal(index.units.filter(u=>u.confidence==='editorial_guidance').length,37);
 for(const unit of index.units){
   assert(existsSync('public/'+unit.file),unit.file);
   if(unit.confidence==='editorial_guidance'){
@@ -17,8 +17,8 @@ for(const unit of index.units){
 }
 const glossary=data('glossary-phrases.json');
 assert.equal(new Set(glossary.terms.map(x=>x.ar)).size,glossary.terms.length);
-assert(glossary.terms.length>=89);
-assert(glossary.quickPhrases.length>=48);
+assert(glossary.terms.length>=200);
+assert(glossary.quickPhrases.length>=150);
 const z=data('telecom-ussd.json').operators.find(x=>x.id==='zain-iraq');
 assert(z.ussdCodes.some(x=>x.code==='*100#'));
 assert(z.ussdCodes.some(x=>x.code==='*101#'));
@@ -27,4 +27,11 @@ assert.equal(z.sampleBundlesDec2026,undefined);
 assert(data('fiqh-units.json').units.find(x=>x.unit==='آب کُرّ').metric.includes('۳۸۴'));
 assert(!readFileSync('src/pages/tools/ShariaToolsPage.tsx','utf8').includes('۳۷۷'));
 assert(!readFileSync('src/pages/tools/DailyIraqToolsPage.tsx','utf8').includes('*141*'));
-console.log('Content upgrade integrity checks passed');
+assert.equal(index.units.length,60);
+assert.equal(data('templates.json').templates.length,15);
+assert.equal(new Set(data('templates.json').templates.map(x=>x.id)).size,15);
+assert.equal(data('schools-iraq.json').iranianSchoolsInIraq.length,6);
+assert.equal(data('emergency-contacts.json').federalIraq[0].number,'911');
+assert(!data('missions-iraq.json').diplomaticMissions.find(x=>x.id==='consulate-najaf').phones.length);
+assert(!data('official-links.json').antiPhishingNote.includes('کافی است'));
+console.log('Content upgrade integrity checks passed: 60 dossiers, 200+ terms, 150+ phrases, 15 templates, 6 schools');
