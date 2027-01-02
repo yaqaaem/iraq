@@ -5,8 +5,12 @@ declare(strict_types=1);
 /**
  * IraqYar (emam.my) — Standalone PHP 8.1+ CLI Automated Test Suite for iraqyar-deploy.php
  *
- * Runs strictly in temporary isolated directories under sys_get_temp_dir() — NEVER touches production.
- * Covers every scenario required by docs/deployment/DEPLOYMENT-MASTER-PLAN.md Section 4:
+ * SAFE FOR DIRECTADMIN CRON EXECUTION:
+ * - Runs strictly in isolated temporary directories (sys_get_temp_dir() or optional --tmp=<abs-path>
+ *   outside public_html) and cleans up everything in finally{}.
+ * - NEVER reads, writes, or touches the live production public_html directory.
+ *
+ * Covers all 22 scenarios required by DEPLOYMENT-MASTER-PLAN.md & independent audit:
  *   1. plan is strictly non-destructive & redacts live/private filenames to categories
  *   2. First install without prior manifest (conservative: installs & records release, keeps unknown files)
  *   3. Controlled upgrade/overwrite + 0755 creation of nested public directories
@@ -14,20 +18,29 @@ declare(strict_types=1);
  *   5. ZIP path traversal (../), absolute path, backslash rejected
  *   6. ZIP Unix symlink entry rejected + target host symlink rejected
  *   7. Protected live/runtime/private files rejected inside ZIP & preserved untouched on host
- *   8. Unknown host file preserved + manually modified managed file reported as conflict & never deleted
+ *   8. Unknown host file preserved + manually modified retired managed file reported as conflict & never deleted
  *   9. Duplicate / case-collision entries & zip-bomb compression ratio rejected
  *  10. Concurrent flock lock blocks overlapping deployer process
- *  11. One-shot Cron --once-key idempotency guard + private --log outside webroot
+ *  11. One-shot Cron --once-key idempotency guard on success + private --log outside webroot
  *  12. PWA grace period before (< 7 days -> deferred) & after (>= 7 days -> quarantined) + SW-referenced asset protected
  *  13. Manifest-based cleanup quarantines outside webroot & never permanently auto-deletes
  *  14. Legacy /p/services/1.html quarantined ONLY when exact 301 RewriteRule exists (retained otherwise)
  *  15. Mid-deploy failure (--test-fail-after=2) triggers automatic rollback & exact restoration
  *  16. Rollback conflict detection (manual edit after apply blocks rollback) & non-newest transaction refused
  *  17. verify passes on clean install, fails on tampered file or webroot deployment tool, never leaks secrets
+ *  18. cleanup rejects mismatched ZIP & inspects LIVE host sw.js and .htaccess (not only ZIP copies)
+ *  19. Unowned workbox-*.js is treated as unknown & preserved unless explicitly confirmed (--confirm-unowned)
+ *  20. apply detects manually edited managed files as conflicts & requires explicit --confirm-overwrite
+ *  21. Minimum PWA grace period is strictly >= 7 days (cannot be reduced below 7)
+ *  22. Crash/failure-safe --once-key blocks retry after failure/crash AND verify fails without valid manifest
  */
 
 if (PHP_SAPI !== 'cli') {
-    http_response_code(403);
+    if (!headers_sent()) {
+        http_response_code(403);
+        header('Content-Type: text/plain; charset=utf-8');
+        header('X-Robots-Tag: noindex, nofollow');
+    }
     echo "Forbidden: CLI test suite only.\n";
     exit(1);
 }
@@ -46,6 +59,7 @@ final class DeployTestRunner
 {
     private string $deployerScript;
     private string $phpBin;
+    private string $tmpBase;
     private int $passed = 0;
     private int $failed = 0;
     /** @var array<int, string> */
@@ -53,13 +67,36 @@ final class DeployTestRunner
     /** @var array<int, string> */
     private array $tempDirs = [];
 
-    public function __construct()
+    /**
+     * @param array<int, string> $argv
+     */
+    public function __construct(array $argv)
     {
         $this->deployerScript = __DIR__ . '/iraqyar-deploy.php';
         if (!is_file($this->deployerScript)) {
             throw new RuntimeException('Deployer script not found: ' . $this->deployerScript);
         }
         $this->phpBin = PHP_BINARY ?: 'php';
+        $this->tmpBase = rtrim(sys_get_temp_dir(), '/');
+
+        foreach (array_slice($argv, 1) as $arg) {
+            if (str_starts_with($arg, '--tmp=')) {
+                $customTmp = rtrim(substr($arg, 6), '/');
+                if ($customTmp === '' || !str_starts_with($customTmp, '/') || str_contains($customTmp, 'public_html')) {
+                    throw new RuntimeException('Invalid --tmp directory (must be an absolute path outside public_html): ' . $customTmp);
+                }
+                if (!is_dir($customTmp)) {
+                    if (!mkdir($customTmp, 0700, true)) {
+                        throw new RuntimeException('Unable to create --tmp directory: ' . $customTmp);
+                    }
+                }
+                $realTmp = realpath($customTmp);
+                if ($realTmp === false || str_contains($realTmp, 'public_html')) {
+                    throw new RuntimeException('Invalid canonical --tmp directory: ' . $customTmp);
+                }
+                $this->tmpBase = $realTmp;
+            }
+        }
     }
 
     public function runAll(): int
@@ -72,20 +109,27 @@ final class DeployTestRunner
             '05_zip_traversal_absolute_backslash_rejected' => fn() => $this->testZipTraversalRejected(),
             '06_zip_symlink_and_host_symlink_rejected' => fn() => $this->testSymlinkRejected(),
             '07_protected_live_and_private_files' => fn() => $this->testProtectedFiles(),
-            '08_unknown_file_and_manual_edit_conflict' => fn() => $this->testUnknownAndManualEditConflict(),
+            '08_unknown_file_and_manual_edit_cleanup_conflict' => fn() => $this->testUnknownAndManualEditConflict(),
             '09_case_collision_and_zip_bomb_rejected' => fn() => $this->testCollisionAndZipBomb(),
             '10_concurrent_flock_lock_blocks_second_run' => fn() => $this->testConcurrentFlockLock(),
-            '11_oneshot_cron_once_key_and_private_log' => fn() => $this->testOneShotCronOnceKey(),
+            '11_oneshot_cron_once_key_success_and_private_log' => fn() => $this->testOneShotCronOnceKey(),
             '12_pwa_grace_period_and_sw_reference_protection' => fn() => $this->testPwaGraceAndSwProtection(),
             '13_cleanup_quarantine_only_never_auto_deletes' => fn() => $this->testCleanupQuarantineOnly(),
             '14_legacy_p_page_requires_exact_301_rule' => fn() => $this->testLegacyPageExact301(),
             '15_mid_deploy_failure_auto_rollback' => fn() => $this->testMidDeployAutoRollback(),
             '16_rollback_conflict_and_newest_only' => fn() => $this->testRollbackConflictAndNewestOnly(),
             '17_verify_pass_tamper_webroot_tool_and_no_secret_leak' => fn() => $this->testVerifySuite(),
+            '18_cleanup_requires_installed_release_and_live_host_files' => fn() => $this->testCleanupReleaseMatchAndLiveHostInspection(),
+            '19_unowned_workbox_preserved_unless_confirmed' => fn() => $this->testUnownedWorkboxProtection(),
+            '20_apply_blocks_manual_edit_conflict_until_confirmed' => fn() => $this->testApplyManualEditConflictProtection(),
+            '21_grace_period_hard_minimum_7_days' => fn() => $this->testGracePeriodMinimum7Days(),
+            '22_once_key_blocks_after_failure_crash_and_verify_needs_manifest' => fn() => $this->testOnceKeyFailureCrashAndVerifyManifest(),
         ];
 
-        echo "Running IraqYar PHP CLI Deployer Test Suite (" . count($tests) . " tests)\n";
-        echo str_repeat('=', 72) . "\n";
+        echo "Running IraqYar PHP CLI Deployer Test Suite (" . count($tests) . " isolated tests)\n";
+        echo "PHP Binary: {$this->phpBin} (PHP " . PHP_VERSION . ")\n";
+        echo "Temp Sandbox Base: {$this->tmpBase} (real public_html is NEVER touched)\n";
+        echo str_repeat('=', 76) . "\n";
 
         try {
             foreach ($tests as $name => $fn) {
@@ -106,7 +150,7 @@ final class DeployTestRunner
             }
         }
 
-        echo str_repeat('=', 72) . "\n";
+        echo str_repeat('=', 76) . "\n";
         echo "Summary: {$this->passed} passed, {$this->failed} failed.\n";
         return $this->failed === 0 ? 0 : 1;
     }
@@ -116,7 +160,7 @@ final class DeployTestRunner
      */
     private function makeSandbox(): array
     {
-        $base = rtrim(sys_get_temp_dir(), '/') . '/iraqyar-deploy-test-' . bin2hex(random_bytes(6));
+        $base = $this->tmpBase . '/iraqyar-deploy-test-' . bin2hex(random_bytes(6));
         $root = $base . '/public_html';
         $state = $base . '/iraqyar-deploy-state';
         $releases = $base . '/releases';
@@ -150,7 +194,7 @@ final class DeployTestRunner
     }
 
     /**
-     * @param array<string, string> $overrides
+     * @param array<string, ?string> $overrides
      * @return array<string, string>
      */
     private function baseReleaseFiles(string $tag = 'v1', array $overrides = []): array
@@ -216,7 +260,7 @@ final class DeployTestRunner
         if ($writeManifest) {
             $manifest = [
                 'schemaVersion' => 1,
-                'version' => '1.1.1',
+                'version' => '1.1.2',
                 'buildNumber' => 1,
                 'builtAt' => gmdate('c'),
                 'package' => [
@@ -315,20 +359,26 @@ final class DeployTestRunner
         $this->assert($res['code'] === 0, 'first apply failed: ' . $res['stderr']);
         $this->assert(is_file($sb['root'] . '/owner-custom-note.txt'), 'unknown host file was deleted on first install');
         $this->assert(is_file($sb['state'] . '/manifest.json'), 'state manifest.json not recorded');
+        $this->assert(is_file($sb['state'] . '/current-release.json'), 'state current-release.json not recorded');
         $this->assert(file_get_contents($sb['root'] . '/data/rates.json') === "{\"live\":999999,\"secret_marker\":\"DO_NOT_TOUCH_RATES\"}\n", 'live rates.json altered');
     }
 
     private function testControlledUpgradeAndDirs(): void
     {
         $sb = $this->makeSandbox();
-        $b1 = $this->createReleaseBundle($sb['releases'], 'rel-v1', $this->baseReleaseFiles('v1'));
+        $v1Dir = $sb['releases'] . '/v1';
+        $v2Dir = $sb['releases'] . '/v2';
+        mkdir($v1Dir, 0755, true);
+        mkdir($v2Dir, 0755, true);
+
+        $b1 = $this->createReleaseBundle($v1Dir, 'rel-v1', $this->baseReleaseFiles('v1'));
         $r1 = $this->execDeploy(['apply', '--root=' . $sb['root'], '--state=' . $sb['state'], '--zip=' . $b1['zip']]);
         $this->assert($r1['code'] === 0, 'v1 apply failed: ' . $r1['stderr']);
 
         $v2Files = $this->baseReleaseFiles('v2', [
             'dossiers/najaf-hawza/index.html' => "<!doctype html><h1>حوزه نجف v2</h1>\n",
         ]);
-        $b2 = $this->createReleaseBundle($sb['releases'] . '', 'rel-v2', $v2Files);
+        $b2 = $this->createReleaseBundle($v2Dir, 'rel-v2', $v2Files);
         $r2 = $this->execDeploy(['apply', '--root=' . $sb['root'], '--state=' . $sb['state'], '--zip=' . $b2['zip']]);
         $this->assert($r2['code'] === 0, 'v2 apply failed: ' . $r2['stderr']);
         $this->assert(str_contains((string) file_get_contents($sb['root'] . '/index.html'), 'v2'), 'index.html not updated to v2');
@@ -370,7 +420,6 @@ final class DeployTestRunner
     private function testSymlinkRejected(): void
     {
         $sb = $this->makeSandbox();
-        // 1. Symlink entry inside ZIP
         $zipPath = $sb['releases'] . '/symlink.zip';
         $zip = new ZipArchive();
         $zip->open($zipPath, ZipArchive::CREATE | ZipArchive::OVERWRITE);
@@ -385,7 +434,6 @@ final class DeployTestRunner
         $r1 = $this->execDeploy(['plan', '--root=' . $sb['root'], '--state=' . $sb['state'], '--zip=' . $zipPath]);
         $this->assert($r1['code'] !== 0, 'ZIP symlink entry must be rejected');
 
-        // 2. Host target symlink inside public_html
         $bundle = $this->createReleaseBundle($sb['releases'], 'clean-v1', $this->baseReleaseFiles('v1'));
         symlink('/etc/hosts', $sb['root'] . '/robots.txt');
         $r2 = $this->execDeploy(['apply', '--root=' . $sb['root'], '--state=' . $sb['state'], '--zip=' . $bundle['zip']]);
@@ -403,6 +451,7 @@ final class DeployTestRunner
             '.well-known/acme-challenge/x',
             'google9999.html',
             'iraqyar-deploy.php',
+            'test-iraqyar-deploy.php',
         ];
         foreach ($forbidden as $i => $badRel) {
             $files = $this->baseReleaseFiles('v1', [$badRel => 'override']);
@@ -423,25 +472,26 @@ final class DeployTestRunner
         $b1 = $this->createReleaseBundle($v1Dir, 'rel-v1', $this->baseReleaseFiles('v1', [
             'assets/legacy-12345678.js' => "/* v1 asset */\n",
         ]));
-        $r1 = $this->execDeploy(['apply', '--root=' . $sb['root'], '--state=' . $sb['state'], '--zip=' . $b1['zip']]);
-        $this->assert($r1['code'] === 0, 'v1 apply failed');
+        $this->assert($this->execDeploy(['apply', '--root=' . $sb['root'], '--state=' . $sb['state'], '--zip=' . $b1['zip']])['code'] === 0, 'v1 apply failed');
 
-        // Unknown file & manually modified previously-managed file
+        $b2 = $this->createReleaseBundle($v2Dir, 'rel-v2', $this->baseReleaseFiles('v2'));
+        $this->assert($this->execDeploy(['apply', '--root=' . $sb['root'], '--state=' . $sb['state'], '--zip=' . $b2['zip']])['code'] === 0, 'v2 apply failed');
+
+        // Unknown file & manually modified retired previously-managed file
         file_put_contents($sb['root'] . '/assets/owner-unknown.js', "/* custom */\n");
         file_put_contents($sb['root'] . '/assets/legacy-12345678.js', "/* MANUALLY EDITED ON HOST */\n");
 
         // Backdate retired.json to 10 days ago
         file_put_contents($sb['state'] . '/retired.json', json_encode(['assets/legacy-12345678.js' => time() - 10 * 86400]));
 
-        $b2 = $this->createReleaseBundle($v2Dir, 'rel-v2', $this->baseReleaseFiles('v2'));
         $plan = $this->execDeploy(['plan', '--root=' . $sb['root'], '--state=' . $sb['state'], '--zip=' . $b2['zip'], '--json']);
         $this->assert($plan['code'] === 0, 'v2 plan failed');
         $pdata = json_decode($plan['stdout'], true);
-        $this->assert(($pdata['counts']['conflicts'] ?? 0) === 1, 'Expected 1 conflict for manually edited managed file');
+        $this->assert(($pdata['counts']['conflicts'] ?? 0) === 1, 'Expected 1 conflict for manually edited retired managed file');
         $this->assert(in_array('assets/owner-unknown.js', $pdata['unknown_host_files'] ?? [], true), 'Unknown host file not reported');
 
         $clean = $this->execDeploy(['cleanup', '--root=' . $sb['root'], '--state=' . $sb['state'], '--zip=' . $b2['zip'], '--json']);
-        $this->assert($clean['code'] === 0, 'cleanup failed');
+        $this->assert($clean['code'] === 0, 'cleanup failed: ' . $clean['stderr']);
         $this->assert(is_file($sb['root'] . '/assets/legacy-12345678.js'), 'Manually edited conflict file must NOT be quarantined');
         $this->assert(is_file($sb['root'] . '/assets/owner-unknown.js'), 'Unknown file must NOT be quarantined');
     }
@@ -449,7 +499,6 @@ final class DeployTestRunner
     private function testCollisionAndZipBomb(): void
     {
         $sb = $this->makeSandbox();
-        // Case collision
         $colFiles = $this->baseReleaseFiles('v1', [
             'assets/Demo-12345678.js' => 'A',
             'assets/demo-12345678.js' => 'B',
@@ -458,7 +507,6 @@ final class DeployTestRunner
         $rCol = $this->execDeploy(['plan', '--root=' . $sb['root'], '--state=' . $sb['state'], '--zip=' . $bCol['zip']]);
         $this->assert($rCol['code'] !== 0, 'Case-collision ZIP must be rejected');
 
-        // Zip-bomb ratio (11 MiB of zeros compresses > 500x)
         $bombPath = $sb['releases'] . '/bomb.zip';
         $zip = new ZipArchive();
         $zip->open($bombPath, ZipArchive::CREATE | ZipArchive::OVERWRITE);
@@ -500,7 +548,7 @@ final class DeployTestRunner
             '--root=' . $sb['root'],
             '--state=' . $sb['state'],
             '--zip=' . $bundle['zip'],
-            '--once-key=release-1.1.1',
+            '--once-key=release-1.1.2-ok',
             '--log=' . $logPath,
             '--json',
         ]);
@@ -512,11 +560,11 @@ final class DeployTestRunner
             '--root=' . $sb['root'],
             '--state=' . $sb['state'],
             '--zip=' . $bundle['zip'],
-            '--once-key=release-1.1.1',
+            '--once-key=release-1.1.2-ok',
             '--log=' . $logPath,
             '--json',
         ]);
-        $this->assert($r2['code'] === 0, 'Second once-key apply should exit 0 safely');
+        $this->assert($r2['code'] === 0, 'Second once-key apply after success should exit 0 safely');
         $d2 = json_decode($r2['stdout'], true);
         $this->assert(($d2['status'] ?? '') === 'ALREADY_APPLIED', 'Second run did not return ALREADY_APPLIED');
     }
@@ -535,22 +583,18 @@ final class DeployTestRunner
         ]));
         $this->assert($this->execDeploy(['apply', '--root=' . $sb['root'], '--state=' . $sb['state'], '--zip=' . $b1['zip']])['code'] === 0, 'v1 apply failed');
 
-        // v2 drops oldchunk-11112222.js AND stillsw-33334444.js from ZIP, but sw.js STILL references stillsw-33334444.js
         $b2 = $this->createReleaseBundle($v2Dir, 'rel-v2', $this->baseReleaseFiles('v2', [
             'sw.js' => "self.__WB_MANIFEST=[{url:\"assets/app-v2hash1234.js\",revision:null},{url:\"assets/stillsw-33334444.js\",revision:null}];\n",
         ]));
         $this->assert($this->execDeploy(['apply', '--root=' . $sb['root'], '--state=' . $sb['state'], '--zip=' . $b2['zip']])['code'] === 0, 'v2 apply failed');
 
-        // Immediately (< 7 days): cleanup MUST defer oldchunk-11112222.js
         $cEarly = $this->execDeploy(['cleanup', '--root=' . $sb['root'], '--state=' . $sb['state'], '--zip=' . $b2['zip'], '--json']);
-        $this->assert($cEarly['code'] === 0, 'early cleanup failed');
+        $this->assert($cEarly['code'] === 0, 'early cleanup failed: ' . $cEarly['stderr']);
         $dEarly = json_decode($cEarly['stdout'], true);
         $this->assert(($dEarly['quarantined'] ?? -1) === 0, 'Asset retired < 7 days ago must NOT be quarantined');
         $this->assert(is_file($sb['root'] . '/assets/oldchunk-11112222.js'), 'oldchunk deleted too early');
 
-        // Backdate retired.json to 8 days ago for BOTH files -> oldchunk quarantined, stillsw STILL protected by sw.js!
-        $retiredPath = $sb['state'] . '/retired.json';
-        file_put_contents($retiredPath, json_encode([
+        file_put_contents($sb['state'] . '/retired.json', json_encode([
             'assets/oldchunk-11112222.js' => time() - 8 * 86400,
             'assets/stillsw-33334444.js' => time() - 8 * 86400,
             'workbox-v1abcdef12.js' => time() - 8 * 86400,
@@ -559,7 +603,7 @@ final class DeployTestRunner
         $cLate = $this->execDeploy(['cleanup', '--root=' . $sb['root'], '--state=' . $sb['state'], '--zip=' . $b2['zip'], '--json']);
         $this->assert($cLate['code'] === 0, 'late cleanup failed: ' . $cLate['stderr']);
         $dLate = json_decode($cLate['stdout'], true);
-        $this->assert(($dLate['quarantined'] ?? 0) >= 2, 'Expected oldchunk + old workbox quarantined after grace period');
+        $this->assert(($dLate['quarantined'] ?? 0) >= 2, 'Expected oldchunk + owned old workbox quarantined after grace period');
         $this->assert(!is_file($sb['root'] . '/assets/oldchunk-11112222.js'), 'oldchunk should be quarantined after 8 days');
         $this->assert(is_file($sb['root'] . '/assets/stillsw-33334444.js'), 'SW-referenced asset MUST remain protected even after grace');
     }
@@ -582,7 +626,7 @@ final class DeployTestRunner
         file_put_contents($sb['state'] . '/retired.json', json_encode(['assets/retireme-87654321.js' => time() - 10 * 86400]));
 
         $c = $this->execDeploy(['cleanup', '--root=' . $sb['root'], '--state=' . $sb['state'], '--zip=' . $b2['zip'], '--json']);
-        $this->assert($c['code'] === 0, 'cleanup failed');
+        $this->assert($c['code'] === 0, 'cleanup failed: ' . $c['stderr']);
         $dc = json_decode($c['stdout'], true);
         $qDir = (string) ($dc['quarantine_dir'] ?? '');
         $this->assert($qDir !== '' && is_file($qDir . '/assets/retireme-87654321.js'), 'Quarantined file backup missing outside webroot');
@@ -603,12 +647,11 @@ final class DeployTestRunner
         ]));
         $this->assert($this->execDeploy(['apply', '--root=' . $sb['root'], '--state=' . $sb['state'], '--zip=' . $b1['zip']])['code'] === 0, 'v1 apply failed');
 
-        // v2 .htaccess has exact 301 for p/services/1.html ONLY (NOT 99.html)
         $b2 = $this->createReleaseBundle($v2Dir, 'rel-v2', $this->baseReleaseFiles('v2'));
         $this->assert($this->execDeploy(['apply', '--root=' . $sb['root'], '--state=' . $sb['state'], '--zip=' . $b2['zip']])['code'] === 0, 'v2 apply failed');
 
         $c = $this->execDeploy(['cleanup', '--root=' . $sb['root'], '--state=' . $sb['state'], '--zip=' . $b2['zip'], '--json']);
-        $this->assert($c['code'] === 0, 'legacy cleanup failed');
+        $this->assert($c['code'] === 0, 'legacy cleanup failed: ' . $c['stderr']);
         $this->assert(!is_file($sb['root'] . '/p/services/1.html'), 'p/services/1.html with exact 301 should be quarantined');
         $this->assert(is_file($sb['root'] . '/p/services/99.html'), 'p/services/99.html WITHOUT 301 redirect MUST be preserved');
     }
@@ -654,17 +697,15 @@ final class DeployTestRunner
         $this->assert($r1['code'] === 0, 'v1 apply failed');
         $tx1 = (string) (json_decode($r1['stdout'], true)['transaction'] ?? '');
 
-        sleep(1); // ensure distinct timestamp ordering
+        sleep(1);
         $b2 = $this->createReleaseBundle($v2Dir, 'rel-v2', $this->baseReleaseFiles('v2'));
         $r2 = $this->execDeploy(['apply', '--root=' . $sb['root'], '--state=' . $sb['state'], '--zip=' . $b2['zip'], '--json']);
         $this->assert($r2['code'] === 0, 'v2 apply failed');
         $tx2 = (string) (json_decode($r2['stdout'], true)['transaction'] ?? '');
 
-        // Refusing non-newest transaction
         $rOld = $this->execDeploy(['rollback', '--root=' . $sb['root'], '--state=' . $sb['state'], '--transaction=' . $tx1]);
         $this->assert($rOld['code'] !== 0, 'Rollback of non-newest transaction must be rejected');
 
-        // Conflict detection: manual edit after apply
         file_put_contents($sb['root'] . '/index.html', "<!-- MANUAL HOTFIX -->\n");
         $rConflict = $this->execDeploy(['rollback', '--root=' . $sb['root'], '--state=' . $sb['state'], '--transaction=' . $tx2]);
         $this->assert($rConflict['code'] !== 0, 'Rollback must abort on manual post-deploy edit conflict');
@@ -677,21 +718,222 @@ final class DeployTestRunner
         $bundle = $this->createReleaseBundle($sb['releases'], 'rel-verify', $this->baseReleaseFiles('v1'));
         $this->assert($this->execDeploy(['apply', '--root=' . $sb['root'], '--state=' . $sb['state'], '--zip=' . $bundle['zip']])['code'] === 0, 'apply failed');
 
-        // Clean verify should PASS
         $vOk = $this->execDeploy(['verify', '--root=' . $sb['root'], '--state=' . $sb['state'], '--manifest=' . $bundle['manifest'], '--json']);
         $this->assert($vOk['code'] === 0, 'verify should pass on clean install: ' . $vOk['stdout']);
         $this->assert(!str_contains($vOk['stdout'], 'SUPER_SECRET_KEY_12345'), 'verify leaked secret');
 
-        // Exposed deployment tool in webroot should FAIL
         file_put_contents($sb['root'] . '/iraqyar-deploy.php', "<?php // bad\n");
         $vTool = $this->execDeploy(['verify', '--root=' . $sb['root'], '--state=' . $sb['state'], '--json']);
         $this->assert($vTool['code'] !== 0, 'verify must fail when iraqyar-deploy.php is placed inside public_html');
         unlink($sb['root'] . '/iraqyar-deploy.php');
 
-        // Tampered managed file should FAIL
         file_put_contents($sb['root'] . '/robots.txt', "Tampered\n");
         $vTamper = $this->execDeploy(['verify', '--root=' . $sb['root'], '--state=' . $sb['state'], '--json']);
         $this->assert($vTamper['code'] !== 0, 'verify must fail on tampered managed file');
+    }
+
+    private function testCleanupReleaseMatchAndLiveHostInspection(): void
+    {
+        $sb = $this->makeSandbox();
+        $v1Dir = $sb['releases'] . '/v1';
+        $v2Dir = $sb['releases'] . '/v2';
+        $v3Dir = $sb['releases'] . '/v3';
+        mkdir($v1Dir, 0755, true);
+        mkdir($v2Dir, 0755, true);
+        mkdir($v3Dir, 0755, true);
+
+        $b1 = $this->createReleaseBundle($v1Dir, 'rel-v1', $this->baseReleaseFiles('v1', [
+            'assets/livekeep-44445555.js' => "/* referenced on live sw.js */\n",
+            'p/services/1.html' => "<html>legacy 1</html>\n",
+        ]));
+        $this->assert($this->execDeploy(['apply', '--root=' . $sb['root'], '--state=' . $sb['state'], '--zip=' . $b1['zip']])['code'] === 0, 'v1 apply failed');
+
+        $b2 = $this->createReleaseBundle($v2Dir, 'rel-v2', $this->baseReleaseFiles('v2'));
+        $b3 = $this->createReleaseBundle($v3Dir, 'rel-v3', $this->baseReleaseFiles('v3'));
+        $this->assert($this->execDeploy(['apply', '--root=' . $sb['root'], '--state=' . $sb['state'], '--zip=' . $b2['zip']])['code'] === 0, 'v2 apply failed');
+
+        // 1. Cleanup with UNINSTALLED v3 ZIP (or older v1 ZIP) MUST be rejected!
+        $rMismatch3 = $this->execDeploy(['cleanup', '--root=' . $sb['root'], '--state=' . $sb['state'], '--zip=' . $b3['zip']]);
+        $this->assert($rMismatch3['code'] !== 0, 'cleanup must reject ZIP that does not match currently installed release (v3)');
+        $rMismatch1 = $this->execDeploy(['cleanup', '--root=' . $sb['root'], '--state=' . $sb['state'], '--zip=' . $b1['zip']]);
+        $this->assert($rMismatch1['code'] !== 0, 'cleanup must reject older ZIP that does not match currently installed release (v1)');
+
+        // 2. Backdate retired.json to 10 days, BUT live host sw.js references livekeep-44445555.js
+        //    AND live host .htaccess has removed the 301 rule for p/services/1.html (even though v2 ZIP has it!)
+        file_put_contents($sb['state'] . '/retired.json', json_encode([
+            'assets/livekeep-44445555.js' => time() - 10 * 86400,
+        ]));
+        file_put_contents(
+            $sb['root'] . '/sw.js',
+            "self.__WB_MANIFEST=[{url:\"assets/app-v2hash1234.js\",revision:null},{url:\"assets/livekeep-44445555.js\",revision:null}];\n"
+        );
+        file_put_contents($sb['root'] . '/.htaccess', "RewriteEngine On\n# 301 rule removed on live host\n");
+
+        $c = $this->execDeploy(['cleanup', '--root=' . $sb['root'], '--state=' . $sb['state'], '--zip=' . $b2['zip'], '--json']);
+        $this->assert($c['code'] === 0, 'cleanup with matching v2 ZIP failed: ' . $c['stderr']);
+        $this->assert(is_file($sb['root'] . '/assets/livekeep-44445555.js'), 'cleanup must protect asset referenced by LIVE host sw.js');
+        $this->assert(is_file($sb['root'] . '/p/services/1.html'), 'cleanup must NOT quarantine /p/services/1.html when LIVE host .htaccess lacks exact 301 rule');
+    }
+
+    private function testUnownedWorkboxProtection(): void
+    {
+        $sb = $this->makeSandbox();
+        $bundle = $this->createReleaseBundle($sb['releases'], 'rel-v1', $this->baseReleaseFiles('v1'));
+        $this->assert($this->execDeploy(['apply', '--root=' . $sb['root'], '--state=' . $sb['state'], '--zip=' . $bundle['zip']])['code'] === 0, 'v1 apply failed');
+
+        // Unowned workbox file present on host (not in manifest)
+        $unownedWb = 'workbox-deadbeef99.js';
+        file_put_contents($sb['root'] . '/' . $unownedWb, "/* unowned pre-existing workbox */\n");
+        file_put_contents($sb['state'] . '/retired.json', json_encode([$unownedWb => time() - 10 * 86400]));
+
+        // plan MUST list it under unknown_host_files
+        $plan = $this->execDeploy(['plan', '--root=' . $sb['root'], '--state=' . $sb['state'], '--zip=' . $bundle['zip'], '--json']);
+        $this->assert($plan['code'] === 0, 'plan failed');
+        $pdata = json_decode($plan['stdout'], true);
+        $this->assert(in_array($unownedWb, $pdata['unknown_host_files'] ?? [], true), 'Unowned workbox must be listed in unknown_host_files');
+
+        // cleanup WITHOUT --confirm-unowned MUST NOT quarantine it
+        $c1 = $this->execDeploy(['cleanup', '--root=' . $sb['root'], '--state=' . $sb['state'], '--zip=' . $bundle['zip'], '--json']);
+        $this->assert($c1['code'] === 0, 'cleanup without confirmation failed');
+        $this->assert(is_file($sb['root'] . '/' . $unownedWb), 'Unowned workbox must NOT be quarantined without owner confirmation');
+
+        // cleanup WITH explicit --confirm-unowned=<file> quarantines it cleanly
+        $c2 = $this->execDeploy([
+            'cleanup',
+            '--root=' . $sb['root'],
+            '--state=' . $sb['state'],
+            '--zip=' . $bundle['zip'],
+            '--confirm-unowned=' . $unownedWb,
+            '--json',
+        ]);
+        $this->assert($c2['code'] === 0, 'cleanup with --confirm-unowned failed: ' . $c2['stderr']);
+        $this->assert(!is_file($sb['root'] . '/' . $unownedWb), 'Explicitly confirmed unowned workbox should be quarantined');
+    }
+
+    private function testApplyManualEditConflictProtection(): void
+    {
+        $sb = $this->makeSandbox();
+        $v1Dir = $sb['releases'] . '/v1';
+        $v2Dir = $sb['releases'] . '/v2';
+        mkdir($v1Dir, 0755, true);
+        mkdir($v2Dir, 0755, true);
+
+        $b1 = $this->createReleaseBundle($v1Dir, 'rel-v1', $this->baseReleaseFiles('v1'));
+        $this->assert($this->execDeploy(['apply', '--root=' . $sb['root'], '--state=' . $sb['state'], '--zip=' . $b1['zip']])['code'] === 0, 'v1 apply failed');
+
+        // Owner manually modifies managed robots.txt on host
+        file_put_contents($sb['root'] . '/robots.txt', "User-agent: *\nDisallow: /temp-hotfix/\n");
+
+        // v2 changes robots.txt as well
+        $b2 = $this->createReleaseBundle($v2Dir, 'rel-v2', $this->baseReleaseFiles('v2', [
+            'robots.txt' => "User-agent: *\nSitemap: https://emam.my/sitemap.xml\n# v2\n",
+        ]));
+
+        // plan reports install_conflicts = 1
+        $plan = $this->execDeploy(['plan', '--root=' . $sb['root'], '--state=' . $sb['state'], '--zip=' . $b2['zip'], '--json']);
+        $this->assert($plan['code'] === 0, 'plan failed');
+        $pdata = json_decode($plan['stdout'], true);
+        $this->assert(($pdata['counts']['install_conflicts'] ?? 0) === 1, 'Expected 1 install conflict in plan');
+
+        // apply WITHOUT --confirm-overwrite MUST ABORT and preserve manual host edit
+        $rAbort = $this->execDeploy(['apply', '--root=' . $sb['root'], '--state=' . $sb['state'], '--zip=' . $b2['zip']]);
+        $this->assert($rAbort['code'] !== 0, 'apply must abort on manually modified managed file');
+        $this->assert(str_contains((string) file_get_contents($sb['root'] . '/robots.txt'), '/temp-hotfix/'), 'apply overwrote manual host edit without confirmation');
+
+        // apply WITH explicit --confirm-overwrite=robots.txt succeeds
+        $rConfirm = $this->execDeploy([
+            'apply',
+            '--root=' . $sb['root'],
+            '--state=' . $sb['state'],
+            '--zip=' . $b2['zip'],
+            '--confirm-overwrite=robots.txt',
+        ]);
+        $this->assert($rConfirm['code'] === 0, 'apply with --confirm-overwrite failed: ' . $rConfirm['stderr']);
+        $this->assert(str_contains((string) file_get_contents($sb['root'] . '/robots.txt'), '# v2'), 'Confirmed overwrite did not update robots.txt');
+    }
+
+    private function testGracePeriodMinimum7Days(): void
+    {
+        $sb = $this->makeSandbox();
+        $bundle = $this->createReleaseBundle($sb['releases'], 'rel-grace', $this->baseReleaseFiles('v1'));
+
+        foreach (['6', '1', '0', '-2', '6.5'] as $badGrace) {
+            $r = $this->execDeploy([
+                'plan',
+                '--root=' . $sb['root'],
+                '--state=' . $sb['state'],
+                '--zip=' . $bundle['zip'],
+                '--grace-days=' . $badGrace,
+            ]);
+            $this->assert($r['code'] !== 0, "Grace period < 7 ('{$badGrace}') must be rejected");
+        }
+
+        $rOk = $this->execDeploy([
+            'plan',
+            '--root=' . $sb['root'],
+            '--state=' . $sb['state'],
+            '--zip=' . $bundle['zip'],
+            '--grace-days=14',
+        ]);
+        $this->assert($rOk['code'] === 0, 'Grace period >= 7 (14) should be accepted');
+    }
+
+    private function testOnceKeyFailureCrashAndVerifyManifest(): void
+    {
+        $sb = $this->makeSandbox();
+
+        // 1. verify WITHOUT any manifest MUST FAIL (never return 0/0 PASS)
+        $vNoManifest = $this->execDeploy(['verify', '--root=' . $sb['root'], '--state=' . $sb['state'], '--json']);
+        $this->assert($vNoManifest['code'] !== 0, 'verify must FAIL when no valid manifest exists');
+        $vData = json_decode($vNoManifest['stdout'], true);
+        $this->assert(($vData['status'] ?? '') === 'FAIL', 'verify JSON status must be FAIL without manifest');
+
+        // 2. --once-key after FAILED apply must block automatic Cron retry!
+        $bundle = $this->createReleaseBundle($sb['releases'], 'rel-once-fail', $this->baseReleaseFiles('v1'));
+        $rFail = $this->execDeploy([
+            'apply',
+            '--root=' . $sb['root'],
+            '--state=' . $sb['state'],
+            '--zip=' . $bundle['zip'],
+            '--once-key=cron-fail-test',
+            '--test-fail-after=1',
+        ]);
+        $this->assert($rFail['code'] !== 0, 'Simulated mid-deploy failure should exit non-zero');
+
+        $rBlockedFail = $this->execDeploy([
+            'apply',
+            '--root=' . $sb['root'],
+            '--state=' . $sb['state'],
+            '--zip=' . $bundle['zip'],
+            '--once-key=cron-fail-test',
+            '--json',
+        ]);
+        $this->assert($rBlockedFail['code'] === 2, 'Repeat --once-key after failure must return exit 2 (ONCE_KEY_BLOCKED)');
+        $bfData = json_decode($rBlockedFail['stdout'], true);
+        $this->assert(($bfData['status'] ?? '') === 'ONCE_KEY_BLOCKED', 'Expected ONCE_KEY_BLOCKED status after prior failure');
+
+        // 3. Simulated sudden crash/SIGKILL (in_progress marker left on disk) must ALSO block retry!
+        $onceDir = $sb['state'] . '/once-keys';
+        if (!is_dir($onceDir)) {
+            mkdir($onceDir, 0700, true);
+        }
+        file_put_contents($onceDir . '/cron-crash-test.json', json_encode([
+            'once_key' => 'cron-crash-test',
+            'mode' => 'apply',
+            'status' => 'in_progress',
+            'started_at' => gmdate('c'),
+        ]));
+        $rBlockedCrash = $this->execDeploy([
+            'apply',
+            '--root=' . $sb['root'],
+            '--state=' . $sb['state'],
+            '--zip=' . $bundle['zip'],
+            '--once-key=cron-crash-test',
+            '--json',
+        ]);
+        $this->assert($rBlockedCrash['code'] === 2, 'Repeat --once-key after simulated crash must return exit 2');
+        $bcData = json_decode($rBlockedCrash['stdout'], true);
+        $this->assert(($bcData['status'] ?? '') === 'ONCE_KEY_BLOCKED', 'Expected ONCE_KEY_BLOCKED status after prior crash');
     }
 
     private function removeTree(string $dir): void
@@ -715,5 +957,5 @@ final class DeployTestRunner
     }
 }
 
-$runner = new DeployTestRunner();
+$runner = new DeployTestRunner($argv);
 exit($runner->runAll());

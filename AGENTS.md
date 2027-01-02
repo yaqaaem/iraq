@@ -14,14 +14,14 @@ These rules are **mandatory** for all future human engineers and AI coding agent
 
 ## 2. Permanent Deployment Infrastructure & Packaging Gates
 Every future build (`npm run build`) and release MUST preserve:
-1. **`scripts/deployment/iraqyar-deploy.php`** — Standalone PHP 8.1+ CLI deployment & maintenance tool (`plan`, `apply`, `cleanup`, `rollback`, `verify`) with hard `PHP_SAPI === 'cli'` (HTTP `403` guard), `ZipArchive` check, `flock`, `--once-key`, transactional backup, quarantine-only cleanup, and rollback conflict detection.
-2. **`scripts/deployment/deploy-config.example.php`** & **`scripts/deployment/README-FA.md`** — Secret-free operator configuration template and Persian operator quickstart.
-3. **`scripts/deployment/test-iraqyar-deploy.php`** — Automated PHP CLI test suite covering all safety invariants.
+1. **`scripts/deployment/iraqyar-deploy.php`** — Standalone PHP 8.1+ CLI deployment & maintenance tool (`plan`, `apply`, `cleanup`, `rollback`, `verify`) with hard `PHP_SAPI === 'cli'` (HTTP `403` guard), `ZipArchive` check, `flock`, crash/failure-safe `--once-key`, `>= 7`-day hard minimum grace period, installed-release-matched `cleanup` inspecting live host `sw.js` & `.htaccess`, apply manual-edit conflict protection (`--confirm-overwrite`), unowned-file protection (`--confirm-unowned`), strict manifest-required `verify`, transactional backup, quarantine-only cleanup, and rollback conflict detection.
+2. **`scripts/deployment/deploy-config.example.php`** & **`scripts/deployment/README-FA.md`** — Secret-free operator configuration template and Persian operator quickstart (using absolute paths or `"$HOME/..."`, never unexpanded `--flag=~/...`).
+3. **`scripts/deployment/test-iraqyar-deploy.php`** — Automated 22-scenario isolated PHP CLI test suite (also bundled inside `directadmin-deployment-tools.zip` for safe Cron verification on DirectAdmin without touching `public_html`).
 4. **`scripts/pack-public-html.mjs`** producing on every build:
    - `public_html.zip` (deterministic, sorted, strictly free of live data, secrets, and deployment tools)
    - `public_html.zip.sha256`
    - `deployment-manifest.json` (versioned outside-ZIP sidecar matching 100% of files/hashes/sizes in `public_html.zip`, with zero circular self-hash)
-   - `directadmin-deployment-tools.zip` and `directadmin-deployment-tools.zip.sha256` (strictly containing only the clean operator files outside `public_html`)
+   - `directadmin-deployment-tools.zip` and `directadmin-deployment-tools.zip.sha256` (strictly containing only `iraqyar-deploy.php`, `deploy-config.example.php`, `test-iraqyar-deploy.php`, and `README-FA.md` outside `public_html`)
 5. **`npm run deploy:verify` (`scripts/verify-deployment-tooling.ts`)** wired into `npm run build` as a blocking gate right after `npm run seo:check`.
 
 ### Hard Security Prohibitions

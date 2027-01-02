@@ -318,6 +318,7 @@ export function packPublicHtml(rootDir = process.cwd()) {
     const allowedToolFiles = new Set([
       'iraqyar-deploy.php',
       'deploy-config.example.php',
+      'test-iraqyar-deploy.php',
       'README-FA.md',
     ]);
     const toolsZip = path.resolve(rootDir, 'directadmin-deployment-tools.zip');

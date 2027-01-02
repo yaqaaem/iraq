@@ -48,7 +48,8 @@ final class DeployException extends RuntimeException
 
 final class IraqYarDeployer
 {
-    public const VERSION = '1.1.1';
+    public const VERSION = '1.1.2';
+    public const MIN_GRACE_DAYS = 7;
     public const MAX_UNCOMPRESSED_BYTES = 524288000; // 500 MiB
     public const MAX_ARCHIVE_ENTRIES = 5000;
     public const MAX_ZIP_BOMB_RATIO = 100.0;
@@ -154,6 +155,8 @@ final class IraqYarDeployer
             'url' => null,
             'log' => null,
             'once_key' => null,
+            'confirm_overwrite' => null,
+            'confirm_unowned' => null,
             'json' => false,
             'fail_after_count' => null, // Internal test hook for mid-deploy failure simulation
         ];
@@ -173,6 +176,8 @@ final class IraqYarDeployer
             '--url' => 'url',
             '--log' => 'log',
             '--once-key' => 'once_key',
+            '--confirm-overwrite' => 'confirm_overwrite',
+            '--confirm-unowned' => 'confirm_unowned',
             '--test-fail-after' => 'fail_after_count',
         ];
 
@@ -258,9 +263,12 @@ final class IraqYarDeployer
             return $fallback;
         };
 
-        $graceRaw = $pick('grace_days', 7);
-        if (!is_numeric($graceRaw) || (int) $graceRaw < 1) {
-            throw new DeployException('Grace period (--grace-days) must be an integer >= 1.');
+        $graceRaw = $pick('grace_days', self::MIN_GRACE_DAYS);
+        $graceStr = is_int($graceRaw) ? (string) $graceRaw : (is_string($graceRaw) ? trim($graceRaw) : '');
+        if ($graceStr === '' || !ctype_digit($graceStr) || (int) $graceStr < self::MIN_GRACE_DAYS) {
+            throw new DeployException(
+                'Grace period (--grace-days) must be an integer >= ' . self::MIN_GRACE_DAYS . ' days (cannot be reduced below 7).'
+            );
         }
 
         $failAfterRaw = $args['fail_after_count'];
@@ -281,14 +289,41 @@ final class IraqYarDeployer
             'previous' => $pick('previous', null),
             'previous_manifest' => $pick('previous_manifest', null),
             'state' => $pick('state', null),
-            'grace_days' => (int) $graceRaw,
+            'grace_days' => (int) $graceStr,
             'transaction' => $pick('transaction', null),
             'url' => $pick('url', null),
             'log' => $pick('log', null),
             'once_key' => $pick('once_key', null),
+            'confirm_overwrite' => $args['confirm_overwrite'],
+            'confirm_unowned' => $args['confirm_unowned'],
             'json' => (bool) $args['json'],
             'fail_after_count' => $failAfter,
         ];
+    }
+
+    /**
+     * Parses a comma-separated list of explicitly owner-confirmed relative paths.
+     *
+     * @return array<string, bool>
+     */
+    private function parseConfirmedRelList(?string $raw, string $flagName): array
+    {
+        if ($raw === null || trim($raw) === '') {
+            return [];
+        }
+        $confirmed = [];
+        foreach (explode(',', $raw) as $part) {
+            $trimmed = trim($part);
+            if ($trimmed === '') {
+                continue;
+            }
+            $rel = self::checkedRel($trimmed);
+            if (self::isProtected($rel)) {
+                throw new DeployException("Refusing {$flagName} on protected file: {$rel}");
+            }
+            $confirmed[$rel] = true;
+        }
+        return $confirmed;
     }
 
     private function validateRoot(string $rootInput): string
@@ -991,9 +1026,8 @@ final class IraqYarDeployer
                 continue;
             }
             if (!isset($newFiles[$rel]) && !isset($oldManifest[$rel])) {
-                if (preg_match(self::WORKBOX_REGEX, $rel) !== 1) {
-                    $unknown[] = $rel;
-                }
+                // Unknown files — INCLUDING unowned workbox-*.js — are ALWAYS reported as unknown and never auto-owned.
+                $unknown[] = $rel;
             }
         }
 
@@ -1006,15 +1040,18 @@ final class IraqYarDeployer
     }
 
     /**
-     * Evaluates cleanup candidates strictly based on prior manifest ownership, hash match,
-     * retirement grace period (>= N days), SW reference check, and exact .htaccess 301 rules.
+     * Evaluates cleanup candidates strictly based on verified prior manifest ownership (or explicit owner
+     * confirmation via --confirm-unowned), exact hash match, retirement grace period (>= 7 days),
+     * live host + staged sw.js reference union, and live host + staged .htaccess exact 301 rules.
      *
      * @param array<string, string> $oldManifest
      * @param array<string, array{sha256: string, size: int}> $newFiles
      * @param array<string, float> $retired
+     * @param array<string, bool> $confirmUnowned
      * @return array{
      *   quarantine: array<int, array<string, mixed>>,
      *   deferred: array<int, string>,
+     *   sw_referenced: array<string, bool>,
      *   conflicts: array<int, array{path: string, reason: string}>
      * }
      */
@@ -1024,23 +1061,30 @@ final class IraqYarDeployer
         array $oldManifest,
         array $newFiles,
         float $cutoffTs,
-        array $retired
+        array $retired,
+        array $confirmUnowned = [],
+        bool $requireLiveHostHtaccess = false
     ): array {
-        $htaccess = (string) @file_get_contents($stageDir . '/.htaccess');
-        $swRefs = $this->extractSwReferencedPaths($stageDir . '/sw.js');
+        $stagedHtaccess = (string) @file_get_contents($stageDir . '/.htaccess');
+        $liveHtaccessPath = $root . '/.htaccess';
+        $liveHtaccess = (is_file($liveHtaccessPath) && !is_link($liveHtaccessPath))
+            ? (string) @file_get_contents($liveHtaccessPath)
+            : '';
 
-        $candidates = array_keys($oldManifest);
-        $rootEntries = @scandir($root) ?: [];
-        foreach ($rootEntries as $entry) {
-            if ($entry === '.' || $entry === '..') {
-                continue;
-            }
-            $full = $root . '/' . $entry;
-            if (preg_match(self::WORKBOX_REGEX, $entry) === 1 && is_file($full) && !is_link($full)) {
-                $candidates[] = $entry;
-            }
-        }
-        $candidates = array_values(array_unique($candidates));
+        // Protect any asset referenced by EITHER the live host sw.js OR the staged release sw.js
+        $stagedSwRefs = $this->extractSwReferencedPaths($stageDir . '/sw.js');
+        $liveSwPath = $root . '/sw.js';
+        $liveSwRefs = (is_file($liveSwPath) && !is_link($liveSwPath))
+            ? $this->extractSwReferencedPaths($liveSwPath)
+            : [];
+        $swRefs = $stagedSwRefs + $liveSwRefs;
+
+        // Candidate pool: ONLY manifest-owned paths plus explicitly owner-confirmed unowned paths.
+        // Unknown files (even old workbox-*.js) are NEVER auto-added without ownership or explicit confirmation.
+        $candidates = array_values(array_unique(array_merge(
+            array_keys($oldManifest),
+            array_keys($confirmUnowned)
+        )));
         sort($candidates, SORT_STRING);
 
         $quarantine = [];
@@ -1067,10 +1111,16 @@ final class IraqYarDeployer
                 continue;
             }
 
-            // Never quarantine any file still referenced by active sw.js (and do not start retirement clock yet)
+            // Never quarantine any file still referenced by live host sw.js or staged sw.js
             if (isset($swRefs[$rel])) {
                 $deferred[] = $rel;
                 $swReferenced[$rel] = true;
+                continue;
+            }
+
+            $isOwned = isset($oldManifest[$rel]);
+            $isConfirmedUnowned = !$isOwned && isset($confirmUnowned[$rel]);
+            if (!$isOwned && !$isConfirmedUnowned) {
                 continue;
             }
 
@@ -1079,9 +1129,8 @@ final class IraqYarDeployer
             $isLegacyPage = preg_match(self::OLD_PAGE_REGEX, $rel) === 1;
 
             if ($isWorkbox || $isOldHashedAsset) {
-                $ownedOrWorkbox = isset($oldManifest[$rel]) || $isWorkbox;
                 $retiredAt = $retired[$rel] ?? INF;
-                if ($ownedOrWorkbox && $retiredAt <= $cutoffTs) {
+                if ($retiredAt <= $cutoffTs) {
                     $quarantine[] = [
                         'path' => $rel,
                         'action' => 'quarantine',
@@ -1095,8 +1144,13 @@ final class IraqYarDeployer
                 continue;
             }
 
-            if ($isLegacyPage && isset($oldManifest[$rel])) {
-                if ($this->hasExact301Rule($htaccess, $rel)) {
+            if ($isLegacyPage && ($isOwned || $isConfirmedUnowned)) {
+                $stagedHas301 = $this->hasExact301Rule($stagedHtaccess, $rel);
+                $liveHas301 = $this->hasExact301Rule($liveHtaccess, $rel);
+                $redirectVerified = $requireLiveHostHtaccess
+                    ? ($stagedHas301 && $liveHas301)
+                    : $stagedHas301;
+                if ($redirectVerified) {
                     $quarantine[] = [
                         'path' => $rel,
                         'action' => 'quarantine',
@@ -1107,6 +1161,17 @@ final class IraqYarDeployer
                 } else {
                     $deferred[] = $rel;
                 }
+                continue;
+            }
+
+            if ($isConfirmedUnowned) {
+                $quarantine[] = [
+                    'path' => $rel,
+                    'action' => 'quarantine',
+                    'before' => $actualSha,
+                    'after' => null,
+                    'size' => (int) (@filesize($dest) ?: 0),
+                ];
                 continue;
             }
 
@@ -1258,316 +1323,491 @@ final class IraqYarDeployer
     }
 
     /**
+     * Crash-safe and failure-safe one-shot Cron guard.
+     * Claims the key on disk with status='in_progress' BEFORE any mutation so even a crash/SIGKILL
+     * or failed attempt prevents subsequent Cron firings from re-running automatically.
+     *
+     * @return array{marker_path: ?string, early_exit: ?int}
+     */
+    private function claimOnceKey(string $state, string $mode, array $opts): array
+    {
+        if ($opts['once_key'] === null || $opts['once_key'] === '') {
+            return ['marker_path' => null, 'early_exit' => null];
+        }
+        $safeKey = preg_replace('/[^A-Za-z0-9._-]/', '_', (string) $opts['once_key']);
+        $onceDir = $state . '/once-keys';
+        if (!is_dir($onceDir)) {
+            if (!mkdir($onceDir, 0700, true)) {
+                throw new DeployException('Unable to create once-keys directory: ' . $onceDir);
+            }
+            @chmod($onceDir, 0700);
+        }
+        $markerPath = $onceDir . '/' . $safeKey . '.json';
+        if (is_file($markerPath)) {
+            $marker = self::readJson($markerPath, []);
+            $prevStatus = (string) ($marker['status'] ?? 'unknown');
+            if ($prevStatus === 'succeeded') {
+                $this->emitOutput($opts['json'], [
+                    'status' => 'ALREADY_APPLIED',
+                    'once_key' => $safeKey,
+                    'mode' => $marker['mode'] ?? $mode,
+                    'applied_at' => $marker['applied_at'] ?? null,
+                    'transaction' => $marker['transaction'] ?? null,
+                ], "ALREADY_APPLIED: once-key '{$safeKey}' already succeeded. Remove this Cron job now.");
+                return ['marker_path' => $markerPath, 'early_exit' => 0];
+            }
+            $this->emitOutput($opts['json'], [
+                'status' => 'ONCE_KEY_BLOCKED',
+                'once_key' => $safeKey,
+                'previous_status' => $prevStatus,
+                'started_at' => $marker['started_at'] ?? null,
+                'failed_at' => $marker['failed_at'] ?? null,
+                'error' => $marker['error'] ?? null,
+                'action_required' => 'Previous run failed or terminated abruptly. Inspect logs/rollback, remove Cron job, and use a new --once-key after resolving.',
+            ], "ONCE_KEY_BLOCKED: once-key '{$safeKey}' has previous status '{$prevStatus}' (failed or interrupted). Refusing automatic retry. Remove Cron, inspect logs/rollback, and use a new --once-key.");
+            return ['marker_path' => $markerPath, 'early_exit' => 2];
+        }
+
+        // Atomically claim the once-key BEFORE running the operation (protects against crash/SIGKILL)
+        self::atomicWriteJson($markerPath, [
+            'once_key' => $safeKey,
+            'mode' => $mode,
+            'status' => 'in_progress',
+            'pid' => getmypid(),
+            'started_at' => gmdate('c'),
+            'transaction' => null,
+        ]);
+        return ['marker_path' => $markerPath, 'early_exit' => null];
+    }
+
+    /**
      * Implements `plan` (non-destructive preview) and `apply` (install/update release files).
      */
     private function runPlanOrApply(string $mode, string $root, string $state, array $opts): int
     {
-        $this->assertNoIncompleteTransactions($state);
-
-        // One-shot Cron guard (only relevant on apply)
         $onceMarkerPath = null;
-        if ($mode === 'apply' && $opts['once_key'] !== null && $opts['once_key'] !== '') {
-            $safeKey = preg_replace('/[^A-Za-z0-9._-]/', '_', (string) $opts['once_key']);
-            $onceDir = $state . '/once-keys';
-            if (!is_dir($onceDir)) {
-                mkdir($onceDir, 0700, true);
+        if ($mode === 'apply') {
+            $claim = $this->claimOnceKey($state, 'apply', $opts);
+            if ($claim['early_exit'] !== null) {
+                return $claim['early_exit'];
             }
-            $onceMarkerPath = $onceDir . '/' . $safeKey . '.json';
-            if (is_file($onceMarkerPath)) {
-                $marker = self::readJson($onceMarkerPath, []);
-                $this->emitOutput($opts['json'], [
-                    'status' => 'ALREADY_APPLIED',
-                    'once_key' => $safeKey,
-                    'applied_at' => $marker['applied_at'] ?? null,
-                    'transaction' => $marker['transaction'] ?? null,
-                ], "ALREADY_APPLIED: once-key '{$safeKey}' was already executed. Remove this Cron job now.");
-                return 0;
-            }
+            $onceMarkerPath = $claim['marker_path'];
         }
 
-        $zipPath = $this->resolveZipPath($opts, $root);
-        $zipSha = $this->verifyZipChecksum($zipPath, $opts['sha256'], $mode === 'apply');
-
-        $oldManifest = $this->loadOldManifest($state, $root, $opts);
-        $firstRunNoBaseline = ($oldManifest === []);
-
-        $stageDir = $this->makePrivateTempDir($state, 'stage-');
         try {
-            $newFiles = $this->inspectAndStageArchive($zipPath, $stageDir, true);
-            $verifiedManifest = $this->verifyReleaseManifest($zipPath, $zipSha, $newFiles, $opts['manifest'], $mode === 'apply');
+            $this->assertNoIncompleteTransactions($state);
 
-            $installChanges = [];
-            $requiredInstallBytes = 0;
-            $requiredBackupBytes = 0;
+            $confirmOverwrite = $this->parseConfirmedRelList($opts['confirm_overwrite'], '--confirm-overwrite');
+            $confirmUnowned = $this->parseConfirmedRelList($opts['confirm_unowned'], '--confirm-unowned');
 
-            foreach ($newFiles as $rel => $meta) {
-                $dest = self::inside($root, $rel);
-                if (!file_exists($dest)) {
-                    $installChanges[] = [
-                        'path' => $rel,
-                        'action' => 'create',
-                        'before' => null,
-                        'after' => $meta['sha256'],
-                        'size' => $meta['size'],
-                    ];
-                    $requiredInstallBytes += $meta['size'];
-                } else {
-                    $beforeSha = self::sha256File($dest);
-                    if (!hash_equals($beforeSha, $meta['sha256'])) {
-                        $oldSize = (int) (@filesize($dest) ?: 0);
+            $zipPath = $this->resolveZipPath($opts, $root);
+            $zipSha = $this->verifyZipChecksum($zipPath, $opts['sha256'], $mode === 'apply');
+
+            $oldManifest = $this->loadOldManifest($state, $root, $opts);
+            $firstRunNoBaseline = ($oldManifest === []);
+
+            $stageDir = $this->makePrivateTempDir($state, 'stage-');
+            try {
+                $newFiles = $this->inspectAndStageArchive($zipPath, $stageDir, true);
+                $verifiedManifest = $this->verifyReleaseManifest($zipPath, $zipSha, $newFiles, $opts['manifest'], $mode === 'apply');
+
+                $installChanges = [];
+                $installConflicts = [];
+                $requiredInstallBytes = 0;
+                $requiredBackupBytes = 0;
+
+                foreach ($newFiles as $rel => $meta) {
+                    $dest = self::inside($root, $rel);
+                    if (!file_exists($dest)) {
                         $installChanges[] = [
                             'path' => $rel,
-                            'action' => 'replace',
-                            'before' => $beforeSha,
+                            'action' => 'create',
+                            'before' => null,
                             'after' => $meta['sha256'],
                             'size' => $meta['size'],
                         ];
                         $requiredInstallBytes += $meta['size'];
-                        $requiredBackupBytes += $oldSize;
+                    } else {
+                        $beforeSha = self::sha256File($dest);
+                        if (!hash_equals($beforeSha, $meta['sha256'])) {
+                            // Detect manual post-deploy edits to previously managed files!
+                            $manuallyModified = isset($oldManifest[$rel]) && !hash_equals($oldManifest[$rel], $beforeSha);
+                            if ($manuallyModified && !isset($confirmOverwrite[$rel])) {
+                                $installConflicts[] = [
+                                    'path' => $rel,
+                                    'reason' => 'managed_file_manually_modified_on_host',
+                                ];
+                                continue;
+                            }
+                            $oldSize = (int) (@filesize($dest) ?: 0);
+                            $installChanges[] = [
+                                'path' => $rel,
+                                'action' => 'replace',
+                                'before' => $beforeSha,
+                                'after' => $meta['sha256'],
+                                'size' => $meta['size'],
+                            ];
+                            $requiredInstallBytes += $meta['size'];
+                            $requiredBackupBytes += $oldSize;
+                        }
                     }
                 }
-            }
 
-            $retiredRaw = self::readJson($state . '/retired.json', []);
-            $retired = is_array($retiredRaw) ? $retiredRaw : [];
-            $now = (float) time();
-            $cutoffTs = $now - ((int) $opts['grace_days'] * 86400);
+                $retiredRaw = self::readJson($state . '/retired.json', []);
+                $retired = is_array($retiredRaw) ? $retiredRaw : [];
+                $now = (float) time();
+                $cutoffTs = $now - ((int) $opts['grace_days'] * 86400);
 
-            $cleanupEval = $this->evaluateCleanupCandidates($root, $stageDir, $oldManifest, $newFiles, $cutoffTs, $retired);
-            $hostInventory = $this->scanHostInventory($root, $oldManifest, $newFiles);
+                $cleanupEval = $this->evaluateCleanupCandidates(
+                    $root,
+                    $stageDir,
+                    $oldManifest,
+                    $newFiles,
+                    $cutoffTs,
+                    $retired,
+                    $confirmUnowned,
+                    false
+                );
+                $hostInventory = $this->scanHostInventory($root, $oldManifest, $newFiles);
 
-            // Track retirement timestamps for newly retired hashed assets / workbox files
-            // (never mark an asset retired while active sw.js still references it)
-            $swReferenced = $cleanupEval['sw_referenced'];
-            $nextRetired = [];
-            foreach ($retired as $k => $ts) {
-                if (!isset($newFiles[$k]) && !isset($swReferenced[$k]) && is_numeric($ts)) {
-                    $nextRetired[(string) $k] = (float) $ts;
-                }
-            }
-            foreach ($cleanupEval['deferred'] as $rel) {
-                if (isset($swReferenced[$rel])) {
-                    continue;
-                }
-                if (
-                    preg_match(self::WORKBOX_REGEX, $rel) === 1
-                    || (str_starts_with($rel, 'assets/') && preg_match(self::OLD_ASSET_REGEX, basename($rel)) === 1)
-                ) {
-                    if (!isset($nextRetired[$rel])) {
-                        $nextRetired[$rel] = $now;
+                // Track retirement timestamps for newly retired owned/confirmed hashed assets & workbox files
+                // (never mark an asset retired while live or staged sw.js still references it)
+                $swReferenced = $cleanupEval['sw_referenced'];
+                $nextRetired = [];
+                foreach ($retired as $k => $ts) {
+                    if (!isset($newFiles[$k]) && !isset($swReferenced[$k]) && is_numeric($ts)) {
+                        $nextRetired[(string) $k] = (float) $ts;
                     }
                 }
-            }
+                foreach ($cleanupEval['deferred'] as $rel) {
+                    if (isset($swReferenced[$rel])) {
+                        continue;
+                    }
+                    if (
+                        preg_match(self::WORKBOX_REGEX, $rel) === 1
+                        || (str_starts_with($rel, 'assets/') && preg_match(self::OLD_ASSET_REGEX, basename($rel)) === 1)
+                    ) {
+                        if (!isset($nextRetired[$rel])) {
+                            $nextRetired[$rel] = $now;
+                        }
+                    }
+                }
 
-            $freeRootBytes = @disk_free_space($root);
-            $freeStateBytes = @disk_free_space($state);
-            $estimatedTotalNeed = $requiredInstallBytes + $requiredBackupBytes + (10 * 1024 * 1024);
-            $diskSufficient = (
-                ($freeRootBytes === false || $freeRootBytes >= ($requiredInstallBytes + 5 * 1024 * 1024))
-                && ($freeStateBytes === false || $freeStateBytes >= ($requiredBackupBytes + 5 * 1024 * 1024))
-            );
+                $allConflicts = array_merge($installConflicts, $cleanupEval['conflicts']);
 
-            $counts = [
-                'create' => 0,
-                'replace' => 0,
-                'cleanup_eligible_quarantine' => count($cleanupEval['quarantine']),
-                'deferred_grace_or_retained' => count($cleanupEval['deferred']),
-                'conflicts' => count($cleanupEval['conflicts']),
-                'unknown_host_files' => count($hostInventory['unknown']),
-            ];
-            foreach ($installChanges as $ch) {
-                $counts[$ch['action']]++;
-            }
+                $freeRootBytes = @disk_free_space($root);
+                $freeStateBytes = @disk_free_space($state);
+                $estimatedTotalNeed = $requiredInstallBytes + $requiredBackupBytes + (10 * 1024 * 1024);
+                $diskSufficient = (
+                    ($freeRootBytes === false || $freeRootBytes >= ($requiredInstallBytes + 5 * 1024 * 1024))
+                    && ($freeStateBytes === false || $freeStateBytes >= ($requiredBackupBytes + 5 * 1024 * 1024))
+                );
 
-            $report = [
-                'tool_version' => self::VERSION,
-                'mode' => $mode,
-                'timestamp_utc' => gmdate('c'),
-                'root' => $root,
-                'zip_sha256' => $zipSha,
-                'release_manifest_verified' => $verifiedManifest !== null,
-                'first_run_without_prior_manifest' => $firstRunNoBaseline,
-                'package_files' => count($newFiles),
-                'counts' => $counts,
-                'disk_space' => [
-                    'install_bytes' => $requiredInstallBytes,
-                    'backup_bytes' => $requiredBackupBytes,
-                    'estimated_need_bytes' => $estimatedTotalNeed,
-                    'free_root_bytes' => $freeRootBytes !== false ? (int) $freeRootBytes : null,
-                    'free_state_bytes' => $freeStateBytes !== false ? (int) $freeStateBytes : null,
-                    'sufficient' => $diskSufficient,
-                ],
-                'protected_categories_summary' => $hostInventory['protected_categories'],
-                'changes' => $installChanges,
-                'cleanup_eligible' => $cleanupEval['quarantine'],
-                'retained_old_managed_files' => $cleanupEval['deferred'],
-                'conflicts' => $cleanupEval['conflicts'],
-                'unknown_host_files' => $hostInventory['unknown'],
-            ];
-
-            self::atomicWriteJson($state . '/last-plan.json', $report);
-
-            if ($mode === 'plan') {
-                $textLines = [
-                    '=== IRAQYAR DEPLOY PLAN (PREVIEW ONLY — NO LIVE FILES CHANGED) ===',
-                    'Root: ' . $root,
-                    'ZIP SHA-256: ' . $zipSha,
-                    'Release Manifest Verified: ' . ($verifiedManifest !== null ? 'YES' : 'NO (optional on plan)'),
-                    'Package Files: ' . count($newFiles),
-                    'Create: ' . $counts['create'] . ' | Replace: ' . $counts['replace'],
-                    'Cleanup Eligible (run explicit cleanup): ' . $counts['cleanup_eligible_quarantine'],
-                    'Deferred / Grace-Retained: ' . $counts['deferred_grace_or_retained'],
-                    'Conflicts (manual edits, preserved): ' . $counts['conflicts'],
-                    'Unknown Host Files (preserved): ' . $counts['unknown_host_files'],
-                    'Protected Categories (filenames redacted): ' . json_encode($hostInventory['protected_categories'], JSON_UNESCAPED_SLASHES),
-                    'Disk Space Sufficient: ' . ($diskSufficient ? 'YES' : 'WARNING — LOW SPACE'),
-                    'Report: ' . $state . '/last-plan.json',
+                $counts = [
+                    'create' => 0,
+                    'replace' => 0,
+                    'install_conflicts' => count($installConflicts),
+                    'cleanup_eligible_quarantine' => count($cleanupEval['quarantine']),
+                    'deferred_grace_or_retained' => count($cleanupEval['deferred']),
+                    'conflicts' => count($allConflicts),
+                    'unknown_host_files' => count($hostInventory['unknown']),
                 ];
-                if ($firstRunNoBaseline) {
-                    $textLines[] = 'NOTE: First run with no prior manifest. Apply will install & record release files without deleting unknown files.';
-                }
                 foreach ($installChanges as $ch) {
-                    $textLines[] = strtoupper($ch['action']) . ' ' . $ch['path'];
+                    $counts[$ch['action']]++;
                 }
-                $textLines[] = 'PREVIEW ONLY: no website files changed.';
-                $this->emitOutput($opts['json'], $report, implode("\n", $textLines));
+
+                $report = [
+                    'tool_version' => self::VERSION,
+                    'mode' => $mode,
+                    'timestamp_utc' => gmdate('c'),
+                    'root' => $root,
+                    'zip_sha256' => $zipSha,
+                    'release_manifest_verified' => $verifiedManifest !== null,
+                    'first_run_without_prior_manifest' => $firstRunNoBaseline,
+                    'package_files' => count($newFiles),
+                    'counts' => $counts,
+                    'disk_space' => [
+                        'install_bytes' => $requiredInstallBytes,
+                        'backup_bytes' => $requiredBackupBytes,
+                        'estimated_need_bytes' => $estimatedTotalNeed,
+                        'free_root_bytes' => $freeRootBytes !== false ? (int) $freeRootBytes : null,
+                        'free_state_bytes' => $freeStateBytes !== false ? (int) $freeStateBytes : null,
+                        'sufficient' => $diskSufficient,
+                    ],
+                    'protected_categories_summary' => $hostInventory['protected_categories'],
+                    'changes' => $installChanges,
+                    'install_conflicts' => $installConflicts,
+                    'cleanup_eligible' => $cleanupEval['quarantine'],
+                    'retained_old_managed_files' => $cleanupEval['deferred'],
+                    'conflicts' => $allConflicts,
+                    'unknown_host_files' => $hostInventory['unknown'],
+                ];
+
+                self::atomicWriteJson($state . '/last-plan.json', $report);
+
+                if ($mode === 'plan') {
+                    $textLines = [
+                        '=== IRAQYAR DEPLOY PLAN (PREVIEW ONLY — NO LIVE FILES CHANGED) ===',
+                        'Root: ' . $root,
+                        'ZIP SHA-256: ' . $zipSha,
+                        'Release Manifest Verified: ' . ($verifiedManifest !== null ? 'YES' : 'NO (optional on plan)'),
+                        'Package Files: ' . count($newFiles),
+                        'Create: ' . $counts['create'] . ' | Replace: ' . $counts['replace'],
+                        'Install Conflicts (manual edits blocking apply): ' . $counts['install_conflicts'],
+                        'Cleanup Eligible (run explicit cleanup): ' . $counts['cleanup_eligible_quarantine'],
+                        'Deferred / Grace-Retained: ' . $counts['deferred_grace_or_retained'],
+                        'Total Conflicts (manual edits, preserved): ' . $counts['conflicts'],
+                        'Unknown Host Files (preserved): ' . $counts['unknown_host_files'],
+                        'Protected Categories (filenames redacted): ' . json_encode($hostInventory['protected_categories'], JSON_UNESCAPED_SLASHES),
+                        'Disk Space Sufficient: ' . ($diskSufficient ? 'YES' : 'WARNING — LOW SPACE'),
+                        'Report: ' . $state . '/last-plan.json',
+                    ];
+                    if ($firstRunNoBaseline) {
+                        $textLines[] = 'NOTE: First run with no prior manifest. Apply will install & record release files without deleting unknown files.';
+                    }
+                    foreach ($installConflicts as $ic) {
+                        $textLines[] = 'CONFLICT (manual edit on host) ' . $ic['path'];
+                    }
+                    foreach ($installChanges as $ch) {
+                        $textLines[] = strtoupper($ch['action']) . ' ' . $ch['path'];
+                    }
+                    $textLines[] = 'PREVIEW ONLY: no website files changed.';
+                    $this->emitOutput($opts['json'], $report, implode("\n", $textLines));
+                    return 0;
+                }
+
+                if ($installConflicts !== []) {
+                    $conflictPaths = array_map(static fn(array $c): string => (string) $c['path'], $installConflicts);
+                    throw new DeployException(
+                        'Apply aborted: previously managed file(s) were manually modified on host: '
+                        . implode(', ', $conflictPaths)
+                        . '. Inspect differences first or explicitly confirm via --confirm-overwrite='
+                        . implode(',', $conflictPaths)
+                    );
+                }
+
+                if (!$diskSufficient) {
+                    throw new DeployException('Insufficient free disk space on webroot or state filesystem.');
+                }
+
+                $txId = $this->executeTransaction(
+                    'apply',
+                    $root,
+                    $state,
+                    $stageDir,
+                    $newFiles,
+                    $oldManifest,
+                    $installChanges,
+                    $zipSha,
+                    $nextRetired,
+                    $opts['fail_after_count']
+                );
+
+                if ($onceMarkerPath !== null) {
+                    self::atomicWriteJson($onceMarkerPath, [
+                        'once_key' => (string) $opts['once_key'],
+                        'mode' => 'apply',
+                        'status' => 'succeeded',
+                        'transaction' => $txId,
+                        'zip_sha256' => $zipSha,
+                        'applied_at' => gmdate('c'),
+                    ]);
+                }
+
+                $result = [
+                    'status' => 'SUCCESS',
+                    'mode' => 'apply',
+                    'transaction' => $txId,
+                    'zip_sha256' => $zipSha,
+                    'created' => $counts['create'],
+                    'replaced' => $counts['replace'],
+                    'cleanup_eligible_pending' => $counts['cleanup_eligible_quarantine'],
+                    'conflicts_preserved' => $counts['conflicts'],
+                    'report' => $state . '/last-plan.json',
+                ];
+                $msg = "SUCCESS. Transaction: {$txId} (created={$counts['create']}, replaced={$counts['replace']}).\n"
+                    . "To rollback if needed: php /path/to/iraqyar-deploy.php rollback --root={$root} --state={$state} --transaction={$txId}";
+                if ($counts['cleanup_eligible_quarantine'] > 0) {
+                    $msg .= "\nNote: {$counts['cleanup_eligible_quarantine']} retired/legacy file(s) are eligible for explicit 'cleanup' (quarantine).";
+                }
+                $this->emitOutput($opts['json'], $result, $msg);
                 return 0;
+            } finally {
+                $this->removeTree($stageDir);
             }
-
-            if (!$diskSufficient) {
-                throw new DeployException('Insufficient free disk space on webroot or state filesystem.');
-            }
-
-            $txId = $this->executeTransaction(
-                'apply',
-                $root,
-                $state,
-                $stageDir,
-                $newFiles,
-                $oldManifest,
-                $installChanges,
-                $zipSha,
-                $nextRetired,
-                $opts['fail_after_count']
-            );
-
+        } catch (Throwable $e) {
             if ($onceMarkerPath !== null) {
                 self::atomicWriteJson($onceMarkerPath, [
                     'once_key' => (string) $opts['once_key'],
-                    'transaction' => $txId,
-                    'zip_sha256' => $zipSha,
-                    'applied_at' => gmdate('c'),
+                    'mode' => 'apply',
+                    'status' => 'failed',
+                    'failed_at' => gmdate('c'),
+                    'error' => $e->getMessage(),
                 ]);
             }
-
-            $result = [
-                'status' => 'SUCCESS',
-                'mode' => 'apply',
-                'transaction' => $txId,
-                'zip_sha256' => $zipSha,
-                'created' => $counts['create'],
-                'replaced' => $counts['replace'],
-                'cleanup_eligible_pending' => $counts['cleanup_eligible_quarantine'],
-                'conflicts_preserved' => $counts['conflicts'],
-                'report' => $state . '/last-plan.json',
-            ];
-            $msg = "SUCCESS. Transaction: {$txId} (created={$counts['create']}, replaced={$counts['replace']}).\n"
-                . "To rollback if needed: php iraqyar-deploy.php rollback --root={$root} --state={$state} --transaction={$txId}";
-            if ($counts['cleanup_eligible_quarantine'] > 0) {
-                $msg .= "\nNote: {$counts['cleanup_eligible_quarantine']} retired/legacy file(s) are eligible for explicit 'cleanup' (quarantine).";
-            }
-            $this->emitOutput($opts['json'], $result, $msg);
-            return 0;
-        } finally {
-            $this->removeTree($stageDir);
+            throw $e;
         }
     }
 
     /**
-     * Explicit `cleanup` command: moves ONLY eligible manifest-owned retired assets (>= grace days,
-     * unreferenced by SW) and verified legacy /p/* files with exact 301 rules into outside-webroot quarantine.
-     * NEVER permanently deletes quarantine backups automatically.
+     * Explicit `cleanup` command:
+     * - Permitted ONLY when the input ZIP exactly matches the currently installed release on host.
+     * - Inspects LIVE host sw.js and .htaccess (in addition to staged release copies).
+     * - Quarantines ONLY manifest-owned (or explicitly owner-confirmed via --confirm-unowned) retired
+     *   assets (>= 7 days) and legacy /p/* files whose exact 301 redirect is active on live host .htaccess.
+     * - NEVER permanently deletes quarantine backups automatically.
      */
     private function runCleanup(string $root, string $state, array $opts): int
     {
-        $this->assertNoIncompleteTransactions($state);
-
-        $zipPath = $this->resolveZipPath($opts, $root);
-        $zipSha = $this->verifyZipChecksum($zipPath, $opts['sha256'], true);
-        $oldManifest = $this->loadOldManifest($state, $root, $opts);
-
-        if ($oldManifest === []) {
-            $payload = [
-                'status' => 'NO_OP',
-                'mode' => 'cleanup',
-                'reason' => 'No prior managed manifest found; refusing to quarantine unknown host files.',
-                'quarantined' => 0,
-            ];
-            $this->emitOutput($opts['json'], $payload, 'CLEANUP SKIPPED: No prior manifest exists. Refusing to quarantine unmanaged host files.');
-            return 0;
+        $claim = $this->claimOnceKey($state, 'cleanup', $opts);
+        if ($claim['early_exit'] !== null) {
+            return $claim['early_exit'];
         }
+        $onceMarkerPath = $claim['marker_path'];
 
-        $stageDir = $this->makePrivateTempDir($state, 'stage-');
         try {
-            $newFiles = $this->inspectAndStageArchive($zipPath, $stageDir, true);
-            $this->verifyReleaseManifest($zipPath, $zipSha, $newFiles, $opts['manifest'], true);
+            $this->assertNoIncompleteTransactions($state);
 
-            $retiredRaw = self::readJson($state . '/retired.json', []);
-            $retired = is_array($retiredRaw) ? $retiredRaw : [];
-            $now = (float) time();
-            $cutoffTs = $now - ((int) $opts['grace_days'] * 86400);
+            $confirmUnowned = $this->parseConfirmedRelList($opts['confirm_unowned'], '--confirm-unowned');
 
-            $eval = $this->evaluateCleanupCandidates($root, $stageDir, $oldManifest, $newFiles, $cutoffTs, $retired);
+            $zipPath = $this->resolveZipPath($opts, $root);
+            $zipSha = $this->verifyZipChecksum($zipPath, $opts['sha256'], true);
+            $oldManifest = $this->loadOldManifest($state, $root, $opts);
 
-            if ($eval['quarantine'] === []) {
+            if ($oldManifest === []) {
+                throw new DeployException('Cleanup refused: no prior managed manifest exists. Refusing to quarantine unmanaged host files.');
+            }
+
+            // Mandatory active-release check: input ZIP MUST match currently installed release!
+            $currentReleasePath = $state . '/current-release.json';
+            if (!is_file($currentReleasePath)) {
+                throw new DeployException(
+                    'Cleanup refused: no installed release record (current-release.json) found in state. Run apply with this release first.'
+                );
+            }
+            $currentRelease = self::readJson($currentReleasePath);
+            $installedSha = is_array($currentRelease) ? strtolower((string) ($currentRelease['package_sha256'] ?? '')) : '';
+            if ($installedSha === '' || !hash_equals($installedSha, $zipSha)) {
+                throw new DeployException(
+                    "Cleanup refused: input ZIP SHA-256 ({$zipSha}) does not match currently installed release ({$installedSha})."
+                );
+            }
+
+            $stageDir = $this->makePrivateTempDir($state, 'stage-');
+            try {
+                $newFiles = $this->inspectAndStageArchive($zipPath, $stageDir, true);
+                $this->verifyReleaseManifest($zipPath, $zipSha, $newFiles, $opts['manifest'], true);
+
+                // Verify live host entrypoints exist and live index.html matches the installed release
+                foreach (['index.html', 'sw.js', '.htaccess'] as $liveKey) {
+                    $livePath = self::inside($root, $liveKey);
+                    if (!is_file($livePath)) {
+                        throw new DeployException("Cleanup refused: live host is missing required file {$liveKey}.");
+                    }
+                }
+                $liveIndexSha = self::sha256File(self::inside($root, 'index.html'));
+                if (!hash_equals($newFiles['index.html']['sha256'], $liveIndexSha)) {
+                    throw new DeployException(
+                        'Cleanup refused: live host index.html does not match the installed release ZIP.'
+                    );
+                }
+
+                $retiredRaw = self::readJson($state . '/retired.json', []);
+                $retired = is_array($retiredRaw) ? $retiredRaw : [];
+                $now = (float) time();
+                $cutoffTs = $now - ((int) $opts['grace_days'] * 86400);
+
+                $eval = $this->evaluateCleanupCandidates(
+                    $root,
+                    $stageDir,
+                    $oldManifest,
+                    $newFiles,
+                    $cutoffTs,
+                    $retired,
+                    $confirmUnowned,
+                    true
+                );
+
+                if ($eval['quarantine'] === []) {
+                    if ($onceMarkerPath !== null) {
+                        self::atomicWriteJson($onceMarkerPath, [
+                            'once_key' => (string) $opts['once_key'],
+                            'mode' => 'cleanup',
+                            'status' => 'succeeded',
+                            'transaction' => null,
+                            'applied_at' => gmdate('c'),
+                        ]);
+                    }
+                    $payload = [
+                        'status' => 'NO_OP',
+                        'mode' => 'cleanup',
+                        'quarantined' => 0,
+                        'deferred' => count($eval['deferred']),
+                        'conflicts_preserved' => $eval['conflicts'],
+                    ];
+                    $this->emitOutput(
+                        $opts['json'],
+                        $payload,
+                        'CLEANUP NO-OP: 0 files eligible for quarantine (deferred=' . count($eval['deferred']) . ', conflicts=' . count($eval['conflicts']) . ').'
+                    );
+                    return 0;
+                }
+
+                $nextRetired = $retired;
+                foreach ($eval['quarantine'] as $q) {
+                    unset($nextRetired[$q['path']]);
+                }
+
+                $txId = $this->executeTransaction(
+                    'cleanup',
+                    $root,
+                    $state,
+                    $stageDir,
+                    $newFiles,
+                    $oldManifest,
+                    $eval['quarantine'],
+                    $zipSha,
+                    $nextRetired,
+                    $opts['fail_after_count']
+                );
+
+                if ($onceMarkerPath !== null) {
+                    self::atomicWriteJson($onceMarkerPath, [
+                        'once_key' => (string) $opts['once_key'],
+                        'mode' => 'cleanup',
+                        'status' => 'succeeded',
+                        'transaction' => $txId,
+                        'applied_at' => gmdate('c'),
+                    ]);
+                }
+
                 $payload = [
-                    'status' => 'NO_OP',
+                    'status' => 'SUCCESS',
                     'mode' => 'cleanup',
-                    'quarantined' => 0,
+                    'transaction' => $txId,
+                    'quarantined' => count($eval['quarantine']),
+                    'quarantine_dir' => $state . '/transactions/' . $txId . '/original',
                     'deferred' => count($eval['deferred']),
                     'conflicts_preserved' => $eval['conflicts'],
                 ];
-                $this->emitOutput(
-                    $opts['json'],
-                    $payload,
-                    'CLEANUP NO-OP: 0 files eligible for quarantine (deferred=' . count($eval['deferred']) . ', conflicts=' . count($eval['conflicts']) . ').'
-                );
+                $msg = "CLEANUP SUCCESS. Transaction: {$txId} | Quarantined: " . count($eval['quarantine'])
+                    . " file(s) preserved in {$state}/transactions/{$txId}/original (never auto-deleted).";
+                $this->emitOutput($opts['json'], $payload, $msg);
                 return 0;
+            } finally {
+                $this->removeTree($stageDir);
             }
-
-            $nextRetired = $retired;
-            foreach ($eval['quarantine'] as $q) {
-                unset($nextRetired[$q['path']]);
+        } catch (Throwable $e) {
+            if ($onceMarkerPath !== null) {
+                self::atomicWriteJson($onceMarkerPath, [
+                    'once_key' => (string) $opts['once_key'],
+                    'mode' => 'cleanup',
+                    'status' => 'failed',
+                    'failed_at' => gmdate('c'),
+                    'error' => $e->getMessage(),
+                ]);
             }
-
-            $txId = $this->executeTransaction(
-                'cleanup',
-                $root,
-                $state,
-                $stageDir,
-                $newFiles,
-                $oldManifest,
-                $eval['quarantine'],
-                $zipSha,
-                $nextRetired,
-                $opts['fail_after_count']
-            );
-
-            $payload = [
-                'status' => 'SUCCESS',
-                'mode' => 'cleanup',
-                'transaction' => $txId,
-                'quarantined' => count($eval['quarantine']),
-                'quarantine_dir' => $state . '/transactions/' . $txId . '/original',
-                'deferred' => count($eval['deferred']),
-                'conflicts_preserved' => $eval['conflicts'],
-            ];
-            $msg = "CLEANUP SUCCESS. Transaction: {$txId} | Quarantined: " . count($eval['quarantine'])
-                . " file(s) preserved in {$state}/transactions/{$txId}/original (never auto-deleted).";
-            $this->emitOutput($opts['json'], $payload, $msg);
-            return 0;
-        } finally {
-            $this->removeTree($stageDir);
+            throw $e;
         }
     }
 
@@ -1642,6 +1882,7 @@ final class IraqYarDeployer
             'package_sha256' => $packageSha,
             'manifest_before' => $oldManifest,
             'retired_before' => self::readJson($state . '/retired.json', []),
+            'current_release_before' => self::readJson($state . '/current-release.json', null),
             'entries' => $entries,
         ];
         self::atomicWriteJson($txDir . '/journal.json', $journal);
@@ -1727,6 +1968,18 @@ final class IraqYarDeployer
 
             self::atomicWriteJson($manifestPath, $merged);
             self::atomicWriteJson($state . '/retired.json', $nextRetired);
+            if ($txType === 'apply') {
+                self::atomicWriteJson($state . '/current-release.json', [
+                    'package_sha256' => $packageSha,
+                    'transaction' => $txId,
+                    'applied_at' => gmdate('c'),
+                    'key_files' => [
+                        'index.html' => $newFiles['index.html']['sha256'] ?? null,
+                        'sw.js' => $newFiles['sw.js']['sha256'] ?? null,
+                        '.htaccess' => $newFiles['.htaccess']['sha256'] ?? null,
+                    ],
+                ]);
+            }
             $journal['status'] = 'committed';
             $journal['committed_at'] = gmdate('c');
             self::atomicWriteJson($txDir . '/journal.json', $journal);
@@ -1862,6 +2115,14 @@ final class IraqYarDeployer
 
         self::atomicWriteJson($manifestPath, $journal['manifest_before'] ?? []);
         self::atomicWriteJson($state . '/retired.json', $journal['retired_before'] ?? []);
+        $currentReleasePath = $state . '/current-release.json';
+        if (array_key_exists('current_release_before', $journal)) {
+            if (is_array($journal['current_release_before'])) {
+                self::atomicWriteJson($currentReleasePath, $journal['current_release_before']);
+            } elseif (is_file($currentReleasePath)) {
+                @unlink($currentReleasePath);
+            }
+        }
         $journal['status'] = 'rolled_back';
         $journal['rolled_back_at'] = gmdate('c');
         self::atomicWriteJson($txDir . '/journal.json', $journal);
@@ -1900,28 +2161,45 @@ final class IraqYarDeployer
             }
         }
 
-        // Verify managed files against specified --manifest or state/manifest.json
+        // Verify managed files against specified --manifest or state/manifest.json.
+        // A valid non-empty manifest is MANDATORY for verify to report PASS.
         $expectedMap = [];
         $manifestSource = 'none';
         if ($opts['manifest'] !== null && $opts['manifest'] !== '') {
             $manifestSource = (string) $opts['manifest'];
-            $mData = self::readJson($manifestSource);
-            $filesNode = is_array($mData['files'] ?? null) ? $mData['files'] : [];
-            foreach ($filesNode as $rel => $meta) {
-                if (is_array($meta) && is_string($meta['sha256'] ?? null)) {
-                    $expectedMap[(string) $rel] = strtolower($meta['sha256']);
+            if (!is_file($manifestSource)) {
+                $issues[] = ['type' => 'missing_valid_manifest', 'path' => $manifestSource];
+            } else {
+                try {
+                    $mData = self::readJson($manifestSource);
+                    $filesNode = is_array($mData['files'] ?? null) ? $mData['files'] : [];
+                    foreach ($filesNode as $rel => $meta) {
+                        if (is_array($meta) && is_string($meta['sha256'] ?? null) && preg_match('/^[0-9a-f]{64}$/i', $meta['sha256']) === 1) {
+                            $expectedMap[(string) $rel] = strtolower($meta['sha256']);
+                        }
+                    }
+                } catch (Throwable $e) {
+                    $issues[] = ['type' => 'invalid_manifest_json', 'path' => $manifestSource];
                 }
             }
         } elseif (is_file($state . '/manifest.json')) {
             $manifestSource = $state . '/manifest.json';
-            $mData = self::readJson($manifestSource, []);
-            if (is_array($mData)) {
-                foreach ($mData as $rel => $sha) {
-                    if (is_string($sha)) {
-                        $expectedMap[(string) $rel] = strtolower($sha);
+            try {
+                $mData = self::readJson($manifestSource, []);
+                if (is_array($mData)) {
+                    foreach ($mData as $rel => $sha) {
+                        if (is_string($sha) && preg_match('/^[0-9a-f]{64}$/i', $sha) === 1) {
+                            $expectedMap[(string) $rel] = strtolower($sha);
+                        }
                     }
                 }
+            } catch (Throwable $e) {
+                $issues[] = ['type' => 'invalid_manifest_json', 'path' => $manifestSource];
             }
+        }
+
+        if ($expectedMap === []) {
+            $issues[] = ['type' => 'missing_valid_manifest', 'path' => $manifestSource];
         }
 
         $verifiedFiles = 0;
@@ -2135,35 +2413,39 @@ final class IraqYarDeployer
     private function printUsage(): void
     {
         echo <<<TEXT
-IraqYar Safe DirectAdmin PHP CLI Deployer v1.1.1
+IraqYar Safe DirectAdmin PHP CLI Deployer v1.1.2
 
 Usage:
-  php iraqyar-deploy.php <command> [options]
+  php /home/USERNAME/iraqyar-deploy/iraqyar-deploy.php <command> [options]
 
 Commands:
   plan       (default) Non-destructive preview of create/replace/cleanup/conflicts/disk space.
   apply      Install/update files from verified ZIP + mandatory SHA-256 sidecar (transactional backup).
-  cleanup    Move ONLY eligible retired assets (>= grace days, unreferenced by SW) and verified
-             legacy /p/* files with exact 301 rules into outside-webroot quarantine (never auto-deletes).
+             Aborts on manual host edits to managed files unless confirmed via --confirm-overwrite.
+  cleanup    Permitted ONLY when input ZIP matches currently installed release. Inspects live host
+             sw.js and .htaccess; moves ONLY eligible manifest-owned (or --confirm-unowned) retired
+             assets (>= 7 days) and legacy /p/* files with exact live 301 rules to quarantine.
   rollback   Revert ONLY the newest active transaction (with conflict detection).
-  verify     Check local files/hashes/permissions and optional read-only HTTP smoke test (--url).
+  verify     Require valid manifest; check local files/hashes/permissions + optional HTTP smoke (--url).
 
 Options:
-  --root=<path>               Real public_html path (default: ~/domains/emam.my/public_html)
-  --zip=<path>                Trusted public_html.zip outside public_html
-  --sha256=<path>             Optional explicit .sha256 file (default: <zip>.sha256)
-  --manifest=<path>           Optional deployment-manifest.json (auto-detected beside ZIP)
-  --previous=<path>           Optional prior trusted public_html.zip for first-run ownership baseline
-  --previous-manifest=<path>  Optional prior deployment-manifest.json for first-run ownership baseline
-  --state=<path>              Private 0700 state dir outside public_html (default: sibling iraqyar-deploy-state)
-  --config=<path>             Optional PHP config array file (see deploy-config.example.php)
-  --grace-days=<int>          Minimum retirement days before quarantining old assets (default: 7, min: 1)
-  --transaction=<id>          Transaction ID required for rollback
-  --url=<https://...>         Optional site origin for non-destructive HTTP smoke test in verify
-  --log=<path>                Private log file path outside public_html (useful for one-shot Cron)
-  --once-key=<key>            Idempotency guard key for one-shot Cron apply (prevents repeated execution)
-  --json                      Print machine-readable JSON output
-  -h, --help                  Show this help
+  --root=<abs-path>               Real public_html path (default: "\$HOME/domains/emam.my/public_html")
+  --zip=<abs-path>                Trusted public_html.zip outside public_html
+  --sha256=<abs-path>             Optional explicit .sha256 file (default: <zip>.sha256)
+  --manifest=<abs-path>           Optional deployment-manifest.json (auto-detected beside ZIP)
+  --previous=<abs-path>           Optional prior trusted public_html.zip for first-run ownership baseline
+  --previous-manifest=<abs-path>  Optional prior deployment-manifest.json for first-run ownership baseline
+  --state=<abs-path>              Private 0700 state dir outside public_html (default: sibling iraqyar-deploy-state)
+  --config=<abs-path>             Optional PHP config array file (avoid --config=~/...; use absolute path or "\$HOME/...")
+  --grace-days=<int>              Minimum retirement days before quarantining old assets (default: 7, hard min: 7)
+  --confirm-overwrite=<paths>     Explicit comma-separated paths confirming overwrite of manually edited managed files
+  --confirm-unowned=<paths>       Explicit comma-separated non-protected unowned paths approved for cleanup quarantine
+  --transaction=<id>              Transaction ID required for rollback
+  --url=<https://...>             Optional site origin for non-destructive HTTP smoke test in verify
+  --log=<abs-path>                Private log file path outside public_html (useful for one-shot Cron)
+  --once-key=<key>                Crash/failure-safe idempotency guard key for one-shot Cron apply/cleanup
+  --json                          Print machine-readable JSON output
+  -h, --help                      Show this help
 
 TEXT;
     }

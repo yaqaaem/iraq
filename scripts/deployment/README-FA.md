@@ -1,35 +1,54 @@
 # بسته ابزارهای انتشار امن عراق‌یار روی DirectAdmin (PHP CLI)
 
-این بسته باید **کاملاً خارج از `public_html`** (مثلاً در پوشه `~/iraqyar-deploy/`) استخراج شود. هرگز این فایل‌ها را داخل `public_html` قرار ندهید.
+این بسته باید **کاملاً خارج از `public_html`** (مثلاً در `/home/YOUR_DA_USER/iraqyar-deploy/`) استخراج شود. هرگز این فایل‌ها را داخل `public_html` قرار ندهید.
+
+> **نکته مهم مسیرها در Shell و Cron:** در `/bin/sh` و Cron Job دایرکت‌ادمین، نماد `~` پس از علامت `=` در آرگومان‌ها توسعه نمی‌یابد. همیشه از **مسیر مطلق کامل** (`/home/YOUR_DA_USER/...`) یا در محیط Terminal از `"$HOME/..."` استفاده کنید.
+
+## محتویات این بسته
+- `iraqyar-deploy.php` — ابزار اصلی انتشار (`plan`، `apply`، `cleanup`، `rollback`، `verify`)
+- `deploy-config.example.php` — نمونه تنظیمات بدون اطلاعات محرمانه
+- `test-iraqyar-deploy.php` — مجموعه ۲۲ آزمون خودکار ایزوله (صرفاً در پوشه موقت اجرا می‌شود و هیچ تماسی با `public_html` واقعی ندارد)
+- `README-FA.md` — همین راهنما
 
 ## پیش‌نیازها
 - PHP CLI نسخه **8.1 یا بالاتر**
 - افزونه **`ZipArchive` (`ext-zip`)** فعال باشد (بررسی: `php -m | grep -i zip`)
 - بدون نیاز به Python، Node.js یا Composer روی هاست
 
-## ترتیب امن انتشار هر نسخه
+## اجرای آزمون ایزوله پیش از اولین انتشار (قابل اجرا از طریق Cron یک‌باره)
+این فرمان هیچ فایلی در `public_html` واقعی را نمی‌خواند و تغییر نمی‌دهد:
+```bash
+/usr/local/php82/bin/php /home/YOUR_DA_USER/iraqyar-deploy/test-iraqyar-deploy.php \
+  --tmp=/home/YOUR_DA_USER/iraqyar-tmp > /home/YOUR_DA_USER/iraqyar-logs/deploy-test.out 2>&1
+```
+پس از مشاهده `Summary: 22 passed, 0 failed.` در فایل خروجی، ردیف Cron موقت را حذف کنید.
+
+## ترتیب امن انتشار هر نسخه (در Shell با متغیر `"$HOME"` یا مسیر مطلق)
 1. ابتدا یک **پشتیبان کامل** از `public_html` خارج از وب‌روت تهیه کنید.
-2. سه فایل `public_html.zip`، `public_html.zip.sha256` و `deployment-manifest.json` را در پوشه‌ای بیرون از `public_html` (مثلاً `~/iraqyar-releases/`) آپلود کنید.
-3. فایل `deploy-config.example.php` را با نام `deploy-config.php` کپی، مسیرهای واقعی DirectAdmin خود را تنظیم و مجوز آن را `0600` کنید.
+2. سه فایل `public_html.zip`، `public_html.zip.sha256` و `deployment-manifest.json` را در `/home/YOUR_DA_USER/iraqyar-releases/` آپلود کنید.
+3. از روی `deploy-config.example.php` یک کپی با نام `deploy-config.php` بسازید، مسیرهای مطلق اکانت خود را تنظیم و مجوز آن را `0600` کنید.
 4. **پیش‌نمایش غیرمخرب (`plan`):**
    ```bash
-   php ~/iraqyar-deploy/iraqyar-deploy.php plan --config=~/iraqyar-deploy/deploy-config.php
+   php "$HOME/iraqyar-deploy/iraqyar-deploy.php" plan --config="$HOME/iraqyar-deploy/deploy-config.php"
    ```
 5. پس از بررسی دقیق گزارش (`last-plan.json`)، **اجرای نصب (`apply`):**
+   - اگر فایل مدیریت‌شده‌ای پس از انتشار قبلی به‌صورت دستی روی هاست ویرایش شده باشد، `apply` متوقف می‌شود و آن را بدون `--confirm-overwrite=<path>` بازنویسی نمی‌کند.
    ```bash
-   php ~/iraqyar-deploy/iraqyar-deploy.php apply --config=~/iraqyar-deploy/deploy-config.php
+   php "$HOME/iraqyar-deploy/iraqyar-deploy.php" apply --config="$HOME/iraqyar-deploy/deploy-config.php"
    ```
-6. **بررسی سلامت (`verify`):**
+6. **بررسی سلامت (`verify` — نیازمند Manifest معتبر):**
    ```bash
-   php ~/iraqyar-deploy/iraqyar-deploy.php verify --config=~/iraqyar-deploy/deploy-config.php --url=https://emam.my
+   php "$HOME/iraqyar-deploy/iraqyar-deploy.php" verify --config="$HOME/iraqyar-deploy/deploy-config.php" --url=https://emam.my
    ```
 7. **بازگشت در صورت مشکل (`rollback`):**
    ```bash
-   php ~/iraqyar-deploy/iraqyar-deploy.php rollback --config=~/iraqyar-deploy/deploy-config.php --transaction=<TRANSACTION_ID>
+   php "$HOME/iraqyar-deploy/iraqyar-deploy.php" rollback --config="$HOME/iraqyar-deploy/deploy-config.php" --transaction=<TRANSACTION_ID>
    ```
-8. **پاک‌سازی امن (قرنطینه) پس از گذشت مهلت ۷ روز (`cleanup`):**
+8. **پاک‌سازی امن به قرنطینه پس از حداقل ۷ روز (`cleanup`):**
+   - فقط زمانی مجاز است که فایل ZIP ورودی دقیقاً مطابق نسخه نصب‌شده فعلی باشد و فایل‌های واقعی `sw.js` و `.htaccess` روی هاست را بررسی می‌کند.
+   - فایل‌های ناشناخته (حتی Workboxهای قدیمی بدون مالکیت) بدون `--confirm-unowned=<path>` قرنطینه نمی‌شوند و حداقل مهلت نگهداری ۷ روز غیرقابل کاهش است.
    ```bash
-   php ~/iraqyar-deploy/iraqyar-deploy.php cleanup --config=~/iraqyar-deploy/deploy-config.php
+   php "$HOME/iraqyar-deploy/iraqyar-deploy.php" cleanup --config="$HOME/iraqyar-deploy/deploy-config.php"
    ```
 
-> **تذکر مهم درباره Cron بدون SSH:** اگر فقط به Cron Job در DirectAdmin دسترسی دارید، حتماً از `--once-key=v1.1.1-apply` و `--log=...` استفاده کنید تا اجرای تکراری متوقف شود و بلافاصله پس از اتمام، ردیف Cron را حذف کنید. راهنمای کامل در `docs/deployment/02-DIRECTADMIN-OPERATOR-GUIDE-FA.md` موجود است.
+> **تذکر مهم درباره Cron یک‌باره:** در DirectAdmin Cron حتماً از مسیر مطلق کامل (`/home/YOUR_DA_USER/...`) و `--once-key=release-v1.1.1` و `--log=/home/YOUR_DA_USER/iraqyar-logs/deploy.log` استفاده کنید. محافظ `--once-key` حتی در صورت شکست یا قطع ناگهانی از اجرای مجدد ناخواسته جلوگیری می‌کند (`ONCE_KEY_BLOCKED`). بلافاصله پس از اتمام، ردیف Cron را حذف کنید.

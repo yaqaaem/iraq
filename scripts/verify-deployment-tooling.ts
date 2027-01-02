@@ -411,7 +411,12 @@ function main(): void {
 
   // 6. Inspect directadmin-deployment-tools.zip
   const toolsEntries = inspectZipFile(toolsZipPath).map((e) => e.name).sort();
-  const expectedToolsEntries = ['README-FA.md', 'deploy-config.example.php', 'iraqyar-deploy.php'];
+  const expectedToolsEntries = [
+    'README-FA.md',
+    'deploy-config.example.php',
+    'iraqyar-deploy.php',
+    'test-iraqyar-deploy.php',
+  ];
   const toolsExactMatch =
     toolsEntries.length === expectedToolsEntries.length &&
     toolsEntries.every((v, idx) => v === expectedToolsEntries[idx]);
@@ -430,7 +435,13 @@ function main(): void {
     ['php81_guard', /PHP_VERSION_ID\s*<\s*80100/],
     ['ziparchive_guard', /class_exists\('ZipArchive'\)/],
     ['flock_nonblocking', /flock\([^)]*LOCK_EX\s*\|\s*LOCK_NB/],
-    ['once_key_guard', /once-keys/],
+    ['once_key_crash_safe_guard', /ONCE_KEY_BLOCKED/],
+    ['min_grace_7_days', /MIN_GRACE_DAYS\s*=\s*7;/],
+    ['cleanup_installed_release_match', /current-release\.json/],
+    ['apply_manual_edit_conflict_guard', /managed_file_manually_modified_on_host/],
+    ['confirm_overwrite_flag', /--confirm-overwrite/],
+    ['confirm_unowned_flag', /--confirm-unowned/],
+    ['verify_requires_valid_manifest', /missing_valid_manifest/],
     ['commands_all_five', /'plan'\s*=>[\s\S]*'apply'\s*=>[\s\S]*'cleanup'\s*=>[\s\S]*'rollback'\s*=>[\s\S]*'verify'\s*=>/],
     ['no_hardcoded_private_username', /^(?!.*miuiraqn).*$/s],
   ];
@@ -441,8 +452,24 @@ function main(): void {
     'php_deployer_security_invariants',
     failedPhpPatterns.length === 0,
     failedPhpPatterns.length === 0
-      ? 'CLI-only 403, PHP 8.1+, ZipArchive, flock, once-key, all 5 commands, and zero hardcoded host usernames verified'
+      ? 'CLI-only 403, PHP 8.1+, ZipArchive, flock, crash-safe once-key, >=7d grace, release-matched cleanup, apply conflict guard, strict verify manifest, all 5 commands, and zero hardcoded usernames verified'
       : `Failed invariants: ${failedPhpPatterns.join(', ')}`
+  );
+
+  // 7b. Ensure operator guides do not contain unexpanded --flag=~/... shell tilde anti-pattern
+  const docPathsToCheck = [
+    path.join(ROOT, 'scripts/deployment/README-FA.md'),
+    path.join(ROOT, 'docs/deployment/02-DIRECTADMIN-OPERATOR-GUIDE-FA.md'),
+  ];
+  const badTildeDocs = docPathsToCheck
+    .filter((p) => fs.existsSync(p) && /--[a-z0-9-]+=~\//i.test(fs.readFileSync(p, 'utf-8')))
+    .map((p) => path.relative(ROOT, p));
+  record(
+    'operator_docs_safe_path_expansion',
+    badTildeDocs.length === 0,
+    badTildeDocs.length === 0
+      ? 'Zero unexpanded --flag=~/... tilde patterns in operator guides'
+      : `Found unexpanded --flag=~/... in: ${badTildeDocs.join(', ')}`
   );
 
   const bal1 = checkPhpStructuralBalance(phpCode, 'iraqyar-deploy.php');
