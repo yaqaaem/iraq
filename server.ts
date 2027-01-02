@@ -1417,24 +1417,67 @@ async function createApp() {
   // =========================================================================
   // Preview-Only Build Archive Download Endpoints (never deployed to PHP prod)
   // =========================================================================
-  const ALLOWED_DEV_BUNDLES: Record<string, { file: string; labelFa: string; targetPathFa: string; downloadPrefix: string }> = {
+  const ALLOWED_DEV_BUNDLES: Record<
+    string,
+    {
+      file: string;
+      labelFa: string;
+      targetPathFa: string;
+      downloadPrefix: string;
+      ext: string;
+      contentType: string;
+      fixedFilename?: string;
+    }
+  > = {
     'public_html.zip': {
       file: 'public_html.zip',
       labelFa: 'بسته اصلی سایت (public_html)',
-      targetPathFa: 'استخراج در public_html هاست',
+      targetPathFa: 'استخراج توسط اسکریپت انتشار خارج از public_html',
       downloadPrefix: 'public_html',
+      ext: '.zip',
+      contentType: 'application/zip',
+    },
+    'public_html.zip.sha256': {
+      file: 'public_html.zip.sha256',
+      labelFa: 'امضای SHA-256 بسته اصلی',
+      targetPathFa: 'در کنار public_html.zip (خارج از public_html)',
+      downloadPrefix: 'public_html',
+      ext: '.zip.sha256',
+      contentType: 'text/plain; charset=utf-8',
+      fixedFilename: 'public_html.zip.sha256',
+    },
+    'deployment-manifest.json': {
+      file: 'deployment-manifest.json',
+      labelFa: 'مانیفست نسخه‌دار انتشار (SHA-256 فایل‌ها)',
+      targetPathFa: 'در کنار public_html.zip (خارج از public_html)',
+      downloadPrefix: 'deployment-manifest',
+      ext: '.json',
+      contentType: 'application/json; charset=utf-8',
+      fixedFilename: 'deployment-manifest.json',
+    },
+    'directadmin-deployment-tools.zip': {
+      file: 'directadmin-deployment-tools.zip',
+      labelFa: 'بسته ابزار انتشار ایمن PHP CLI (دایرکت‌ادمین)',
+      targetPathFa: 'خارج از public_html (مثلاً ~/iraqyar-deploy/)',
+      downloadPrefix: 'directadmin-deployment-tools',
+      ext: '.zip',
+      contentType: 'application/zip',
     },
     'cron-jobs-emam-my.zip': {
       file: 'cron-jobs-emam-my.zip',
       labelFa: 'فایل‌های کرون‌جاب سرور (ارز و پرواز)',
-      targetPathFa: 'استخراج در /home/miuiraqn/cron/',
+      targetPathFa: 'استخراج در پوشه cron خارج از public_html',
       downloadPrefix: 'cron-jobs-emam-my',
+      ext: '.zip',
+      contentType: 'application/zip',
     },
     'directadmin-private-setup.zip': {
       file: 'directadmin-private-setup.zip',
       labelFa: 'راهنما و اسکریپت بررسی سلامت (اختیاری)',
       targetPathFa: 'خارج از public_html (بدون بازنویسی config.php)',
       downloadPrefix: 'directadmin-private-setup',
+      ext: '.zip',
+      contentType: 'application/zip',
     },
   };
 
@@ -1460,7 +1503,7 @@ async function createApp() {
         key,
         labelFa: info.labelFa,
         targetPathFa: info.targetPathFa,
-        downloadName: `${info.downloadPrefix}-v${meta.version}.zip`,
+        downloadName: info.fixedFilename ?? `${info.downloadPrefix}-v${meta.version}${info.ext}`,
         url: `/api/dev-export/${encodeURIComponent(key)}?v=${encodeURIComponent(meta.version)}&b=${meta.buildNumber}`,
         exists,
         sizeBytes,
@@ -1490,8 +1533,8 @@ async function createApp() {
       return;
     }
     const meta = readCurrentBuildMeta();
-    const downloadName = `${info.downloadPrefix}-v${meta.version}.zip`;
-    res.setHeader('Content-Type', 'application/zip');
+    const downloadName = info.fixedFilename ?? `${info.downloadPrefix}-v${meta.version}${info.ext}`;
+    res.setHeader('Content-Type', info.contentType);
     res.setHeader('Content-Disposition', `attachment; filename="${downloadName}"`);
     res.sendFile(fullPath);
   });
