@@ -72,7 +72,7 @@ export async function loadDossiersIndex(bustCache = false): Promise<DossierIndex
   if (!bustCache && cachedIndex) return cachedIndex;
   try {
     const suffix = bustCache ? `?t=${Date.now()}` : '';
-    const res = await fetch(`./data/dossiers-index.json${suffix}`, { cache: 'no-cache' });
+    const res = await fetch(`/data/dossiers-index.json${suffix}`, { cache: 'no-cache' });
     if (res.ok) {
       const rawText = await res.text();
       const json = JSON.parse(rawText) as DossierIndexFile;
@@ -104,7 +104,7 @@ export async function loadWave1Sources(bustCache = false): Promise<Wave1SourcesF
   if (!bustCache && cachedSources) return cachedSources;
   try {
     const suffix = bustCache ? `?t=${Date.now()}` : '';
-    const res = await fetch(`./data/wave-1-sources-index.json${suffix}`, { cache: 'no-cache' });
+    const res = await fetch(`/data/wave-1-sources-index.json${suffix}`, { cache: 'no-cache' });
     if (!res.ok) return cachedSources;
     const json = (await res.json()) as Wave1SourcesFile;
     if (json && Array.isArray(json.primaryPortals)) {
@@ -128,7 +128,7 @@ export async function loadDossierMarkdown(
   }
   try {
     const suffix = bustCache ? `?t=${Date.now()}` : '';
-    const res = await fetch(`./${cleanPath}${suffix}`, { cache: 'no-cache' });
+    const res = await fetch(`/${cleanPath}${suffix}`, { cache: 'no-cache' });
     if (res.ok) {
       const text = await res.text();
       markdownCache.set(cleanPath, text);

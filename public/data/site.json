@@ -4,9 +4,9 @@
   "domain": "emam.my",
   "tagline": "جعبه‌ابزار و راهنمای اختصاصی ایرانیان مقیم عراق و طلاب نجف",
   "designReference": "jellykit.site",
-  "contentVersion": "1.0.4",
-  "updatedAt": "2026-12-31",
-  "updatedAtJalali": "1405-10-10",
+  "contentVersion": "1.1.0",
+  "updatedAt": "2027-01-02",
+  "updatedAtJalali": "1405-10-12",
   "ratesFeedUrl": "/data/rates.json",
   "menus": [
     {

@@ -238,6 +238,99 @@ export function resolveRouteMeta(route: string): {
       icon: ShieldCheck,
     };
   }
+  if (route === '#/about') {
+    return {
+      isHome: false,
+      title: 'درباره عراقیار',
+      categoryTitle: 'هویت و شفافیت',
+      categoryId: 'all',
+      catKey: 'mint',
+      icon: ShieldCheck,
+    };
+  }
+  if (route === '#/contact') {
+    return {
+      isHome: false,
+      title: 'تماس با ما و گزارش خطا',
+      categoryTitle: 'ارتباط با عراقیار',
+      categoryId: 'all',
+      catKey: 'mint',
+      icon: MessageSquarePlus,
+    };
+  }
+  if (route === '#/privacy') {
+    return {
+      isHome: false,
+      title: 'سیاست حریم خصوصی',
+      categoryTitle: 'شفافیت و اعتماد',
+      categoryId: 'all',
+      catKey: 'cyan',
+      icon: ShieldCheck,
+    };
+  }
+  if (route === '#/terms') {
+    return {
+      isHome: false,
+      title: 'شرایط استفاده و حدود مسئولیت',
+      categoryTitle: 'شفافیت و اعتماد',
+      categoryId: 'all',
+      catKey: 'cyan',
+      icon: Scale,
+    };
+  }
+  if (route === '#/editorial-policy') {
+    return {
+      isHome: false,
+      title: 'سیاست ویراستاری و منابع',
+      categoryTitle: 'شفافیت و اعتماد',
+      categoryId: 'all',
+      catKey: 'mint',
+      icon: FileText,
+    };
+  }
+  if (route === '#/tools') {
+    return {
+      isHome: false,
+      title: 'فهرست ابزارها و محاسبه‌گرها',
+      categoryTitle: 'ابزارهای عراقیار',
+      categoryId: 'all',
+      catKey: 'yellow',
+      icon: Wrench,
+    };
+  }
+  if (route === '#/community') {
+    return {
+      isHome: false,
+      title: 'شبکه جامعه و همیاری ایرانیان عراق',
+      categoryTitle: 'همیاری و جامعه',
+      categoryId: 'cat-09',
+      catKey: 'pink',
+      icon: HeartHandshake,
+    };
+  }
+  const catMatch = route.match(/^#\/category\/(cat-\d{2})$/);
+  if (catMatch) {
+    const cat = CATEGORIES.find((c) => c.id === catMatch[1]);
+    const theme = getCategoryTheme(catMatch[1]);
+    return {
+      isHome: false,
+      title: cat?.title ?? 'دسته‌بندی خدمات',
+      categoryTitle: 'محورهای موضوعی',
+      categoryId: catMatch[1],
+      catKey: theme.catKey,
+      icon: theme.icon,
+    };
+  }
+  if (route === '#/404') {
+    return {
+      isHome: false,
+      title: 'صفحه پیدا نشد (۴۰۴)',
+      categoryTitle: 'عراقیار',
+      categoryId: 'all',
+      catKey: 'yellow',
+      icon: Compass,
+    };
+  }
 
   const matchedItem = ACTIVE_ITEMS.find((i) => i.route === route);
   if (matchedItem) {

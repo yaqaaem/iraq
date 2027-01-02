@@ -121,7 +121,8 @@ export async function clearOfflinePack(): Promise<void> {
 export async function downloadFullOfflinePack(
   onProgress?: (done: number, total: number, currentLabel: string) => void
 ): Promise<OfflinePackStatus> {
-  const base = import.meta.env.BASE_URL || './';
+  const rawBase = import.meta.env.BASE_URL || '/';
+  const base = rawBase.startsWith('/') ? rawBase : '/';
   const fetchText = async (rel: string): Promise<string | null> => {
     try {
       const res = await fetch(`${base}${rel.replace(/^\/+/, '')}`, { cache: 'no-cache' });

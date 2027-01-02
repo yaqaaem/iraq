@@ -7,9 +7,13 @@ import { SearchModal } from './components/SearchModal';
 import { ToastProvider, useToast } from './components/Toast';
 import { AuthProvider } from './contexts/AuthContext';
 import { ACTIVE_ITEMS } from './data/catalog';
-import { fetchPopularToolStats, recordToolClick } from './lib/analytics';
+import { fetchPopularToolStats, recordSessionAcquisition, recordToolClick } from './lib/analytics';
 import { loadAllData, normalizeRawRatesToRatesFile } from './lib/dataLoader';
+import { loadDossiersIndex, type DossierIndexFile } from './lib/dossiers';
 import type { FeedbackContextTarget } from './lib/feedback';
+import { NOT_FOUND_ROUTE, resolveLocationToInternalRoute, toCleanPath } from './lib/router';
+import { applySeoHead } from './lib/seoHead';
+import { buildDossierSeoEntry, findSeoEntryByInternalRoute } from './lib/seoRegistry';
 import { clearUserState, loadUserState, saveUserState } from './lib/storage';
 import {
   applyThemeToDocument,
@@ -25,6 +29,7 @@ import type { AppUserState, CityId, DocumentReminder, LoadedDataset, TaskStatus 
 // Route-level React.lazy() code splitting (v7.0.0) — keeps initial bundle fast on slow mobile networks
 const AdminReviewPage = lazy(() => import('./pages/AdminReviewPage').then((m) => ({ default: m.AdminReviewPage })));
 const BookmarksPage = lazy(() => import('./pages/BookmarksPage').then((m) => ({ default: m.BookmarksPage })));
+const CategoryHubPage = lazy(() => import('./pages/CategoryHubPage').then((m) => ({ default: m.CategoryHubPage })));
 const ClassifiedsPage = lazy(() => import('./pages/community/ClassifiedsPage').then((m) => ({ default: m.ClassifiedsPage })));
 const KindnessWallPage = lazy(() => import('./pages/community/KindnessWallPage').then((m) => ({ default: m.KindnessWallPage })));
 const TalabehBoardPage = lazy(() => import('./pages/community/TalabehBoardPage').then((m) => ({ default: m.TalabehBoardPage })));
@@ -36,9 +41,11 @@ const FeedbackPage = lazy(() => import('./pages/FeedbackPage').then((m) => ({ de
 const GuidePage = lazy(() => import('./pages/GuidePage').then((m) => ({ default: m.GuidePage })));
 const LinksPage = lazy(() => import('./pages/LinksPage').then((m) => ({ default: m.LinksPage })));
 const NewcomerPage = lazy(() => import('./pages/NewcomerPage').then((m) => ({ default: m.NewcomerPage })));
+const NotFoundPage = lazy(() => import('./pages/NotFoundPage').then((m) => ({ default: m.NotFoundPage })));
 const PopularToolsPage = lazy(() => import('./pages/PopularToolsPage').then((m) => ({ default: m.PopularToolsPage })));
 const StrategicScenariosPage = lazy(() => import('./pages/scenarios/StrategicScenariosPage').then((m) => ({ default: m.StrategicScenariosPage })));
 const SettingsPage = lazy(() => import('./pages/SettingsPage').then((m) => ({ default: m.SettingsPage })));
+const TrustPages = lazy(() => import('./pages/TrustPages').then((m) => ({ default: m.TrustPages })));
 const VaultPage = lazy(() => import('./pages/VaultPage').then((m) => ({ default: m.VaultPage })));
 const BudgetPage = lazy(() => import('./pages/tools/BudgetPage').then((m) => ({ default: m.BudgetPage })));
 const CabotagePage = lazy(() => import('./pages/tools/CabotagePage').then((m) => ({ default: m.CabotagePage })));
@@ -72,10 +79,8 @@ const RouteLoadingFallback: React.FC = () => (
   </div>
 );
 
-function getHashRoute(): string {
-  const raw = window.location.hash;
-  if (!raw || raw === '#' || raw === '#/') return '#/';
-  return raw;
+function getInitialLocationResolution() {
+  return resolveLocationToInternalRoute(window.location.pathname, window.location.hash);
 }
 
 function extractItemIdFromRoute(route: string): string | null {
@@ -88,7 +93,9 @@ function extractItemIdFromRoute(route: string): string | null {
 const AppShell: React.FC = () => {
   const { showToast } = useToast();
   const [userState, setUserState] = useState<AppUserState>(() => loadUserState());
-  const [route, setRoute] = useState<string>(() => getHashRoute());
+  const [route, setRoute] = useState<string>(() => getInitialLocationResolution().internalRoute);
+  const [requestedPath, setRequestedPath] = useState<string>(() => window.location.pathname + window.location.hash);
+  const [dossierIndex, setDossierIndex] = useState<DossierIndexFile | null>(null);
   const [activeCategory, setActiveCategory] = useState<string>('all');
   const [searchOpen, setSearchOpen] = useState(false);
   const [feedbackTarget, setFeedbackTarget] = useState<FeedbackContextTarget | null>(null);
@@ -174,32 +181,97 @@ const AppShell: React.FC = () => {
     refreshClickStats();
   }, [refreshClickStats]);
 
-  // Hash navigation listener + real-time tool click tracking
+  // Load dossier index for accurate dynamic <title> / <meta> on dossier routes
   useEffect(() => {
-    const trackRouteVisit = (targetRoute: string) => {
-      const id = extractItemIdFromRoute(targetRoute);
-      if (id) {
-        setUserState((prev) => ({
-          ...prev,
-          recentIds: [id, ...prev.recentIds.filter((x) => x !== id)].slice(0, 8),
-        }));
-        setClickStats((prev) => ({ ...prev, [id]: (prev[id] ?? 0) + 1 }));
-        void recordToolClick(id);
-      }
+    let active = true;
+    void loadDossiersIndex(false).then((idx) => {
+      if (active && idx) setDossierIndex(idx);
+    });
+    return () => {
+      active = false;
     };
-
-    // Track initial direct link if landing on a tool route
-    trackRouteVisit(getHashRoute());
-
-    const onHashChange = () => {
-      const next = getHashRoute();
-      setRoute(next);
-      window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
-      trackRouteVisit(next);
-    };
-    window.addEventListener('hashchange', onHashChange);
-    return () => window.removeEventListener('hashchange', onHashChange);
   }, []);
+
+  // Privacy-safe organic acquisition tracking (once per session, zero PII)
+  useEffect(() => {
+    recordSessionAcquisition(window.location.pathname || '/');
+  }, []);
+
+  const trackRouteVisit = useCallback((targetRoute: string) => {
+    const id = extractItemIdFromRoute(targetRoute);
+    if (id) {
+      setUserState((prev) => ({
+        ...prev,
+        recentIds: [id, ...prev.recentIds.filter((x) => x !== id)].slice(0, 8),
+      }));
+      setClickStats((prev) => ({ ...prev, [id]: (prev[id] ?? 0) + 1 }));
+      void recordToolClick(id);
+    }
+  }, []);
+
+  // Clean URL + Legacy Hash Migration listener (popstate + hashchange)
+  useEffect(() => {
+    const syncFromWindowLocation = (scrollTop: boolean) => {
+      const resolved = resolveLocationToInternalRoute(window.location.pathname, window.location.hash);
+      setRequestedPath(window.location.pathname + window.location.hash);
+      if (resolved.needsCanonicalReplace && resolved.canonicalPath) {
+        const nextUrl = `${resolved.canonicalPath}${window.location.search}`;
+        try {
+          window.history.replaceState(null, '', nextUrl);
+        } catch {
+          // Non-fatal in sandboxed history contexts
+        }
+      }
+      setRoute(resolved.internalRoute);
+      if (scrollTop) {
+        window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+      }
+      trackRouteVisit(resolved.internalRoute);
+    };
+
+    syncFromWindowLocation(false);
+
+    const onPopState = () => syncFromWindowLocation(true);
+    const onHashChange = () => syncFromWindowLocation(true);
+
+    window.addEventListener('popstate', onPopState);
+    window.addEventListener('hashchange', onHashChange);
+    return () => {
+      window.removeEventListener('popstate', onPopState);
+      window.removeEventListener('hashchange', onHashChange);
+    };
+  }, [trackRouteVisit]);
+
+  // Unified dynamic <head> + Schema.org JSON-LD manager on every route change
+  useEffect(() => {
+    if (route === NOT_FOUND_ROUTE) {
+      applySeoHead(null);
+      return;
+    }
+
+    const dossierMatch = route.match(/^#\/dossier\/([a-zA-Z0-9_-]+)$/);
+    if (dossierMatch) {
+      const id = dossierMatch[1];
+      const found = dossierIndex?.units.find((u) => u.id.toLowerCase() === id.toLowerCase());
+      if (found) {
+        applySeoHead(
+          buildDossierSeoEntry({
+            id: found.id,
+            title: found.title,
+            summary: found.summary,
+            category: found.category,
+            checkedAt: found.checkedAt,
+            file: found.file,
+          }),
+          { dateModified: found.checkedAt }
+        );
+        return;
+      }
+    }
+
+    const entry = findSeoEntryByInternalRoute(route);
+    applySeoHead(entry);
+  }, [route, dossierIndex]);
 
   // Global Ctrl+K / Cmd+K instant search shortcut
   useEffect(() => {
@@ -213,13 +285,26 @@ const AppShell: React.FC = () => {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
 
-  const navigate = useCallback((nextRoute: string) => {
-    if (window.location.hash !== nextRoute) {
-      window.location.hash = nextRoute;
-    } else {
-      setRoute(nextRoute);
-    }
-  }, []);
+  const navigate = useCallback(
+    (nextRoute: string) => {
+      const cleanPath = toCleanPath(nextRoute);
+      const resolved = resolveLocationToInternalRoute(cleanPath, nextRoute.startsWith('#/') ? nextRoute : '');
+      const targetPath = resolved.canonicalPath ?? cleanPath;
+      const currentFull = window.location.pathname + window.location.search + window.location.hash;
+      if (currentFull !== targetPath) {
+        try {
+          window.history.pushState(null, '', targetPath);
+        } catch {
+          window.location.hash = resolved.internalRoute;
+        }
+      }
+      setRequestedPath(targetPath);
+      setRoute(resolved.internalRoute);
+      window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+      trackRouteVisit(resolved.internalRoute);
+    },
+    [trackRouteVisit]
+  );
 
   const goBack = useCallback(() => {
     if (window.history.length > 1 && route !== '#/') {
@@ -289,6 +374,60 @@ const AppShell: React.FC = () => {
           clickStats={clickStats}
           onToggleBookmark={toggleBookmark}
           onNavigate={navigate}
+        />
+      );
+    }
+
+    if (route === '#/about') {
+      return <TrustPages kind="about" onNavigate={navigate} onBack={goBack} />;
+    }
+    if (route === '#/contact') {
+      return <TrustPages kind="contact" onNavigate={navigate} onBack={goBack} />;
+    }
+    if (route === '#/privacy') {
+      return <TrustPages kind="privacy" onNavigate={navigate} onBack={goBack} />;
+    }
+    if (route === '#/terms') {
+      return <TrustPages kind="terms" onNavigate={navigate} onBack={goBack} />;
+    }
+    if (route === '#/editorial-policy') {
+      return <TrustPages kind="editorial" onNavigate={navigate} onBack={goBack} />;
+    }
+
+    if (route === '#/tools') {
+      return (
+        <CategoryHubPage
+          mode="tools-hub"
+          bookmarks={userState.bookmarks}
+          onToggleBookmark={toggleBookmark}
+          onNavigate={navigate}
+          onBack={goBack}
+        />
+      );
+    }
+
+    if (route === '#/community') {
+      return (
+        <CategoryHubPage
+          mode="community-hub"
+          bookmarks={userState.bookmarks}
+          onToggleBookmark={toggleBookmark}
+          onNavigate={navigate}
+          onBack={goBack}
+        />
+      );
+    }
+
+    const catHubMatch = route.match(/^#\/category\/(cat-\d{2})$/);
+    if (catHubMatch) {
+      return (
+        <CategoryHubPage
+          mode="category"
+          categoryId={catHubMatch[1]}
+          bookmarks={userState.bookmarks}
+          onToggleBookmark={toggleBookmark}
+          onNavigate={navigate}
+          onBack={goBack}
         />
       );
     }
@@ -908,25 +1047,8 @@ const AppShell: React.FC = () => {
       );
     }
 
-    // Fallback to Home
-    return (
-      <HomePage
-        city={userState.city}
-        onSelectCity={handleCityChange}
-        activeCategory={activeCategory}
-        onSelectCategory={setActiveCategory}
-        dataset={dataset}
-        manualRates={userState.manualRates}
-        persona={userState.persona}
-        onSelectPersona={(persona) => setUserState((prev) => ({ ...prev, persona }))}
-        visualTheme={activeVisualTheme}
-        bookmarks={userState.bookmarks}
-        recentIds={userState.recentIds}
-        clickStats={clickStats}
-        onToggleBookmark={toggleBookmark}
-        onNavigate={navigate}
-      />
-    );
+    // Explicit 404 page (eliminates Soft 404 fallback to Home)
+    return <NotFoundPage requestedPath={requestedPath} onNavigate={navigate} />;
   };
 
   return (

@@ -86,7 +86,7 @@ export async function loadAllData(
   customRatesFeedUrl = '',
   bustCache = false
 ): Promise<LoadedDataset> {
-  const base = './data';
+  const base = '/data';
 
   const [
     ratesR,
@@ -111,7 +111,7 @@ export async function loadAllData(
     templatesR,
     fixtureR,
   ] = await Promise.all([
-    fetchJsonSafe<RatesFile>('./api/rates', bustCache).then((r) =>
+    fetchJsonSafe<RatesFile>('/api/rates', bustCache).then((r) =>
       r.data && (r.data as unknown as { ok?: boolean }).ok !== false
         ? r
         : fetchJsonSafe<RatesFile>(`${base}/rates.json`, bustCache)
@@ -223,7 +223,7 @@ export async function loadAllData(
   if (!useFixtures && rates) {
     rates = normalizeRawRatesToRatesFile(
       rates as unknown as Record<string, unknown>,
-      ratesSeedFallback ? './data/rates.seed.json' : './data/rates.json',
+      ratesSeedFallback ? '/data/rates.seed.json' : '/data/rates.json',
       ratesSeedFallback
     );
   }

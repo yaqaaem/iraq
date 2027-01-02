@@ -8,8 +8,11 @@ import {
   Download,
   FileText,
   Flag,
+  Globe,
+  Lock,
   MessageSquareText,
   RefreshCw,
+  Search,
   ShieldAlert,
   Trash2,
   XCircle,
@@ -17,6 +20,7 @@ import {
 import { collection, doc, getDocs, limit, orderBy, query, updateDoc } from 'firebase/firestore';
 import { PageHeader } from '../components/PageHeader';
 import { useAuth } from '../contexts/AuthContext';
+import { loadLocalAcquisitionSummary } from '../lib/analytics';
 import { db } from '../lib/firebase';
 import {
   loadDossierMarkdown,
@@ -31,6 +35,12 @@ import {
   type FeedbackSubmission,
 } from '../lib/feedback';
 import { getOfflinePackStatus, type OfflinePackStatus } from '../lib/offlinePack';
+import {
+  buildDossierSeoEntry,
+  getCanonicalUrl,
+  STATIC_SEO_REGISTRY,
+  type SeoRouteEntry,
+} from '../lib/seoRegistry';
 import { formatFaNumber, getEffectiveStatus } from '../lib/text';
 import type { LoadedDataset, RecordStatus } from '../types/data';
 
@@ -42,7 +52,7 @@ interface AdminReviewPageProps {
   onBack: () => void;
 }
 
-type AdminTab = 'audit' | 'checklist' | 'feedback' | 'reports' | 'health';
+type AdminTab = 'audit' | 'seo' | 'checklist' | 'feedback' | 'reports' | 'health';
 
 interface CommunityReportDoc {
   id: string;
@@ -81,9 +91,12 @@ export const AdminReviewPage: React.FC<AdminReviewPageProps> = ({
   onNavigate,
   onBack,
 }) => {
-  const { isAdmin } = useAuth();
+  const { isAdmin, openAuthModal } = useAuth();
   const [tab, setTab] = useState<AdminTab>('audit');
   const [auditFilter, setAuditFilter] = useState<string>('attention');
+  const [seoSearch, setSeoSearch] = useState<string>('');
+  const [seoFilter, setSeoFilter] = useState<'all' | 'indexable' | 'noindex'>('all');
+  const [selectedSeoId, setSelectedSeoId] = useState<string>('home');
 
   // Editorial Dossiers checklist & roadmap (moved out of public DossiersPage)
   const [dossierIndex, setDossierIndex] = useState<DossierIndexFile | null>(null);
@@ -288,6 +301,91 @@ export const AdminReviewPage: React.FC<AdminReviewPageProps> = ({
     setFeedbackList(deleteFeedbackSubmission(id));
   };
 
+  const allSeoEntries = useMemo<SeoRouteEntry[]>(() => {
+    const dossiers = (dossierIndex?.units ?? []).map((u) =>
+      buildDossierSeoEntry({
+        id: u.id,
+        title: u.title,
+        summary: u.summary,
+        category: u.category,
+        checkedAt: u.checkedAt,
+        file: u.file,
+      })
+    );
+    return [...STATIC_SEO_REGISTRY, ...dossiers];
+  }, [dossierIndex]);
+
+  const seoAuditSummary = useMemo(() => {
+    const indexable = allSeoEntries.filter((e) => e.indexable);
+    const noindex = allSeoEntries.filter((e) => !e.indexable);
+    const titleCounts = new Map<string, number>();
+    const descCounts = new Map<string, number>();
+    for (const e of indexable) {
+      titleCounts.set(e.seoTitle, (titleCounts.get(e.seoTitle) ?? 0) + 1);
+      descCounts.set(e.metaDescription, (descCounts.get(e.metaDescription) ?? 0) + 1);
+    }
+    const dupTitles = Array.from(titleCounts.values()).filter((c) => c > 1).length;
+    const dupDescs = Array.from(descCounts.values()).filter((c) => c > 1).length;
+    const shortDescs = indexable.filter((e) => e.metaDescription.length < 70).length;
+    return {
+      total: allSeoEntries.length,
+      indexableCount: indexable.length,
+      noindexCount: noindex.length,
+      dupTitles,
+      dupDescs,
+      shortDescs,
+    };
+  }, [allSeoEntries]);
+
+  const filteredSeoEntries = useMemo(() => {
+    const q = seoSearch.trim().toLowerCase();
+    return allSeoEntries.filter((e) => {
+      if (seoFilter === 'indexable' && !e.indexable) return false;
+      if (seoFilter === 'noindex' && e.indexable) return false;
+      if (!q) return true;
+      return (
+        e.cleanPath.toLowerCase().includes(q) ||
+        e.seoTitle.toLowerCase().includes(q) ||
+        e.primaryKeyword.toLowerCase().includes(q)
+      );
+    });
+  }, [allSeoEntries, seoSearch, seoFilter]);
+
+  const previewSeoEntry = useMemo(
+    () => allSeoEntries.find((e) => e.stableId === selectedSeoId) ?? allSeoEntries[0] ?? null,
+    [allSeoEntries, selectedSeoId]
+  );
+
+  const localAcquisition = useMemo(() => loadLocalAcquisitionSummary(), [tab]);
+
+  const handleExportSeoAuditJson = () => {
+    const payload = {
+      exportedAt: new Date().toISOString(),
+      source: 'STATIC_SEO_REGISTRY + public/data/dossiers-index.json',
+      summary: seoAuditSummary,
+      googleIndexStatus: 'نامشخص — نیازمند بررسی مالک در Google Search Console',
+      routes: allSeoEntries.map((e) => ({
+        stableId: e.stableId,
+        cleanPath: e.cleanPath,
+        canonicalUrl: getCanonicalUrl(e.cleanPath),
+        legacyHash: e.legacyHash,
+        robots: e.robots,
+        indexable: e.indexable,
+        seoTitle: e.seoTitle,
+        metaDescription: e.metaDescription,
+        schemaType: e.schemaType,
+        sitemapGroup: e.sitemapGroup,
+      })),
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `iraqyar-seo-registry-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
   const healthyFiles = dataset.fileHealth?.filter((f) => f.ok).length ?? 0;
   const totalFiles = dataset.fileHealth?.length ?? 0;
 
@@ -303,6 +401,7 @@ export const AdminReviewPage: React.FC<AdminReviewPageProps> = ({
       <div className="flex flex-wrap gap-2 border-b border-[var(--edge)] pb-3">
         {[
           { id: 'audit' as const, label: `صف راستی‌آزمایی (${formatFaNumber(counts.total - counts.verified)})`, icon: ShieldAlert },
+          { id: 'seo' as const, label: `پایش و کنترل SEO (${formatFaNumber(seoAuditSummary.indexableCount)})`, icon: Globe },
           { id: 'checklist' as const, label: 'چک‌لیست میدانی و نقشه راه', icon: ClipboardCheck },
           { id: 'feedback' as const, label: `صندوق اصلاحات (${formatFaNumber(feedbackList.length)})`, icon: MessageSquareText },
           ...(isAdmin
@@ -417,6 +516,184 @@ export const AdminReviewPage: React.FC<AdminReviewPageProps> = ({
               })
             )}
           </div>
+        </div>
+      )}
+
+      {/* TAB 1.5: Admin-Gated SEO Control Module */}
+      {tab === 'seo' && (
+        <div className="space-y-4">
+          {!isAdmin ? (
+            <div className="jk-card p-6 text-center space-y-3">
+              <div className="inline-flex size-11 items-center justify-center rounded-full bg-[var(--paper-2)] border border-[var(--edge)] text-[var(--accent)] mx-auto">
+                <Lock className="w-5 h-5" />
+              </div>
+              <h2 className="text-sm font-black text-[var(--ink)]">دسترسی محدود به مدیر سایت (Admin Only)</h2>
+              <p className="text-xs text-[var(--ink-2)] max-w-md mx-auto leading-relaxed">
+                ماژول کنترل فنی SEO، بررسی متادیتای مسیرها و خروجی ممیزی فقط برای حساب مدیر تأییدشده فعال است. این صفحه نیز دارای برچسب <span className="ltr-inline font-mono">noindex, nofollow</span> است.
+              </p>
+              <button
+                type="button"
+                onClick={openAuthModal}
+                className="jk-btn jk-btn-primary !min-h-[36px] !px-4 !text-xs"
+              >
+                ورود با حساب مدیر
+              </button>
+            </div>
+          ) : (
+            <>
+              <div className="rounded-md border border-amber-500/40 bg-amber-500/10 p-3.5 text-xs leading-relaxed text-amber-900 dark:text-amber-200">
+                <strong>شفافیت وضعیت ایندکس گوگل:</strong> وضعیت ایندکس واقعی صفحات در گوگل «نامشخص» است و صرفاً از داخل <strong>Google Search Console</strong> قابل بررسی است. این بخش آمادگی فنی، یکتایی متادیتا و رجیستری مرکزی مسیرها را پایش می‌کند.
+              </div>
+
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                <div className="jk-card p-4">
+                  <div className="text-[11px] font-bold text-[var(--ink-3)]">صفحات قابل ایندکس</div>
+                  <div className="mt-1 text-2xl font-black tabular-nums text-emerald-700 dark:text-emerald-300">
+                    {formatFaNumber(seoAuditSummary.indexableCount)}
+                  </div>
+                </div>
+                <div className="jk-card p-4">
+                  <div className="text-[11px] font-bold text-[var(--ink-3)]">صفحات خصوصی (noindex)</div>
+                  <div className="mt-1 text-2xl font-black tabular-nums">{formatFaNumber(seoAuditSummary.noindexCount)}</div>
+                </div>
+                <div className="jk-card p-4">
+                  <div className="text-[11px] font-bold text-[var(--ink-3)]">عنوان / توضیح تکراری</div>
+                  <div className="mt-1 text-2xl font-black tabular-nums">
+                    {formatFaNumber(seoAuditSummary.dupTitles)} / {formatFaNumber(seoAuditSummary.dupDescs)}
+                  </div>
+                </div>
+                <div className="jk-card p-4">
+                  <div className="text-[11px] font-bold text-[var(--ink-3)]">وضعیت داده نرخ‌ها</div>
+                  <div className="mt-1 text-xs font-extrabold text-[var(--ink)]">
+                    {dataset.rates?.records?.some((r) => r.status === 'expired' || r.status === 'unverified')
+                      ? 'نیازمند استعلام تازه'
+                      : dataset.rates
+                        ? 'بارگذاری‌شده / فعال'
+                        : 'ناموجود'}
+                  </div>
+                </div>
+              </div>
+
+              {/* SERP & Social Card Preview */}
+              {previewSeoEntry && (
+                <div className="jk-card p-4 space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h3 className="text-xs font-black text-[var(--ink)]">پیش‌نمایش زنده نتیجه گوگل (SERP)</h3>
+                    <button
+                      type="button"
+                      onClick={handleExportSeoAuditJson}
+                      className="jk-btn jk-btn-primary !min-h-[32px] !px-3 !text-[11px]"
+                    >
+                      <Download className="w-3.5 h-3.5" />
+                      <span>خروجی JSON ممیزی SEO</span>
+                    </button>
+                  </div>
+                  <div className="rounded-md border border-[var(--edge)] bg-[var(--paper-2)] p-3.5 space-y-1">
+                    <div className="text-[11px] text-[var(--ink-3)] ltr-inline truncate">
+                      {getCanonicalUrl(previewSeoEntry.cleanPath)}
+                    </div>
+                    <div className="text-[15px] font-bold text-[#1a0dab] dark:text-[#8ab4f8] leading-snug">
+                      {previewSeoEntry.seoTitle}
+                    </div>
+                    <p className="text-xs text-[var(--ink-2)] leading-relaxed">{previewSeoEntry.metaDescription}</p>
+                    <div className="pt-1 flex flex-wrap gap-2 text-[10.5px] text-[var(--ink-3)]">
+                      <span>robots: <strong className="ltr-inline">{previewSeoEntry.robots}</strong></span>
+                      <span>·</span>
+                      <span>schema: <strong className="ltr-inline">{previewSeoEntry.schemaType}</strong></span>
+                      <span>·</span>
+                      <span>sitemap: <strong className="ltr-inline">{previewSeoEntry.sitemapGroup}</strong></span>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Privacy-Safe Local Acquisition Summary */}
+              <div className="jk-card p-4 space-y-2">
+                <div className="text-xs font-black text-[var(--ink)]">
+                  خلاصه محلی منبع ورود این مرورگر (بدون PII · صرفاً برای تست داخلی)
+                </div>
+                <div className="flex flex-wrap gap-2 text-[11px]">
+                  <span className="rounded border border-[var(--edge)] bg-[var(--paper-2)] px-2.5 py-1">
+                    کل نشست‌های محلی: <strong>{formatFaNumber(localAcquisition?.totalSessions ?? 0)}</strong>
+                  </span>
+                  {Object.entries(localAcquisition?.byMedium ?? {}).map(([k, v]) => (
+                    <span key={k} className="rounded border border-[var(--edge)] bg-[var(--paper-2)] px-2.5 py-1 ltr-inline">
+                      {k}: <strong>{v}</strong>
+                    </span>
+                  ))}
+                </div>
+              </div>
+
+              {/* Filter & Search Registry Table */}
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="relative flex-1 min-w-[200px]">
+                  <Search className="w-3.5 h-3.5 text-[var(--ink-3)] absolute start-2.5 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="text"
+                    value={seoSearch}
+                    onChange={(e) => setSeoSearch(e.target.value)}
+                    placeholder="جست‌وجوی مسیر، عنوان یا کلیدواژه..."
+                    className="jk-field w-full h-9 ps-8 pe-3 text-xs"
+                  />
+                </div>
+                {(['all', 'indexable', 'noindex'] as const).map((f) => (
+                  <button
+                    key={f}
+                    type="button"
+                    onClick={() => setSeoFilter(f)}
+                    className={`rounded-md border px-3 py-1.5 text-xs font-bold cursor-pointer ${
+                      seoFilter === f
+                        ? 'border-[var(--ink)] bg-[var(--ink)] text-[var(--paper)]'
+                        : 'border-[var(--edge)] bg-[var(--surface)] text-[var(--ink-2)]'
+                    }`}
+                  >
+                    {f === 'all' ? 'همه' : f === 'indexable' ? 'قابل ایندکس' : 'noindex'}
+                  </button>
+                ))}
+              </div>
+
+              <div className="jk-card divide-y divide-[var(--line-soft)] max-h-[420px] overflow-y-auto">
+                {filteredSeoEntries.slice(0, 80).map((e) => (
+                  <div
+                    key={e.stableId}
+                    className="p-3 flex flex-wrap items-center justify-between gap-2 text-xs hover:bg-[var(--paper-2)]/60"
+                  >
+                    <div className="min-w-0 flex-1 space-y-0.5">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span
+                          className={`rounded border px-1.5 py-0.5 text-[10px] font-bold ltr-inline ${
+                            e.indexable
+                              ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
+                              : 'border-rose-500/40 bg-rose-500/10 text-rose-700 dark:text-rose-300'
+                          }`}
+                        >
+                          {e.robots}
+                        </span>
+                        <span className="font-mono text-[11px] text-[var(--accent)] ltr-inline">{e.cleanPath}</span>
+                      </div>
+                      <div className="font-bold text-[var(--ink)] truncate">{e.seoTitle}</div>
+                    </div>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => setSelectedSeoId(e.stableId)}
+                        className="jk-btn !min-h-[28px] !px-2.5 !text-[11px]"
+                      >
+                        پیش‌نمایش
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onNavigate(e.legacyHash)}
+                        className="jk-btn !min-h-[28px] !px-2.5 !text-[11px]"
+                      >
+                        باز کردن
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </>
+          )}
         </div>
       )}
 

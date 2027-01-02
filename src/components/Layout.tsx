@@ -138,6 +138,13 @@ export const Layout: React.FC<LayoutProps> = ({
   const isCurrencyPage = currentRoute === '#/tool/1';
   const isFlightsPage = currentRoute === '#/tool/62';
   const isAdminPage = currentRoute === '#/admin';
+  const isNotFoundPage = currentRoute === '#/404';
+  const isTrustPage =
+    currentRoute === '#/about' ||
+    currentRoute === '#/contact' ||
+    currentRoute === '#/privacy' ||
+    currentRoute === '#/terms' ||
+    currentRoute === '#/editorial-policy';
   const currentDataInfo = resolveRouteDataInfo(currentRoute, routeMeta.title);
 
   const sidebarCategories = CATEGORIES.map((c) => ({
@@ -220,7 +227,7 @@ export const Layout: React.FC<LayoutProps> = ({
         {/* Sidebar Top Brand Bar */}
         <div className="flex h-[var(--header-height)] w-full shrink-0 items-center border-b border-[var(--edge)] px-3">
           <a
-            href="#/"
+            href="/"
             onClick={(e) => {
               e.preventDefault();
               onSelectCategory('all');
@@ -955,7 +962,7 @@ export const Layout: React.FC<LayoutProps> = ({
 
               {/* Brand Mark */}
               <a
-                href="#/"
+                href="/"
                 onClick={(e) => {
                   e.preventDefault();
                   onSelectCategory('all');
@@ -1148,7 +1155,7 @@ export const Layout: React.FC<LayoutProps> = ({
 
               {/* Calligraphic Brand Medallion */}
               <a
-                href="#/"
+                href="/"
                 onClick={(e) => {
                   e.preventDefault();
                   onSelectCategory('all');
@@ -1329,11 +1336,11 @@ export const Layout: React.FC<LayoutProps> = ({
 
             {children}
 
-            {!isHome && !isDossiersPage && !isAdminPage && (
+            {!isHome && !isDossiersPage && !isAdminPage && !isNotFoundPage && !isTrustPage && (
               <SectionDossierBanner route={currentRoute} onNavigate={onNavigate} />
             )}
 
-            {!isHome && !isFeedbackPage && !isAdminPage && (
+            {!isHome && !isFeedbackPage && !isAdminPage && !isNotFoundPage && (
               <SectionFeedbackBar
                 route={currentRoute}
                 sectionTitle={routeMeta.title}
@@ -1425,34 +1432,37 @@ export const Layout: React.FC<LayoutProps> = ({
                   </p>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-3.5 shrink-0 font-semibold text-[var(--ink-2)]">
-                  <button
-                    type="button"
-                    onClick={() => onNavigate('#/newcomer')}
-                    className="hover:text-[var(--ink)] underline-offset-4 hover:underline cursor-pointer"
-                  >
-                    مسیر تازه‌وارد
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => onNavigate('#/links/46')}
-                    className="hover:text-[var(--ink)] underline-offset-4 hover:underline cursor-pointer"
-                  >
-                    پیوندهای رسمی
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => onNavigate('#/feedback')}
-                    className="hover:text-[var(--ink)] underline-offset-4 hover:underline cursor-pointer"
-                  >
-                    اصلاح محتوا
-                  </button>
+                <nav aria-label="پیوندهای اصلی و شفافیت" className="flex flex-wrap items-center gap-x-3.5 gap-y-1.5 font-semibold text-[var(--ink-2)]">
+                  {[
+                    { label: 'هم‌سفری رایگان', href: '/community/free-carpool/', route: '#/community/ziyarat' },
+                    { label: 'ابزارها', href: '/tools/', route: '#/tools' },
+                    { label: 'پرونده‌ها', href: '/dossiers/', route: '#/dossiers' },
+                    { label: 'جامعه', href: '/community/', route: '#/community' },
+                    { label: 'مسیر تازه‌وارد', href: '/newcomer/', route: '#/newcomer' },
+                    { label: 'درباره عراقیار', href: '/about/', route: '#/about' },
+                    { label: 'سیاست ویراستاری', href: '/editorial-policy/', route: '#/editorial-policy' },
+                    { label: 'حریم خصوصی', href: '/privacy/', route: '#/privacy' },
+                    { label: 'شرایط استفاده', href: '/terms/', route: '#/terms' },
+                    { label: 'تماس با ما', href: '/contact/', route: '#/contact' },
+                  ].map((link) => (
+                    <a
+                      key={link.href}
+                      href={link.href}
+                      onClick={(e) => {
+                        e.preventDefault();
+                        onNavigate(link.route);
+                      }}
+                      className="hover:text-[var(--ink)] underline-offset-4 hover:underline"
+                    >
+                      {link.label}
+                    </a>
+                  ))}
                   <button
                     type="button"
                     onClick={() => onNavigate('#/settings')}
                     className="hover:text-[var(--ink)] underline-offset-4 hover:underline cursor-pointer"
                   >
-                    پشتیبان و تنظیمات
+                    تنظیمات
                   </button>
                   <button
                     type="button"
@@ -1461,7 +1471,7 @@ export const Layout: React.FC<LayoutProps> = ({
                   >
                     بازبینی محتوا
                   </button>
-                </div>
+                </nav>
               </div>
 
               <div className="pt-3 border-t border-[var(--line-soft)] flex flex-wrap items-center justify-between gap-2 text-[11px] tabular-nums">

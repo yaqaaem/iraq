@@ -11,6 +11,7 @@ import {
   selectBestFlightQuote,
   type FlightProviderQuote,
 } from './src/lib/flightParsers';
+import { findSeoEntryByCleanPath, STATIC_SEO_REGISTRY } from './src/lib/seoRegistry';
 
 const PORT = Number(process.env.PORT) || 3000;
 const IS_PROD = process.env.NODE_ENV === 'production';
@@ -1495,6 +1496,33 @@ async function createApp() {
   });
 
   // =========================================================================
+  // Legacy /p/* 301 Permanent Redirects (mirrors DirectAdmin .htaccess rules)
+  // =========================================================================
+  app.get('/p/dossiers', (_req, res) => {
+    res.redirect(301, '/dossiers/');
+  });
+  app.get('/p/dossiers/', (_req, res) => {
+    res.redirect(301, '/dossiers/');
+  });
+  app.get('/p/dossiers/:id.html', (req, res) => {
+    const safeId = String(req.params.id || '').replace(/[^a-zA-Z0-9_-]/g, '');
+    if (!safeId) {
+      res.status(404).send('Not Found');
+      return;
+    }
+    res.redirect(301, `/dossiers/${safeId.toLowerCase()}/`);
+  });
+  app.get('/p/services/:id.html', (req, res) => {
+    const id = Number(req.params.id);
+    const entry = STATIC_SEO_REGISTRY.find((e) => e.catalogId === id);
+    if (entry) {
+      res.redirect(301, entry.cleanPath);
+      return;
+    }
+    res.status(404).send('Not Found');
+  });
+
+  // =========================================================================
   // Vite Middleware (dev) or Static Dist (prod)
   // =========================================================================
   if (!IS_PROD) {
@@ -1577,9 +1605,42 @@ export class ErrorOverlay extends (globalThis.HTMLElement || class {}) {
     app.use(vite.middlewares);
   } else {
     const distDir = path.resolve(process.cwd(), 'dist');
-    app.use(express.static(distDir));
+
+    // Enforce X-Robots-Tag noindex, nofollow on private routes in Node prod server too
+    app.use((req, res, next) => {
+      if (/^\/(admin|vault|bookmarks|settings)(\/|$)/i.test(req.path)) {
+        res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+      }
+      next();
+    });
+
+    // Enforce trailing slash 301 on clean directories so canonicals match exactly
+    app.use((req, res, next) => {
+      if (
+        req.method === 'GET' &&
+        req.path.length > 1 &&
+        !req.path.endsWith('/') &&
+        !path.extname(req.path) &&
+        findSeoEntryByCleanPath(`${req.path}/`)
+      ) {
+        const qs = req.url.includes('?') ? req.url.slice(req.url.indexOf('?')) : '';
+        res.redirect(301, `${req.path}/${qs}`);
+        return;
+      }
+      next();
+    });
+
+    app.use(express.static(distDir, { extensions: ['html'] }));
+
+    // Real HTTP 404 (never return 200 index.html for unknown paths — zero Soft 404)
     app.use((_req, res) => {
-      res.sendFile(path.join(distDir, 'index.html'));
+      const notFoundHtml = path.join(distDir, '404.html');
+      res.status(404);
+      if (fs.existsSync(notFoundHtml)) {
+        res.sendFile(notFoundHtml);
+      } else {
+        res.send('404 Not Found');
+      }
     });
   }
 

@@ -139,7 +139,7 @@ export const EconomyAndUtilitySuitePage: React.FC<EconomyAndUtilitySuitePageProp
     setWeatherError('');
     try {
       const res = await fetch(
-        `./api/weather-aqi?city=${encodeURIComponent(targetCity)}${force ? '&refresh=1' : ''}`
+        `/api/weather-aqi?city=${encodeURIComponent(targetCity)}${force ? '&refresh=1' : ''}`
       );
       const data = (await res.json()) as WeatherApiPayload & { error?: string };
       if (!res.ok || !data.ok) {
@@ -284,13 +284,13 @@ export const EconomyAndUtilitySuitePage: React.FC<EconomyAndUtilitySuitePageProp
 
   useEffect(() => {
     if (toolId !== 84) return;
-    fetch('./api/gold-live')
+    fetch('/api/gold-live')
       .then((r) => r.json())
       .then((d) => {
         if (d?.ok && typeof d.iran18kGramToman === 'number') setLiveGold18k(d.iran18kGramToman);
       })
       .catch(() => {});
-    fetch('./api/flight-deals')
+    fetch('/api/flight-deals')
       .then((r) => r.json())
       .then((d) => {
         if (d?.ok && Array.isArray(d.deals)) {

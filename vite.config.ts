@@ -4,7 +4,7 @@ import tailwindcss from '@tailwindcss/vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
 export default defineConfig({
-  base: './',
+  base: '/',
   plugins: [
     react(),
     tailwindcss(),
@@ -48,7 +48,20 @@ export default defineConfig({
         skipWaiting: true,
         clientsClaim: true,
         cleanupOutdatedCaches: true,
-        navigateFallbackDenylist: [/^\/api\//, /^\/data\//, /^\/p\//, /^\/sitemap\.xml$/, /^\/robots\.txt$/, /^\/rss\.xml$/],
+        navigateFallbackDenylist: [
+          /^\/api\//,
+          /^\/data\//,
+          /^\/p\//,
+          /^\/sitemap.*\.xml$/,
+          /^\/robots\.txt$/,
+          /^\/rss\.xml$/,
+          /^\/llms\.txt$/,
+          /^\/404\.html$/,
+          /^\/admin\//,
+          /^\/vault\//,
+          /^\/bookmarks\//,
+          /^\/settings\//,
+        ],
         globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2}'],
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
         runtimeCaching: [

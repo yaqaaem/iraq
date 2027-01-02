@@ -1,0 +1,30 @@
+{
+  "generatedAt": "2027-01-02T09:32:47.070Z",
+  "status": "PASS",
+  "counts": {
+    "totalRegistryRoutes": 194,
+    "indexableRoutes": 189,
+    "noindexRoutes": 5,
+    "checkedHtmlFiles": 194,
+    "jsonLdValidCount": 189,
+    "brokenInternalLinks": 0,
+    "sitemapTotalUrls": 189,
+    "sitemapCounts": {
+      "sitemap-core.xml": 24,
+      "sitemap-tools.xml": 63,
+      "sitemap-services.xml": 29,
+      "sitemap-dossiers.xml": 73
+    },
+    "criticalFailures": 0,
+    "warnings": 0
+  },
+  "packageArtifact": {
+    "file": "public_html.zip",
+    "sizeBytes": 3294787,
+    "sizeMB": 3.14,
+    "fileCount": 418,
+    "sha256": "3c509a97ccc7aa9e6191bc742d9c2d42d15d4ff290251428d0bcc32a6b63960a"
+  },
+  "criticals": [],
+  "warnings": []
+}
