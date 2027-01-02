@@ -10,7 +10,7 @@ export default defineConfig({
     tailwindcss(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['icon.svg', 'apple-touch-icon.png', 'pwa-192x192.png', 'pwa-512x512.png', 'pwa-maskable-512x512.png'],
+      includeAssets: [],
       manifest: {
         id: '/',
         name: 'عراقیار — همه چیز برای زندگی در عراق',
@@ -62,11 +62,29 @@ export default defineConfig({
           /^\/bookmarks\//,
           /^\/settings\//,
         ],
-        globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2}'],
+        globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],
+        globIgnores: [
+          '**/assets/aistudio/**',
+          '**/admin/**',
+          '**/vault/**',
+          '**/bookmarks/**',
+          '**/settings/**',
+          '**/404.html',
+          '**/data/rates.json',
+          '**/*.woff',
+        ],
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
         runtimeCaching: [
           {
-            urlPattern: /\/api\/(?:health|stats)|\/api\/.*refresh=1/i,
+            urlPattern: /^https?:\/\/[^/]+\/(?:admin|vault|bookmarks|settings)(?:\/|$)/i,
+            handler: 'NetworkOnly',
+          },
+          {
+            urlPattern: /^https:\/\/(?:firestore|identitytoolkit|securetoken)\.googleapis\.com\//i,
+            handler: 'NetworkOnly',
+          },
+          {
+            urlPattern: /\/api\/(?:health|stats|dev-export|admin|auth|user)|\/api\/.*refresh=1/i,
             handler: 'NetworkOnly',
           },
           {
@@ -77,23 +95,27 @@ export default defineConfig({
               networkTimeoutSeconds: 5,
               expiration: {
                 maxEntries: 4,
-                maxAgeSeconds: 60 * 60 * 24,
+                maxAgeSeconds: 60 * 60 * 6,
+              },
+              cacheableResponse: { statuses: [0, 200] },
+            },
+          },
+          {
+            urlPattern: /\/api\/(?:rates|rates-history|gold-live|flight-deals|weather-aqi)(?:\?.*)?$/i,
+            handler: 'NetworkFirst',
+            options: {
+              cacheName: 'iraqyar-public-market-cache',
+              networkTimeoutSeconds: 6,
+              expiration: {
+                maxEntries: 12,
+                maxAgeSeconds: 60 * 60 * 6,
               },
               cacheableResponse: { statuses: [0, 200] },
             },
           },
           {
             urlPattern: /\/api\/.*/i,
-            handler: 'NetworkFirst',
-            options: {
-              cacheName: 'iraqyar-api-cache',
-              networkTimeoutSeconds: 8,
-              expiration: {
-                maxEntries: 20,
-                maxAgeSeconds: 60 * 60 * 12,
-              },
-              cacheableResponse: { statuses: [0, 200] },
-            },
+            handler: 'NetworkOnly',
           },
           {
             urlPattern: /\/data\/.*\.json(\?.*)?$/i,

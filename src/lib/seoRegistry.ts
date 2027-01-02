@@ -1,4 +1,5 @@
 import { ACTIVE_ITEMS, CATEGORIES, type CatalogItem } from '../data/catalog';
+import { getDossierCheckedDate, isValidDossierId } from '../data/validDossiers';
 
 export const SITE_ORIGIN = 'https://emam.my';
 export const SITE_NAME_FA = 'عراقیار';
@@ -61,6 +62,8 @@ export interface SeoRouteEntry {
   secondaryKeywords: string[];
   intent: SearchIntent;
   dataSource: string;
+  publicSourceLabel: string;
+  contentLastMod: string;
   sitemapGroup: 'core' | 'tools' | 'services' | 'dossiers' | 'none';
   changefreq: 'daily' | 'weekly' | 'monthly';
   priority: string;
@@ -247,32 +250,164 @@ function buildMetaDescription(summary: string, fallbackContext: string): string 
   return trimToMax(combined, 162);
 }
 
-function getItemDataSource(item: CatalogItem): string {
+function getItemSourceMeta(item: CatalogItem): {
+  dataSource: string;
+  publicSourceLabel: string;
+  contentLastMod: string;
+} {
   const route = item.route;
   if (route === '#/tool/1' || route === '#/tool/3' || route === '#/tool/4' || route === '#/tool/8' || route === '#/tool/84') {
-    return 'public/data/rates.json + /api/rates';
+    return {
+      dataSource: 'rates.json',
+      publicSourceLabel: 'نرخ مرجع بازار ارز و طلای تهران، نرخ رسمی بانک مرکزی عراق و پایش بازار بغداد و نجف',
+      contentLastMod: '2027-01-02',
+    };
   }
-  if (route === '#/tool/2') return 'public/data/registry-rules.json';
-  if (route === '#/tool/11' || route === '#/tool/13') return 'public/data/holidays.json + public/data/countdowns.json';
-  if (route === '#/tool/10' || route === '#/tool/12') return 'public/data/lunar-overrides.json';
-  if (route === '#/tool/14') return 'public/data/prayer-cities.json';
-  if (route === '#/tool/17' || route === '#/tool/18' || route === '#/tool/19') return 'public/data/notices.json';
-  if (route === '#/tool/20' || route === '#/tool/21') return 'public/data/seminaries-and-libraries.json';
-  if (route === '#/tool/40' || route === '#/tool/41' || route === '#/tool/63') return 'public/data/borders-routes.json';
-  if (route === '#/tool/49' || route === '#/tool/50') return 'public/data/telecom-ussd.json';
-  if (route === '#/tool/51') return '/api/weather-aqi';
-  if (route === '#/tool/52' || route === '#/tool/78' || route === '#/tool/87' || route === '#/tool/91') return 'public/data/glossary-phrases.json';
-  if (route === '#/tool/56' || route === '#/tool/93' || route === '#/tool/94') return 'public/data/templates.json';
-  if (route === '#/tool/58' || route === '#/tool/59') return 'public/data/fiqh-units.json';
-  if (route === '#/tool/62') return '/api/flight-deals';
-  if (route.startsWith('#/guide/')) return 'public/data/guides-admin.json';
-  if (route === '#/directory/29' || route === '#/tool/90') return 'public/data/schools-iraq.json';
-  if (route === '#/directory/30') return 'public/data/seminaries-and-libraries.json';
-  if (route === '#/directory/31') return 'public/data/missions-iraq.json';
-  if (route.startsWith('#/directory/3') || route === '#/tool/88') return 'public/data/healthcare.json';
-  if (route.startsWith('#/links/')) return 'public/data/official-links.json + public/data/notices.json';
-  if (route.startsWith('#/community/')) return 'Firebase Firestore (آگهی‌های عمومی جامعه با ورود اختیاری)';
-  return 'محاسبه و پردازش محلی مرورگر (client-side)';
+  if (route === '#/tool/2') {
+    return {
+      dataSource: 'registry-rules.json',
+      publicSourceLabel: 'بخشنامه‌های گمرک جمهوری اسلامی ایران، مقررات سامانه همتا و تعرفه‌های مصوب مسافری',
+      contentLastMod: '2026-12-31',
+    };
+  }
+  if (route === '#/tool/11' || route === '#/tool/13') {
+    return {
+      dataSource: 'holidays.json + countdowns.json',
+      publicSourceLabel: 'تقویم رسمی تعطیلات ایران و عراق و مناسبت‌های نجف اشرف',
+      contentLastMod: '2026-12-31',
+    };
+  }
+  if (route === '#/tool/10' || route === '#/tool/12') {
+    return {
+      dataSource: 'lunar-overrides.json',
+      publicSourceLabel: 'تقویم رسمی شمسی و میلادی و اعلام‌های استهلال دفاتر مراجع تقلید',
+      contentLastMod: '2026-12-25',
+    };
+  }
+  if (route === '#/tool/14') {
+    return {
+      dataSource: 'prayer-cities.json',
+      publicSourceLabel: 'مختصات جغرافیایی شهرهای عراق و ضوابط محاسبه اوقات شرعی فقه امامیه',
+      contentLastMod: '2026-12-25',
+    };
+  }
+  if (route === '#/tool/17' || route === '#/tool/18' || route === '#/tool/19') {
+    return {
+      dataSource: 'notices.json',
+      publicSourceLabel: 'اطلاعیه‌های رسمی مدارس علمیه نجف اشرف و کانال‌های معتبر طلاب ایرانی',
+      contentLastMod: '2027-01-01',
+    };
+  }
+  if (route === '#/tool/20' || route === '#/tool/21') {
+    return {
+      dataSource: 'seminaries-and-libraries.json',
+      publicSourceLabel: 'فهرست مدارس علمیه، دروس و کتابخانه‌های تخصصی حوزه علمیه نجف اشرف',
+      contentLastMod: '2026-12-25',
+    };
+  }
+  if (route === '#/tool/40' || route === '#/tool/41' || route === '#/tool/63') {
+    return {
+      dataSource: 'borders-routes.json',
+      publicSourceLabel: 'اطلاعیه‌های پایانه‌های مرزی ایران و عراق، راهنمای کاپوتاژ و داده‌های مسافت جاده‌ای',
+      contentLastMod: '2026-12-31',
+    };
+  }
+  if (route === '#/tool/49' || route === '#/tool/50') {
+    return {
+      dataSource: 'telecom-ussd.json',
+      publicSourceLabel: 'راهنمای رسمی اپراتورهای زین عراق، آسیاسل و کورک و شماره‌های اضطراری عراق',
+      contentLastMod: '2026-12-31',
+    };
+  }
+  if (route === '#/tool/51') {
+    return {
+      dataSource: 'weather-aqi',
+      publicSourceLabel: 'داده‌های باز هواشناسی و شاخص کیفیت هوا و گردوغبار شهرهای عراق',
+      contentLastMod: '2027-01-02',
+    };
+  }
+  if (route === '#/tool/52' || route === '#/tool/78' || route === '#/tool/87' || route === '#/tool/91') {
+    return {
+      dataSource: 'glossary-phrases.json',
+      publicSourceLabel: 'واژه‌نامه‌های معتبر لهجه عراقی، اصطلاحات اداری، درمانی و حوزوی نجف',
+      contentLastMod: '2026-12-31',
+    };
+  }
+  if (route === '#/tool/56' || route === '#/tool/93' || route === '#/tool/94') {
+    return {
+      dataSource: 'templates.json',
+      publicSourceLabel: 'الگوهای استاندارد مکاتبات و عریضه‌های اداری و حوزوی دوزبانه عربی–فارسی',
+      contentLastMod: '2026-12-31',
+    };
+  }
+  if (route === '#/tool/58' || route === '#/tool/59') {
+    return {
+      dataSource: 'fiqh-units.json',
+      publicSourceLabel: 'رساله عملیه مراجع عظام تقلید و مقادیر مشهور اوزان و مسافت شرعی',
+      contentLastMod: '2026-12-31',
+    };
+  }
+  if (route === '#/tool/62') {
+    return {
+      dataSource: 'flight-deals',
+      publicSourceLabel: 'پایش دوره‌ای سامانه‌های معتبر فروش بلیط پروازهای ایران و نجف اشرف',
+      contentLastMod: '2027-01-02',
+    };
+  }
+  if (route.startsWith('#/guide/')) {
+    return {
+      dataSource: 'guides-admin.json',
+      publicSourceLabel: 'مقررات رسمی ورود، اقامت و امور اداری عراق و مستندات بازبینی‌شده عراقیار',
+      contentLastMod: '2026-12-31',
+    };
+  }
+  if (route === '#/directory/29' || route === '#/tool/90') {
+    return {
+      dataSource: 'schools-iraq.json',
+      publicSourceLabel: 'اطلاعات رسمی مدارس ایرانی و عراقی در نجف، کربلا و بغداد',
+      contentLastMod: '2026-12-31',
+    };
+  }
+  if (route === '#/directory/30') {
+    return {
+      dataSource: 'seminaries-and-libraries.json',
+      publicSourceLabel: 'فهرست مدارس علمیه ایرانی و کتابخانه‌های تخصصی در عراق',
+      contentLastMod: '2026-12-25',
+    };
+  }
+  if (route === '#/directory/31') {
+    return {
+      dataSource: 'missions-iraq.json',
+      publicSourceLabel: 'نشانی و اطلاعات رسمی سفارت و سرکنسولگری‌های جمهوری اسلامی ایران در عراق',
+      contentLastMod: '2026-12-31',
+    };
+  }
+  if (route.startsWith('#/directory/3') || route === '#/tool/88') {
+    return {
+      dataSource: 'healthcare.json',
+      publicSourceLabel: 'فهرست مراکز درمانی ایرانی و عراقی، درمانگاه‌های عتبات و پزشکان فارسی‌زبان',
+      contentLastMod: '2026-12-31',
+    };
+  }
+  if (route.startsWith('#/links/')) {
+    return {
+      dataSource: 'official-links.json',
+      publicSourceLabel: 'نشانی‌های رسمی تأییدشده نهادها، کنسولگری‌ها و کانال‌های معتبر جامعه ایرانیان عراق',
+      contentLastMod: '2027-01-01',
+    };
+  }
+  if (route.startsWith('#/community/')) {
+    return {
+      dataSource: 'community-boards',
+      publicSourceLabel: 'تابلوی همیاری و آگهی‌های ثبت‌شده توسط کاربران عضو با ورود اختیاری',
+      contentLastMod: '2027-01-02',
+    };
+  }
+  return {
+    dataSource: 'browser-calculator',
+    publicSourceLabel: 'محاسبه و پردازش محلی درون مرورگر بر پایه استانداردها و داده‌های بازبینی‌شده عراقیار',
+    contentLastMod: '2026-12-31',
+  };
 }
 
 function resolveCatalogCleanPath(item: CatalogItem): string {
@@ -321,7 +456,9 @@ export function buildStaticSeoRegistry(): SeoRouteEntry[] {
     primaryKeyword: 'عراقیار راهنمای ایرانیان مقیم عراق',
     secondaryKeywords: ['عراق‌یار', 'عراقيار', 'IraqYar', 'ابزار ایرانیان عراق', 'طلاب نجف'],
     intent: 'navigational',
-    dataSource: 'src/data/catalog.ts + public/data/*.json',
+    dataSource: 'catalog + datasets',
+    publicSourceLabel: 'مجموعه خدمات، نرخ‌های مرجع و ۷۳ پرونده مستند تحریریه عراقیار',
+    contentLastMod: '2027-01-02',
     sitemapGroup: 'core',
     changefreq: 'daily',
     priority: '1.0',
@@ -450,7 +587,9 @@ export function buildStaticSeoRegistry(): SeoRouteEntry[] {
       primaryKeyword: hub.keyword,
       secondaryKeywords: hub.secondary,
       intent: hub.intent,
-      dataSource: 'src/data/catalog.ts + public/data/*.json',
+      dataSource: 'catalog + datasets',
+      publicSourceLabel: 'فهرست جامع خدمات و داده‌های بازبینی‌شده تحریریه عراقیار',
+      contentLastMod: hub.stableId === 'hub-dossiers' ? '2026-12-31' : '2027-01-02',
       sitemapGroup: 'core',
       changefreq: 'weekly',
       priority: hub.priority,
@@ -543,7 +682,9 @@ export function buildStaticSeoRegistry(): SeoRouteEntry[] {
       primaryKeyword: tp.keyword,
       secondaryKeywords: ['عراقیار', 'emam.my', tp.title],
       intent: 'navigational',
-      dataSource: 'src/pages/TrustPages.tsx',
+      dataSource: 'trust-pages',
+      publicSourceLabel: 'اسناد رسمی هویت، شفافیت، حریم خصوصی و سیاست ویراستاری عراقیار',
+      contentLastMod: '2027-01-02',
       sitemapGroup: 'core',
       changefreq: 'monthly',
       priority: '0.6',
@@ -585,7 +726,9 @@ export function buildStaticSeoRegistry(): SeoRouteEntry[] {
       primaryKeyword: `${cat.title} در عراق`,
       secondaryKeywords: catItems.slice(0, 5).map((i) => i.title),
       intent: 'navigational',
-      dataSource: `src/data/catalog.ts (${cat.id})`,
+      dataSource: `category:${cat.id}`,
+      publicSourceLabel: `فهرست تخصصی خدمات و راهنماهای بخش «${cat.title}» در عراقیار`,
+      contentLastMod: '2027-01-01',
       sitemapGroup: 'core',
       changefreq: 'weekly',
       priority: '0.8',
@@ -616,6 +759,8 @@ export function buildStaticSeoRegistry(): SeoRouteEntry[] {
           ? 'informational'
           : 'transactional';
 
+    const sourceMeta = getItemSourceMeta(item);
+
     entries.push({
       stableId: `service-${item.id}`,
       catalogId: item.id,
@@ -638,7 +783,9 @@ export function buildStaticSeoRegistry(): SeoRouteEntry[] {
       primaryKeyword: mapped?.keyword ?? item.title,
       secondaryKeywords: [...(item.synonyms ?? []).slice(0, 5), ...(item.arabicTerms ?? []).slice(0, 3)],
       intent,
-      dataSource: getItemDataSource(item),
+      dataSource: sourceMeta.dataSource,
+      publicSourceLabel: sourceMeta.publicSourceLabel,
+      contentLastMod: sourceMeta.contentLastMod,
       sitemapGroup: kind === 'tool' ? 'tools' : 'services',
       changefreq: item.id === 1 || item.id === 8 || item.id === 62 || item.id === 65 ? 'daily' : 'weekly',
       priority: item.priority === 1 && item.quickAccess ? '0.9' : kind === 'community' ? '0.85' : '0.8',
@@ -733,7 +880,9 @@ export function buildStaticSeoRegistry(): SeoRouteEntry[] {
       primaryKeyword: pr.title,
       secondaryKeywords: [],
       intent: 'private',
-      dataSource: 'client/admin state',
+      dataSource: 'private-user-space',
+      publicSourceLabel: 'فضای شخصی و مدیریتی غیرعمومی',
+      contentLastMod: '2027-01-02',
       sitemapGroup: 'none',
       changefreq: 'monthly',
       priority: '0.0',
@@ -754,6 +903,10 @@ export function buildDossierSeoEntry(dossier: DossierSummaryInput): SeoRouteEntr
   const title = String(dossier.title || safeId).trim();
   const summary = String(dossier.summary || title).trim();
   const catLabel = dossier.category ? String(dossier.category) : 'پرونده‌های مستند';
+  const checkedDate =
+    (typeof dossier.checkedAt === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(dossier.checkedAt)
+      ? dossier.checkedAt
+      : getDossierCheckedDate(safeId)) ?? '2026-12-31';
   return {
     stableId: `dossier-${safeId}`,
     kind: 'dossier',
@@ -771,7 +924,9 @@ export function buildDossierSeoEntry(dossier: DossierSummaryInput): SeoRouteEntr
     primaryKeyword: title,
     secondaryKeywords: [catLabel, 'راهنمای زندگی در عراق', 'عراقیار'],
     intent: 'informational',
-    dataSource: dossier.file ? `public/data/dossiers/${dossier.file}` : 'public/data/dossiers-index.json',
+    dataSource: `dossier:${safeId}`,
+    publicSourceLabel: 'آرشیو مستندات پژوهشی عراقیار بر پایه منابع رسمی و بازبینی میدانی',
+    contentLastMod: checkedDate,
     sitemapGroup: 'dossiers',
     changefreq: 'monthly',
     priority: '0.8',
@@ -808,19 +963,28 @@ export function findSeoEntryByCleanPath(pathname: string): SeoRouteEntry | null 
   const direct = BY_CLEAN_PATH.get(norm);
   if (direct) return direct;
   const dossierMatch = norm.match(/^\/dossiers\/([a-z0-9_-]+)\/$/);
-  if (dossierMatch) {
-    return buildDossierSeoEntry({ id: dossierMatch[1], title: `پرونده مستند ${dossierMatch[1]}` });
+  if (dossierMatch && isValidDossierId(dossierMatch[1])) {
+    return buildDossierSeoEntry({
+      id: dossierMatch[1],
+      title: `پرونده مستند ${dossierMatch[1]}`,
+      checkedAt: getDossierCheckedDate(dossierMatch[1]) ?? '2026-12-31',
+    });
   }
   return null;
 }
 
 export function findSeoEntryByInternalRoute(internalRoute: string): SeoRouteEntry | null {
-  const cleaned = internalRoute.trim() || '#/';
+  const cleaned = (internalRoute.trim() || '#/').split('?')[0];
   const direct = BY_LEGACY_HASH.get(cleaned);
   if (direct) return direct;
   const dossierMatch = cleaned.match(/^#\/dossier\/([a-zA-Z0-9_-]+)$/);
-  if (dossierMatch) {
-    return buildDossierSeoEntry({ id: dossierMatch[1], title: `پرونده مستند ${dossierMatch[1]}` });
+  if (dossierMatch && isValidDossierId(dossierMatch[1])) {
+    const id = dossierMatch[1].toLowerCase();
+    return buildDossierSeoEntry({
+      id,
+      title: `پرونده مستند ${id}`,
+      checkedAt: getDossierCheckedDate(id) ?? '2026-12-31',
+    });
   }
   return null;
 }

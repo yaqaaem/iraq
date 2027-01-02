@@ -4,9 +4,11 @@ import { ErrorBoundary } from './components/ErrorBoundary';
 import { FeedbackModal } from './components/FeedbackModal';
 import { Layout } from './components/Layout';
 import { SearchModal } from './components/SearchModal';
+import { ServiceSeoContextPanel } from './components/ServiceSeoContextPanel';
 import { ToastProvider, useToast } from './components/Toast';
 import { AuthProvider } from './contexts/AuthContext';
 import { ACTIVE_ITEMS } from './data/catalog';
+import { isValidDossierId } from './data/validDossiers';
 import { fetchPopularToolStats, recordSessionAcquisition, recordToolClick } from './lib/analytics';
 import { loadAllData, normalizeRawRatesToRatesFile } from './lib/dataLoader';
 import { loadDossiersIndex, type DossierIndexFile } from './lib/dossiers';
@@ -80,7 +82,11 @@ const RouteLoadingFallback: React.FC = () => (
 );
 
 function getInitialLocationResolution() {
-  return resolveLocationToInternalRoute(window.location.pathname, window.location.hash);
+  return resolveLocationToInternalRoute(
+    window.location.pathname,
+    window.location.hash,
+    window.location.search
+  );
 }
 
 function extractItemIdFromRoute(route: string): string | null {
@@ -212,10 +218,14 @@ const AppShell: React.FC = () => {
   // Clean URL + Legacy Hash Migration listener (popstate + hashchange)
   useEffect(() => {
     const syncFromWindowLocation = (scrollTop: boolean) => {
-      const resolved = resolveLocationToInternalRoute(window.location.pathname, window.location.hash);
-      setRequestedPath(window.location.pathname + window.location.hash);
+      const resolved = resolveLocationToInternalRoute(
+        window.location.pathname,
+        window.location.hash,
+        window.location.search
+      );
+      setRequestedPath(window.location.pathname + window.location.search + window.location.hash);
       if (resolved.needsCanonicalReplace && resolved.canonicalPath) {
-        const nextUrl = `${resolved.canonicalPath}${window.location.search}`;
+        const nextUrl = `${resolved.canonicalPath}${resolved.canonicalSearch}`;
         try {
           window.history.replaceState(null, '', nextUrl);
         } catch {
@@ -252,6 +262,10 @@ const AppShell: React.FC = () => {
     const dossierMatch = route.match(/^#\/dossier\/([a-zA-Z0-9_-]+)$/);
     if (dossierMatch) {
       const id = dossierMatch[1];
+      if (!isValidDossierId(id)) {
+        applySeoHead(null);
+        return;
+      }
       const found = dossierIndex?.units.find((u) => u.id.toLowerCase() === id.toLowerCase());
       if (found) {
         applySeoHead(
@@ -288,8 +302,13 @@ const AppShell: React.FC = () => {
   const navigate = useCallback(
     (nextRoute: string) => {
       const cleanPath = toCleanPath(nextRoute);
-      const resolved = resolveLocationToInternalRoute(cleanPath, nextRoute.startsWith('#/') ? nextRoute : '');
-      const targetPath = resolved.canonicalPath ?? cleanPath;
+      const resolved = resolveLocationToInternalRoute(
+        cleanPath,
+        nextRoute.startsWith('#/') ? nextRoute : ''
+      );
+      const targetPath = resolved.canonicalPath
+        ? `${resolved.canonicalPath}${resolved.canonicalSearch}`
+        : cleanPath;
       const currentFull = window.location.pathname + window.location.search + window.location.hash;
       if (currentFull !== targetPath) {
         try {
@@ -589,9 +608,12 @@ const AppShell: React.FC = () => {
 
     const dossierMatch = route.match(/^#\/dossier\/([a-zA-Z0-9_-]+)$/);
     if (dossierMatch) {
+      if (!isValidDossierId(dossierMatch[1])) {
+        return <NotFoundPage requestedPath={requestedPath} onNavigate={navigate} />;
+      }
       return (
         <DossiersPage
-          dossierId={dossierMatch[1]}
+          dossierId={dossierMatch[1].toLowerCase()}
           onNavigate={navigate}
           onBack={goBack}
         />
@@ -1104,6 +1126,13 @@ const AppShell: React.FC = () => {
       fixtureActive={dataset.fixtureActive}
     >
       <Suspense fallback={<RouteLoadingFallback />}>{renderPage()}</Suspense>
+
+      {(() => {
+        if (route === NOT_FOUND_ROUTE || route === '#/' || route === '') return null;
+        const activeEntry = findSeoEntryByInternalRoute(route);
+        if (!activeEntry || !activeEntry.indexable || activeEntry.catalogId === undefined) return null;
+        return <ServiceSeoContextPanel entry={activeEntry} onNavigate={navigate} />;
+      })()}
 
       <SearchModal
         open={searchOpen}

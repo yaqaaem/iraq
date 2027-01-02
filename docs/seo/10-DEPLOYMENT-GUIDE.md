@@ -1,67 +1,75 @@
-# راهنمای استقرار ایمن روی DirectAdmin (`10-DEPLOYMENT-GUIDE`)
+# راهنمای استقرار Production روی DirectAdmin — نسخه v1.1.1
 
-> **هشدار حیاتی پیش از استقرار**:
-> تا پیش از ممیزی و تأیید نهایی گزارش حاضر، نسخه عملیاتی `https://emam.my` را جایگزین نکنید. پیش از هرگونه تغییر، نسخه پشتیبان کامل از `public_html` تهیه کنید.
-
----
-
-## ۱. فایل‌هایی که هنگام استقرار هرگز نباید حذف یا بازنویسی شوند
-بسته `public_html.zip` به‌طور خودکار فایل‌های حساس و زنده زیر را **شامل نمی‌شود**، اما هنگام استخراج یا پاک‌سازی پوشه `public_html` مراقب باشید آن‌ها را دستی حذف نکنید:
-1. `data/rates.json` و `data/rates-history.json` (نرخ‌های زنده تولیدشده توسط Cron)
-2. `api/config.php` و فایل `.env` (کلیدهای API و تنظیمات خصوصی سرور)
-3. فایل‌های تأیید مالکیت Google Search Console (مانند `google*.html`) و پوشه `.well-known/` (گواهی SSL و مالکیت)
-4. پوشه `cron/` اگر سفارشی‌سازی محلی روی هاست انجام داده‌اید (اسکریپت‌های استاندارد درون بسته هماهنگ هستند اما Cron Jobهای تعریف‌شده در DirectAdmin نباید پاک شوند).
+> **هشدار ایمنی:** تا پیش از تأیید ممیزی مجدد مستقل و بررسی خروجی سبز GitHub Actions (به‌ویژه job `apache-directadmin-e2e`)، فایل‌های نسخه عملیاتی `emam.my` را جایگزین نکنید.
 
 ---
 
-## ۲. گام‌های استقرار ایمن در DirectAdmin
+## ۱. اقلام تحویلی و محل دریافت بسته `v1.1.1`
 
-### گام ۱: پشتیبان‌گیری (Backup)
-در DirectAdmin → `File Manager` (یا SSH):
-1. یک آرشیو کامل از پوشه فعلی `public_html` با نام `backup-public_html-pre-seo-YYYYMMDD.zip` بسازید و خارج از `public_html` ذخیره کنید.
-2. به‌طور خاص از `.htaccess`، `api/config.php` و `data/rates.json` نسخه کپی جداگانه نگه دارید.
+پس از Push شاخه `v1.1.1` به GitHub (`yaqaaem/iraq`)، خط لوله `.github/workflows/ci.yml` به‌صورت خودکار بسته Production و گواهی‌های اصالت آن را در بخش **GitHub Actions Artifacts** با نام `iraqyar-directadmin-v1.1.1` منتشر می‌کند:
 
-### گام ۲: بررسی سلامت بسته `public_html.zip`
-پیش از آپلود، تطابق `SHA-256` بسته نهایی را بررسی کنید:
-- نسخه: `v1.1.0` (Build `#19`)
-- حجم: `3.14 MB` (`3,294,787` بایت، `418` فایل)
-- `SHA-256`: `3c509a97ccc7aa9e6191bc742d9c2d42d15d4ff290251428d0bcc32a6b63960a`
+| فایل | توضیح |
+|---|---|
+| `public_html.zip` | بسته کامل و آماده استقرار (`418` فایل، `~3.25 MB`) شامل ۱۹۴ صفحه HTML پیش‌رندرشده، `404.html`، `sw.js` همگام‌سازی‌شده با ۹۳ منبع precache، نقشه‌های سایت XML، `robots.txt`، `llms.txt`، `rss.xml`، `og-iraqyar.jpg` و `.htaccess` نهایی با ۹۲+۷۳ قاعده `301` دقیق |
+| `public_html.zip.sha256` | فایل رسمی `SHA-256` تولیدشده از همان Build دقیق (برای راستی‌آزمایی پیش از استخراج) |
+| `docs/seo/seo-check-report.json` | گزارش ماشینی گیت `npm run seo:check` برای همان Build |
+| `docs/seo/04-URL-MAPPING.csv` | جدول کامل ۳۶۰ نگاشت URLهای قدیم به جدید |
+| `docs/seo/05-PAGE-SEO-INVENTORY.csv` | فهرست کامل ۱۹۴ صفحه با متادیتا، Schema و تاریخ `lastmod` واقعی |
 
-### گام ۳: استقرار آزمایشی (Staging — پیشنهادی) یا استخراج در `public_html`
-1. فایل `public_html.zip` را در `public_html` آپلود و Extract کنید (گزینه Overwrite برای فایل‌های جدید برنامه فعال باشد؛ چون `data/rates.json` و `api/config.php` در ZIP نیستند، دست‌نخورده باقی می‌مانند).
-2. اطمینان حاصل کنید فایل `.htaccess` جدید در ریشه `public_html` جایگزین شده است (در File Manager گزینه نمایش فایل‌های مخفی / Dotfiles را بررسی کنید).
-3. اگر پوشه قدیمی `p/services/` و `p/dossiers/` از نسخه قبلی روی هاست باقی مانده است، می‌توانید پس از اطمینان از کارکرد ریدایرکت `301` در `.htaccess`، آن پوشه قدیمی `p/` را حذف کنید تا قوانین ریدایرکت `.htaccess` بدون مزاحمت فایل فیزیکی قدیمی اجرا شوند (در `.htaccess` جدید قوانین `RewriteRule ^p/...` پیش از شرط `-f` قرار دارند، بنابراین حتی با وجود فایل قدیمی نیز `301` عمل می‌کند، اما حذف پوشه قدیمی `p/` پس از تأیید توصیه می‌شود).
-4. در پنل **Cloudflare** گزینه `Caching → Configuration → Purge Everything` را بزنید تا کش قدیمی `index.html` و `sitemap.xml` پاک شود.
+> **فایل‌های محافظت‌شده (عمداً خارج از `public_html.zip`):**
+> - `data/rates.json` (نرخ‌های زنده تولیدشده توسط Cron روی هاست — هرگز بازنویسی نمی‌شود)
+> - `config.php` و `.env` (تنظیمات محرمانه هاست)
+> - `assets/aistudio/*` و فایل‌های فونت قدیمی `*.woff`
 
 ---
 
-## ۳. چک‌لیست تأیید زنده بلافاصله پس از استقرار (Live Smoke Tests)
-بلافاصله پس از استقرار، این دستورها را روی سیستم خود اجرا کنید و خروجی‌ها را با ستون «انتظار» تطبیق دهید:
+## ۲. گام‌های ایمن استقرار روی DirectAdmin
+
+### گام ۱: راستی‌آزمایی بسته و تهیه پشتیبان کامل
+1. در فایل‌منیجر DirectAdmin از کل پوشه فعلی `public_html` یک نسخه پشتیبان کامل (`backup-public_html-pre-v1.1.1.zip`) در خارج از `public_html` تهیه کنید.
+2. صحت بسته دانلودشده را با فایل `public_html.zip.sha256` بررسی کنید:
+   ```bash
+   sha256sum -c public_html.zip.sha256
+   ```
+
+### گام ۲: حفظ داده‌ها و فایل‌های تأیید مالکیت روی هاست
+پیش از استخراج بسته جدید، اطمینان حاصل کنید فایل‌های زیر دست‌نخورده باقی بمانند یا بلافاصله بازگردانی شوند:
+- `public_html/data/rates.json`
+- `public_html/api/` و فایل تنظیمات محرمانه خارج از وب‌روت (`deploy-directadmin/config.php`)
+- پوشه `public_html/.well-known/` (تأیید SSL / Let's Encrypt)
+- فایل‌های تأیید مالکیت موتورهای جستجو (مثل `google*.html`) در صورت وجود
+- کرون‌جاب‌های فعال در DirectAdmin
+
+### گام ۳: استخراج بسته و بررسی دسترسی‌ها
+1. بسته `public_html.zip` را داخل `public_html` استخراج کنید تا `.htaccess`، `index.html`، `sw.js`، نقشه‌های سایت و پوشه‌های مسیرهای تمیز (`/tools/`, `/services/`, `/dossiers/`, `/community/`, ...) جایگزین شوند.
+2. مطمئن شوید فایل `.htaccess` مخفی در ریشه `public_html/.htaccess` قرار گرفته و دسترسی پوشه‌ها `755` و فایل‌ها `644` است.
+3. در صورت فعال بودن Cloudflare، پس از استقرار، کش Cloudflare را یک‌بار **Purge Everything** کنید تا نسخه‌های قدیمی `index.html` یا `sw.js` سرو نشوند.
+
+---
+
+## ۳. چک‌لیست آزمایش زنده بلافاصله پس از استقرار (روی دامنه واقعی)
 
 ```bash
-# ۱. ریدایرکت www به دامنه اصلی (انتظار: 301 به https://emam.my/)
-curl -sI https://www.emam.my/ | grep -iE 'HTTP/|location'
+# ۱) صفحه اصلی و ابزار کلیدی (HTTP 200)
+curl -sI https://emam.my/ | head -n 5
+curl -sI https://emam.my/tools/iraqi-dinar-exchange/ | head -n 5
 
-# ۲. ریدایرکت مسیرهای قدیمی /p/ (انتظار: 301 به مسیر تمیز)
-curl -sI https://emam.my/p/services/1.html | grep -iE 'HTTP/|location'
-curl -sI https://emam.my/p/services/65.html | grep -iE 'HTTP/|location'
-curl -sI https://emam.my/p/dossiers/01-01-phone-registry-1405.html | grep -iE 'HTTP/|location'
+# ۲) ریدایرکت ۳۰۱ دامنه www و مسیرهای قدیمی /p/* با حفظ Query String
+curl -sI https://www.emam.my/tools/iraqi-dinar-exchange/ | grep -iE 'HTTP/|location:'
+curl -sI 'https://emam.my/p/services/1.html?amount=50000' | grep -iE 'HTTP/|location:'
 
-# ۳. پاسخ 200 و عنوان اختصاصی بدون اجرای JS
-curl -s https://emam.my/tools/iraqi-dinar-exchange/ | grep -o '<title>.*</title>'
-curl -s https://emam.my/community/free-carpool/ | grep -o '<title>.*</title>'
+# ۳) خطای ۴۰۴ واقعی برای پرونده نامعتبر (بدون Soft 404)
+curl -sI https://emam.my/dossiers/nonexistent-dossier-999/ | head -n 5
+curl -sI https://emam.my/p/dossiers/nonexistent-dossier-999.html | head -n 5
 
-# ۴. پاسخ 404 واقعی بدون Soft 404 (انتظار: HTTP/2 404)
-curl -sI https://emam.my/this-page-does-not-exist-404/ | head -n 1
-
-# ۵. هدر noindex روی مسیرهای خصوصی (انتظار: X-Robots-Tag: noindex, nofollow)
-curl -sI https://emam.my/admin/ | grep -i x-robots-tag
-
-# ۶. سلامت Sitemap، robots، llms و PHP API زنده
-curl -sI https://emam.my/sitemap.xml | head -n 1
-curl -sI https://emam.my/robots.txt | head -n 1
-curl -sI https://emam.my/llms.txt | head -n 1
+# ۴) هدر X-Robots-Tag برای مسیرهای خصوصی و سلامت APIهای PHP
+curl -sI https://emam.my/admin/ | grep -iE 'HTTP/|x-robots-tag:'
+curl -s https://emam.my/api/health
 curl -s https://emam.my/api/rates | head -c 200
+
+# ۵) فایل‌های SEO و خوراک‌ها
+curl -s https://emam.my/robots.txt
+curl -s https://emam.my/sitemap.xml | head -n 25
 ```
 
-در صورت مشاهده هر خطای `500` در `.htaccess` یا اختلال در PHP API، بلافاصله طبق `docs/seo/14-ROLLBACK-GUIDE.md` به نسخه پشتیبان برگردید.
+در صورت مشاهده هرگونه اختلال، طبق راهنمای [`14-ROLLBACK-GUIDE.md`](./14-ROLLBACK-GUIDE.md) در کمتر از ۲ دقیقه نسخه پشتیبان قبلی را بازگردانی کنید.

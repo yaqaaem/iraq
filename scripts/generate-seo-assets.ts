@@ -1,6 +1,8 @@
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { ACTIVE_ITEMS, CATEGORIES } from '../src/data/catalog';
+import { getServiceEditorialContent } from '../src/data/serviceSeoContent';
 import { buildJsonLdGraph } from '../src/lib/seoHead';
 import {
   buildDossierSeoEntry,
@@ -70,6 +72,25 @@ function markdownToPlainParagraphs(md: string, maxChars = 1500): string[] {
   return out;
 }
 
+const ISO_GREGORIAN_DATE_RE = /^20\d{2}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
+
+function extractGregorianDate(value: unknown): string | null {
+  if (typeof value !== 'string') return null;
+  const trimmed = value.trim();
+  const prefix = trimmed.slice(0, 10);
+  return ISO_GREGORIAN_DATE_RE.test(prefix) ? prefix : null;
+}
+
+function maxIsoDate(dates: string[], fallback = '2026-12-31'): string {
+  const valid = dates.filter((d) => ISO_GREGORIAN_DATE_RE.test(d)).sort();
+  return valid.length > 0 ? valid[valid.length - 1] : fallback;
+}
+
+function isoDateToRfc2822(iso: string): string {
+  const safe = ISO_GREGORIAN_DATE_RE.test(iso) ? iso : '2026-12-31';
+  return new Date(`${safe}T12:00:00Z`).toUTCString();
+}
+
 interface DossierRecord {
   id: string;
   title: string;
@@ -119,7 +140,7 @@ const TRUST_STATIC_BODY: Record<string, { intro: string; sections: Array<{ h2: s
       },
       {
         h2: 'ورود اختیاری در تابلوهای جامعه و آمار ناشناس',
-        p: 'استفاده از ابزارها نیاز به ثبت‌نام ندارد. ورود اختیاری فقط برای ثبت آگهی در تابلوهای جامعه (هم‌سفری، مترجم، نیازمندی‌ها، دیوار مهربانی و طلاب) است. شمارش محبوبیت ابزارها و نوع منبع ورود صرفاً تجمیعی و بدون هیچ‌گونه داده هویتی شخصی (PII) انجام می‌شود.',
+        p: 'استفاده از ابزارها نیاز به ثبت‌نام ندارد. ورود اختیاری فقط برای ثبت آگهی در تابلوهای جامعه (هم‌سفری، مترجم، نیازمندی‌ها، دیوار مهربانی و طلاب) است. شمارش محبوبیت ابزارها و نوع منبع ورود صرفاً تجمیعی و بدون هیچ‌گونه داده هویتی شخصی انجام می‌شود.',
       },
     ],
   },
@@ -322,7 +343,8 @@ function buildPrerenderBodyHtml(
     const record = dossiers.find((d) => d.id.toLowerCase() === dossierId.toLowerCase());
     let paragraphs: string[] = [];
     if (record?.file) {
-      const mdPath = path.resolve(rootDir, 'public/data/dossiers', record.file);
+      const normalizedFile = record.file.replace(/^data\/dossiers\//, '');
+      const mdPath = path.resolve(rootDir, 'public/data/dossiers', normalizedFile);
       if (fs.existsSync(mdPath)) {
         paragraphs = markdownToPlainParagraphs(fs.readFileSync(mdPath, 'utf-8'), 1600);
       }
@@ -330,7 +352,7 @@ function buildPrerenderBodyHtml(
     const checkedLabel = record?.checkedAt ? `آخرین تاریخ بررسی مستند: ${record.checkedAt}` : '';
     bodyHtml = `
       <p style="font-size:15px;color:#3b443e;">${escapeHtml(entry.metaDescription)}</p>
-      ${checkedLabel ? `<p style="font-size:13px;color:#5b645e;">${escapeHtml(checkedLabel)} · منبع: ${escapeHtml(entry.dataSource)}</p>` : ''}
+      <p style="font-size:13px;color:#5b645e;">${escapeHtml(checkedLabel ? `${checkedLabel} · ` : '')}مرجع: ${escapeHtml(entry.publicSourceLabel)}</p>
       ${
         paragraphs.length > 0
           ? `<section style="margin-top:16px;">${paragraphs
@@ -341,26 +363,27 @@ function buildPrerenderBodyHtml(
     `;
   } else {
     // Catalog services (tools, guides, directories, links, community, scenarios)
+    // Uses the EXACT SAME editorial module as ServiceSeoContextPanel.tsx for 100% prerender-to-React parity!
     const item = entry.catalogId !== undefined ? ACTIVE_ITEMS.find((i) => i.id === entry.catalogId) : undefined;
     const cat = entry.categoryId ? CATEGORIES.find((c) => c.id === entry.categoryId) : undefined;
-    const citiesNote =
-      item?.cities && item.cities.length > 0 ? `پوشش جغرافیایی: ${item.cities.join('، ')}.` : 'قابل استفاده در سراسر عراق (نجف، کربلا، بغداد، کاظمین، سامرا و مرزها).';
-    const synonymsNote =
-      entry.secondaryKeywords.length > 0 ? `موضوعات مرتبط: ${entry.secondaryKeywords.join('، ')}.` : '';
-    const liveDataNote =
-      entry.catalogId === 1 || entry.catalogId === 8 || entry.catalogId === 62
-        ? 'توجه شفافیت داده: نرخ‌های زنده بازار در محیط مرورگر از سرویس به‌روزرسانی سامانه بارگذاری می‌شوند و هیچ عدد لحظه‌ای ساختگی در نسخه ایستا درج نشده است.'
-        : 'تمامی ابزارهای محاسباتی عراقیار به‌صورت رایگان، سریع و با حفظ حریم خصوصی کاربر روی مرورگر اجرا می‌شوند.';
+    const editorial = getServiceEditorialContent(entry);
 
     bodyHtml = `
       <p style="font-size:15.5px;color:#26302a;font-weight:600;">${escapeHtml(item?.outcomeTitle ?? entry.title)}</p>
-      <p style="font-size:14.5px;color:#3b443e;">${escapeHtml(item?.summary ?? entry.metaDescription)}</p>
+      <p style="font-size:14.5px;color:#3b443e;">${escapeHtml(editorial.purpose)}</p>
       <section style="margin-top:18px;padding:14px 16px;background:#f8f6f0;border:1px solid #e2dfd7;border-radius:10px;">
-        <h2 style="font-size:15.5px;margin:0 0 8px;">جزئیات و شفافیت این بخش</h2>
-        <p style="margin:0 0 6px;font-size:13.5px;color:#3b443e;">دسته‌بندی تخصصی: ${escapeHtml(cat?.title ?? 'خدمات عراقیار')} · منبع داده: ${escapeHtml(entry.dataSource)}.</p>
-        <p style="margin:0 0 6px;font-size:13.5px;color:#3b443e;">${escapeHtml(citiesNote)}</p>
-        ${synonymsNote ? `<p style="margin:0 0 6px;font-size:13.5px;color:#3b443e;">${escapeHtml(synonymsNote)}</p>` : ''}
-        <p style="margin:0;font-size:13px;color:#5b645e;">${escapeHtml(liveDataNote)}</p>
+        <h2 style="font-size:15.5px;margin:0 0 8px;">روش استفاده گام‌به‌گام</h2>
+        <ol style="margin:0 0 12px;padding-inline-start:20px;font-size:13.5px;color:#3b443e;line-height:1.9;">
+          ${editorial.howToUse.map((step) => `<li>${escapeHtml(step)}</li>`).join('\n          ')}
+        </ol>
+        <h2 style="font-size:15px;margin:12px 0 6px;">روش محاسبه، منابع معتبر و پوشش جغرافیایی</h2>
+        <p style="margin:0 0 6px;font-size:13.5px;color:#3b443e;">دسته‌بندی تخصصی: ${escapeHtml(cat?.title ?? 'خدمات عراقیار')}.</p>
+        <p style="margin:0 0 6px;font-size:13.5px;color:#3b443e;">${escapeHtml(editorial.methodOrCriteria)}</p>
+        <p style="margin:0 0 6px;font-size:13.5px;color:#3b443e;"><strong>منابع مرجع:</strong> ${escapeHtml(editorial.credibleSources)}</p>
+        <p style="margin:0 0 6px;font-size:13px;color:#5b645e;">${escapeHtml(editorial.geographicCoverage)}</p>
+        <h2 style="font-size:15px;margin:12px 0 6px;">محدودیت‌ها و نکته اعتبارسنجی</h2>
+        <p style="margin:0 0 6px;font-size:13.5px;color:#3b443e;">${escapeHtml(editorial.limitations)}</p>
+        <p style="margin:0;font-size:12.5px;color:#5b645e;">آخرین بازبینی محتوایی این بخش: ${escapeHtml(entry.contentLastMod)}</p>
       </section>
     `;
   }
@@ -384,7 +407,7 @@ function buildPrerenderedHtml(
   templateHtml: string,
   entry: SeoRouteEntry,
   bodyHtml: string,
-  dateModified?: string
+  dateModified: string
 ): string {
   const canonicalUrl = getCanonicalUrl(entry.cleanPath);
   const headTags = [
@@ -414,7 +437,6 @@ function buildPrerenderedHtml(
     headTags.push(`<script type="application/ld+json" data-seo-managed="true">${jsonLd}</script>`);
   }
 
-  // Strip the original replaceable SEO tags from the Vite-built template cleanly
   let html = templateHtml
     .replace(/<title>[\s\S]*?<\/title>/i, '')
     .replace(/<meta\s+name=["']description["'][\s\S]*?\/?>/gi, '')
@@ -426,13 +448,11 @@ function buildPrerenderedHtml(
     .replace(/<meta\s+name=["']twitter:[^"']+["'][\s\S]*?\/?>/gi, '')
     .replace(/<script\s+type=["']application\/ld\+json["'][\s\S]*?<\/script>/gi, '');
 
-  // Inject our exact route-specific SEO tags right after <meta name="viewport"...>
   html = html.replace(
     /(<meta\s+name=["']viewport["'][^>]*>)/i,
     `$1\n    ${headTags.join('\n    ')}`
   );
 
-  // Inject semantic prerendered body inside <div id="root">...</div>
   html = html.replace(/<div\s+id=["']root["']><\/div>/i, `<div id="root">${bodyHtml}</div>`);
 
   return html;
@@ -491,7 +511,11 @@ ${urls
 `;
 }
 
-function injectLegacyRedirectsIntoHtaccess(htaccessPath: string, entries: SeoRouteEntry[]): void {
+function injectLegacyRedirectsIntoHtaccess(
+  htaccessPath: string,
+  serviceEntries: SeoRouteEntry[],
+  dossierRecords: DossierRecord[]
+): void {
   if (!fs.existsSync(htaccessPath)) return;
   const content = fs.readFileSync(htaccessPath, 'utf-8');
   const startMarker = '# BEGIN IRAQYAR_LEGACY_SEO_REDIRECTS';
@@ -500,15 +524,93 @@ function injectLegacyRedirectsIntoHtaccess(htaccessPath: string, entries: SeoRou
   const endIdx = content.indexOf(endMarker);
   if (startIdx < 0 || endIdx < 0 || endIdx <= startIdx) return;
 
-  const serviceRules = entries
+  const serviceRules = serviceEntries
     .filter((e) => e.catalogId !== undefined)
     .sort((a, b) => (a.catalogId ?? 0) - (b.catalogId ?? 0))
-    .map((e) => `    RewriteRule ^p/services/${e.catalogId}\\.html$ ${e.cleanPath} [R=301,L]`);
+    .map((e) => `    RewriteRule ^p/services/${e.catalogId}\\.html$ ${e.cleanPath} [R=301,L,QSA]`);
 
-  const replacement = [startMarker, ...serviceRules, `    ${endMarker}`].join('\n');
+  const dossierRules = dossierRecords
+    .map((d) => String(d.id || '').replace(/[^a-zA-Z0-9_-]/g, '').toLowerCase())
+    .filter(Boolean)
+    .sort()
+    .map((id) => `    RewriteRule ^p/dossiers/${id}\\.html$ /dossiers/${id}/ [R=301,L,QSA]`);
+
+  const replacement = [startMarker, ...serviceRules, ...dossierRules, `    ${endMarker}`].join('\n');
   const updated =
     content.slice(0, startIdx) + replacement + content.slice(endIdx + endMarker.length);
   fs.writeFileSync(htaccessPath, updated, 'utf-8');
+}
+
+/**
+ * Synchronizes dist/sw.js precache manifest AFTER prerendering dist/index.html:
+ * 1. Updates index.html MD5 revision to match the final prerendered dist/index.html
+ * 2. Removes any duplicate entries or files excluded from public_html.zip (assets/aistudio/*, .woff, private routes)
+ * Guarantees 100% of SW precached resources exist inside public_html.zip with exact hashes.
+ */
+function syncServiceWorkerPrecache(distDir: string): { precacheCount: number; indexMd5: string } {
+  const swPath = path.join(distDir, 'sw.js');
+  const distIndexPath = path.join(distDir, 'index.html');
+  const indexMd5 = crypto.createHash('md5').update(fs.readFileSync(distIndexPath)).digest('hex');
+
+  if (!fs.existsSync(swPath)) {
+    return { precacheCount: 0, indexMd5 };
+  }
+
+  const swContent = fs.readFileSync(swPath, 'utf-8');
+  const match = swContent.match(/precacheAndRoute\(\[([\s\S]*?)\]\s*,/);
+  if (!match) {
+    return { precacheCount: 0, indexMd5 };
+  }
+
+  const itemRegex = /\{url:"([^"]+)",revision:(null|"[^"]+")\}/g;
+  const deduped = new Map<string, string | null>();
+  let m: RegExpExecArray | null;
+
+  while ((m = itemRegex.exec(match[1])) !== null) {
+    const url = m[1];
+    const rev = m[2] === 'null' ? null : m[2].slice(1, -1);
+
+    // Exclude anything stripped by pack-public-html.mjs or private routes
+    if (
+      url.startsWith('assets/aistudio/') ||
+      url.endsWith('.woff') ||
+      url === 'data/rates.json' ||
+      url === '404.html' ||
+      /^(?:admin|vault|bookmarks|settings)\//i.test(url)
+    ) {
+      continue;
+    }
+
+    const absFile = path.join(distDir, url);
+    if (!fs.existsSync(absFile)) {
+      continue;
+    }
+
+    if (url === 'index.html') {
+      deduped.set(url, indexMd5);
+    } else if (!deduped.has(url)) {
+      if (rev !== null) {
+        const realMd5 = crypto.createHash('md5').update(fs.readFileSync(absFile)).digest('hex');
+        deduped.set(url, realMd5);
+      } else {
+        deduped.set(url, null);
+      }
+    }
+  }
+
+  // Ensure index.html is always present with its exact final prerendered MD5
+  deduped.set('index.html', indexMd5);
+
+  const rebuiltArray = Array.from(deduped.entries())
+    .map(([url, rev]) => `{url:"${url}",revision:${rev === null ? 'null' : `"${rev}"`}}`)
+    .join(',');
+
+  const updatedSw = swContent.replace(
+    /precacheAndRoute\(\[[\s\S]*?\]\s*,/,
+    `precacheAndRoute([${rebuiltArray}],`
+  );
+  fs.writeFileSync(swPath, updatedSw, 'utf-8');
+  return { precacheCount: deduped.size, indexMd5 };
 }
 
 export function generateSeoAssets(rootDir = process.cwd()) {
@@ -519,10 +621,30 @@ export function generateSeoAssets(rootDir = process.cwd()) {
   }
 
   const templateHtml = fs.readFileSync(distIndexPath, 'utf-8');
-  const todayIso = new Date().toISOString().slice(0, 10);
-  const nowRfc2822 = new Date().toUTCString();
 
-  // 1. Load dossiers index (single source of truth for all 73 dossiers)
+  // 1. Load real updatedAt dates from public/data/*.json (deterministic content dates — NEVER build timestamp!)
+  const dataDir = path.resolve(rootDir, 'public/data');
+  const dataFileDates = new Map<string, string>();
+  if (fs.existsSync(dataDir)) {
+    for (const file of fs.readdirSync(dataDir)) {
+      if (!file.endsWith('.json')) continue;
+      try {
+        const parsed = JSON.parse(fs.readFileSync(path.join(dataDir, file), 'utf-8'));
+        const candidate =
+          extractGregorianDate(parsed.updatedAt) ||
+          extractGregorianDate(parsed.updatedAtGregorian) ||
+          extractGregorianDate(parsed.checkedAt) ||
+          extractGregorianDate(parsed.generatedAt);
+        if (candidate) {
+          dataFileDates.set(file, candidate);
+        }
+      } catch {
+        // skip unreadable JSON
+      }
+    }
+  }
+
+  // 2. Load dossiers index (single source of truth for all 73 dossiers)
   const dossiersIndexPath = path.resolve(rootDir, 'public/data/dossiers-index.json');
   let dossiers: DossierRecord[] = [];
   if (fs.existsSync(dossiersIndexPath)) {
@@ -530,16 +652,27 @@ export function generateSeoAssets(rootDir = process.cwd()) {
     dossiers = Array.isArray(raw.units) ? raw.units : Array.isArray(raw.dossiers) ? raw.dossiers : [];
   }
 
-  // 2. Assemble complete unified SEO registry (189 indexable + 5 noindex)
+  // 3. Assemble complete unified SEO registry with REAL content-derived lastmod dates
   const dossierEntries: Array<{ entry: SeoRouteEntry; lastmod: string }> = dossiers.map((d) => {
     const entry = buildDossierSeoEntry(d);
-    const checkedIso =
-      typeof d.checkedAt === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d.checkedAt) ? d.checkedAt : todayIso;
+    const checkedIso = extractGregorianDate(d.checkedAt) || entry.contentLastMod;
     return { entry, lastmod: checkedIso };
   });
 
+  const resolveStaticLastMod = (entry: SeoRouteEntry): string => {
+    // Check if entry.dataSource maps to one or more public/data/*.json files with explicit ISO updatedAt
+    const matchedFiles = entry.dataSource.match(/[a-z0-9_-]+\.json/gi) ?? [];
+    const fileDates = matchedFiles
+      .map((f) => dataFileDates.get(f))
+      .filter((d): d is string => Boolean(d));
+    if (fileDates.length > 0) {
+      return maxIsoDate(fileDates, entry.contentLastMod);
+    }
+    return entry.contentLastMod;
+  };
+
   const allEntries: Array<{ entry: SeoRouteEntry; lastmod: string }> = [
-    ...STATIC_SEO_REGISTRY.map((entry) => ({ entry, lastmod: todayIso })),
+    ...STATIC_SEO_REGISTRY.map((entry) => ({ entry, lastmod: resolveStaticLastMod(entry) })),
     ...dossierEntries,
   ];
 
@@ -548,7 +681,7 @@ export function generateSeoAssets(rootDir = process.cwd()) {
     byPath.set(item.entry.cleanPath, item.entry);
   }
 
-  // 3. Emit prerendered Vite-bootstrapped HTML for EVERY clean route (zero /p/* redirect shells!)
+  // 4. Emit prerendered Vite-bootstrapped HTML for EVERY clean route (zero /p/* redirect shells!)
   let prerenderedCount = 0;
   for (const { entry, lastmod } of allEntries) {
     const bodyHtml = buildPrerenderBodyHtml(entry, byPath, dossiers, rootDir);
@@ -564,11 +697,14 @@ export function generateSeoAssets(rootDir = process.cwd()) {
     prerenderedCount += 1;
   }
 
-  // 4. Emit true 404.html (noindex, follow)
+  // 5. Emit true 404.html (noindex, follow)
   fs.writeFileSync(path.join(distDir, '404.html'), buildNotFoundHtml(templateHtml), 'utf-8');
 
-  // 5. Emit Modular Sitemaps (only indexable canonical 200 URLs)
-  const groups: Record<'core' | 'tools' | 'services' | 'dossiers', Array<{ loc: string; lastmod: string; changefreq: string; priority: string }>> = {
+  // 6. Emit Modular Sitemaps (only indexable canonical 200 URLs, with real content-based lastmod)
+  const groups: Record<
+    'core' | 'tools' | 'services' | 'dossiers',
+    Array<{ loc: string; lastmod: string; changefreq: string; priority: string }>
+  > = {
     core: [],
     tools: [],
     services: [],
@@ -590,43 +726,49 @@ export function generateSeoAssets(rootDir = process.cwd()) {
   fs.writeFileSync(path.join(distDir, 'sitemap-services.xml'), buildUrlSetXml(groups.services), 'utf-8');
   fs.writeFileSync(path.join(distDir, 'sitemap-dossiers.xml'), buildUrlSetXml(groups.dossiers), 'utf-8');
 
+  const coreLastMod = maxIsoDate(groups.core.map((u) => u.lastmod));
+  const toolsLastMod = maxIsoDate(groups.tools.map((u) => u.lastmod));
+  const servicesLastMod = maxIsoDate(groups.services.map((u) => u.lastmod));
+  const dossiersLastMod = maxIsoDate(groups.dossiers.map((u) => u.lastmod));
+
   const sitemapIndexXml = `<?xml version="1.0" encoding="UTF-8"?>
 <sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <sitemap>
     <loc>${SITE_ORIGIN}/sitemap-core.xml</loc>
-    <lastmod>${todayIso}</lastmod>
+    <lastmod>${coreLastMod}</lastmod>
   </sitemap>
   <sitemap>
     <loc>${SITE_ORIGIN}/sitemap-tools.xml</loc>
-    <lastmod>${todayIso}</lastmod>
+    <lastmod>${toolsLastMod}</lastmod>
   </sitemap>
   <sitemap>
     <loc>${SITE_ORIGIN}/sitemap-services.xml</loc>
-    <lastmod>${todayIso}</lastmod>
+    <lastmod>${servicesLastMod}</lastmod>
   </sitemap>
   <sitemap>
     <loc>${SITE_ORIGIN}/sitemap-dossiers.xml</loc>
-    <lastmod>${todayIso}</lastmod>
+    <lastmod>${dossiersLastMod}</lastmod>
   </sitemap>
 </sitemapindex>
 `;
   fs.writeFileSync(path.join(distDir, 'sitemap.xml'), sitemapIndexXml, 'utf-8');
 
-  // 6. Emit clean robots.txt (protects APIs & private/admin routes, allows JS/CSS/fonts/images)
+  // 7. Emit clean robots.txt WITHOUT robots.txt vs noindex contradiction!
+  //    - Backend endpoints (/api/, /cron/, /data/rates.json) are Disallowed.
+  //    - HTML private routes (/admin/, /vault/, /bookmarks/, /settings/) are intentionally NOT blocked in robots.txt
+  //      so crawlers can observe their <meta name="robots" content="noindex, nofollow"> and X-Robots-Tag headers
+  //      and cleanly drop/keep them out of the index (zero private data is served in their HTML shell).
   const robotsTxt = `User-agent: *
 Allow: /
 Disallow: /api/
-Disallow: /admin/
-Disallow: /vault/
-Disallow: /bookmarks/
-Disallow: /settings/
+Disallow: /cron/
 Disallow: /data/rates.json
 
 Sitemap: ${SITE_ORIGIN}/sitemap.xml
 `;
   fs.writeFileSync(path.join(distDir, 'robots.txt'), robotsTxt, 'utf-8');
 
-  // 7. Emit llms.txt (AI & crawler-friendly high-signal site directory)
+  // 8. Emit llms.txt (AI & crawler-friendly high-signal site directory)
   const llmsTxt = `# عراقیار (IraqYar) — ${SITE_ORIGIN}
 
 > عراقیار (emam.my) مرجع مستقل، رایگان و فارسی ابزارهای کاربردی، محاسبه‌گرهای روزمره و ۷۳ پرونده پژوهشی مستند برای ایرانیان مقیم عراق، طلاب حوزه علمیه نجف اشرف، خانواده‌ها و زائران عتبات است.
@@ -662,20 +804,22 @@ Sitemap: ${SITE_ORIGIN}/sitemap.xml
 `;
   fs.writeFileSync(path.join(distDir, 'llms.txt'), llmsTxt, 'utf-8');
 
-  // 8. Emit updated dist/rss.xml pointing to canonical /dossiers/<id>/ URLs
+  // 9. Emit updated dist/rss.xml with REAL dossier checkedAt dates
   const rssItems = dossiers.slice(0, 30).map((d) => {
-    const safeId = String(d.id ?? '').replace(/[^a-zA-Z0-9_-]/g, '');
+    const safeId = String(d.id ?? '').replace(/[^a-zA-Z0-9_-]/g, '').toLowerCase();
     const link = `${SITE_ORIGIN}/dossiers/${safeId}/`;
+    const pubDate = isoDateToRfc2822(d.checkedAt || '2026-12-31');
     return `    <item>
       <title>${escapeXml(d.title ?? safeId)}</title>
       <link>${escapeXml(link)}</link>
       <guid isPermaLink="true">${escapeXml(link)}</guid>
       <description>${escapeXml(d.summary ?? d.title ?? '')}</description>
       <category>${escapeXml(d.category ?? d.categoryTitle ?? 'عراقیار')}</category>
-      <pubDate>${escapeXml(nowRfc2822)}</pubDate>
+      <pubDate>${escapeXml(pubDate)}</pubDate>
     </item>`;
   });
 
+  const rssLastBuild = isoDateToRfc2822(dossiersLastMod);
   const rssXml = `<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
   <channel>
@@ -684,135 +828,140 @@ Sitemap: ${SITE_ORIGIN}/sitemap.xml
     <atom:link href="${SITE_ORIGIN}/rss.xml" rel="self" type="application/rss+xml" />
     <description>مرجع جامع ابزارها، نرخ ارز و طلا، هم‌سفری رایگان و ۷۳ پرونده مستند ایرانیان مقیم عراق و طلاب نجف.</description>
     <language>fa-IR</language>
-    <lastBuildDate>${escapeXml(nowRfc2822)}</lastBuildDate>
+    <lastBuildDate>${escapeXml(rssLastBuild)}</lastBuildDate>
 ${rssItems.join('\n')}
   </channel>
 </rss>
 `;
   fs.writeFileSync(path.join(distDir, 'rss.xml'), rssXml, 'utf-8');
 
-  // 9. Inject all 92 /p/services/{id}.html 301 redirect rules into dist/.htaccess AND public/.htaccess
-  injectLegacyRedirectsIntoHtaccess(path.join(distDir, '.htaccess'), STATIC_SEO_REGISTRY as SeoRouteEntry[]);
+  // 10. Inject exact 92 service + 73 dossier 301 redirect rules into dist/.htaccess
+  injectLegacyRedirectsIntoHtaccess(
+    path.join(distDir, '.htaccess'),
+    STATIC_SEO_REGISTRY as SeoRouteEntry[],
+    dossiers
+  );
 
-  // 10. Auto-export canonical auditable CSVs under docs/seo/ directly from the live registry
+  // 11. Synchronize Service Worker precache manifest AFTER final dist/index.html prerender & BEFORE ZIP packing!
+  const swSync = syncServiceWorkerPrecache(distDir);
+
+  // 12. Auto-export canonical auditable CSVs under docs/seo/ directly from the live registry
   const docsSeoDir = path.resolve(rootDir, 'docs/seo');
-  if (fs.existsSync(docsSeoDir)) {
-    const mappingRows = [
-      ['legacy_url', 'legacy_type', 'new_canonical_url', 'http_or_client_action', 'index_policy', 'notes'].join(','),
-      [
-        'https://www.emam.my/*',
-        'duplicate_host',
-        'https://emam.my/*',
-        '301 Permanent (.htaccess)',
-        'index, follow',
-        'تجمیع کامل www به دامنه اصلی بدون www',
-      ]
-        .map(csvCell)
-        .join(','),
-      [
-        'https://emam.my/p/dossiers/',
-        'legacy_static_shell',
-        'https://emam.my/dossiers/',
-        '301 Permanent (.htaccess + server.ts)',
-        'index, follow',
-        'حذف شل ریدایرکت قدیمی فهرست پرونده‌ها',
-      ]
-        .map(csvCell)
-        .join(','),
-    ];
+  fs.mkdirSync(docsSeoDir, { recursive: true });
 
-    for (const { entry } of allEntries) {
-      // Hash mapping row
-      if (entry.legacyHash && entry.legacyHash !== '#/') {
-        mappingRows.push(
-          [
-            `${SITE_ORIGIN}/${entry.legacyHash}`,
-            'legacy_hash_spa',
-            getCanonicalUrl(entry.cleanPath),
-            'Client replaceState migration (router.ts)',
-            entry.robots,
-            entry.noindexReason ?? 'مهاجرت بدون خطا به نشانی تمیز دائمی',
-          ]
-            .map(csvCell)
-            .join(',')
-        );
-      }
-      // Static /p/* mapping row
-      for (const legacyStatic of entry.legacyStaticPaths) {
-        if (legacyStatic === '/p/dossiers/') continue;
-        mappingRows.push(
-          [
-            `${SITE_ORIGIN}${legacyStatic}`,
-            'legacy_static_shell',
-            getCanonicalUrl(entry.cleanPath),
-            '301 Permanent (.htaccess + server.ts)',
-            entry.robots,
-            'ریدایرکت دائمی از صفحه ریدایرکت قدیمی /p/ به صفحه prerendered واقعی',
-          ]
-            .map(csvCell)
-            .join(',')
-        );
-      }
-    }
+  const mappingRows = [
+    ['legacy_url', 'legacy_type', 'new_canonical_url', 'http_or_client_action', 'index_policy', 'notes'].join(','),
+    [
+      'https://www.emam.my/*',
+      'duplicate_host',
+      'https://emam.my/*',
+      '301 Permanent (.htaccess)',
+      'index, follow',
+      'تجمیع کامل www به دامنه اصلی بدون www',
+    ]
+      .map(csvCell)
+      .join(','),
+    [
+      'https://emam.my/p/dossiers/',
+      'legacy_static_shell',
+      'https://emam.my/dossiers/',
+      '301 Permanent (.htaccess + server.ts)',
+      'index, follow',
+      'حذف شل ریدایرکت قدیمی فهرست پرونده‌ها',
+    ]
+      .map(csvCell)
+      .join(','),
+  ];
 
-    fs.writeFileSync(path.join(docsSeoDir, '04-URL-MAPPING.csv'), `\uFEFF${mappingRows.join('\n')}\n`, 'utf-8');
-
-    const inventoryRows = [
-      [
-        'stable_id',
-        'url',
-        'page_type',
-        'primary_keyword',
-        'secondary_keywords',
-        'search_intent',
-        'title',
-        'meta_description',
-        'h1',
-        'schema_type',
-        'index_policy',
-        'sitemap_group',
-        'lastmod',
-        'data_source',
-        'status',
-      ].join(','),
-    ];
-
-    for (const { entry, lastmod } of allEntries) {
-      inventoryRows.push(
+  for (const { entry } of allEntries) {
+    if (entry.legacyHash && entry.legacyHash !== '#/') {
+      mappingRows.push(
         [
-          entry.stableId,
+          `${SITE_ORIGIN}/${entry.legacyHash}`,
+          'legacy_hash_spa',
           getCanonicalUrl(entry.cleanPath),
-          entry.kind,
-          entry.primaryKeyword,
-          entry.secondaryKeywords.join(' | '),
-          entry.intent,
-          entry.seoTitle,
-          entry.metaDescription,
-          entry.h1,
-          entry.schemaType,
+          'Client replaceState migration preserving query params (router.ts)',
           entry.robots,
-          entry.sitemapGroup,
-          lastmod,
-          entry.dataSource,
-          entry.indexable ? 'prerendered_indexable' : 'prerendered_noindex',
+          entry.noindexReason ?? 'مهاجرت بدون خطا به نشانی تمیز دائمی با حفظ پارامترهای کاربردی',
         ]
           .map(csvCell)
           .join(',')
       );
     }
+    for (const legacyStatic of entry.legacyStaticPaths) {
+      if (legacyStatic === '/p/dossiers/') continue;
+      mappingRows.push(
+        [
+          `${SITE_ORIGIN}${legacyStatic}`,
+          'legacy_static_shell',
+          getCanonicalUrl(entry.cleanPath),
+          '301 Permanent (.htaccess + server.ts)',
+          entry.robots,
+          'ریدایرکت دائمی از صفحه ریدایرکت قدیمی /p/ به صفحه prerendered واقعی با حفظ query string',
+        ]
+          .map(csvCell)
+          .join(',')
+      );
+    }
+  }
 
-    fs.writeFileSync(
-      path.join(docsSeoDir, '05-PAGE-SEO-INVENTORY.csv'),
-      `\uFEFF${inventoryRows.join('\n')}\n`,
-      'utf-8'
+  fs.writeFileSync(path.join(docsSeoDir, '04-URL-MAPPING.csv'), `\uFEFF${mappingRows.join('\n')}\n`, 'utf-8');
+
+  const inventoryRows = [
+    [
+      'stable_id',
+      'url',
+      'page_type',
+      'primary_keyword',
+      'secondary_keywords',
+      'search_intent',
+      'title',
+      'meta_description',
+      'h1',
+      'schema_type',
+      'index_policy',
+      'sitemap_group',
+      'lastmod',
+      'public_source',
+      'status',
+    ].join(','),
+  ];
+
+  for (const { entry, lastmod } of allEntries) {
+    inventoryRows.push(
+      [
+        entry.stableId,
+        getCanonicalUrl(entry.cleanPath),
+        entry.kind,
+        entry.primaryKeyword,
+        entry.secondaryKeywords.join(' | '),
+        entry.intent,
+        entry.seoTitle,
+        entry.metaDescription,
+        entry.h1,
+        entry.schemaType,
+        entry.robots,
+        entry.sitemapGroup,
+        lastmod,
+        entry.publicSourceLabel,
+        entry.indexable ? 'prerendered_indexable' : 'prerendered_noindex',
+      ]
+        .map(csvCell)
+        .join(',')
     );
   }
+
+  fs.writeFileSync(
+    path.join(docsSeoDir, '05-PAGE-SEO-INVENTORY.csv'),
+    `\uFEFF${inventoryRows.join('\n')}\n`,
+    'utf-8'
+  );
 
   const totalSitemapUrls =
     groups.core.length + groups.tools.length + groups.services.length + groups.dossiers.length;
 
   console.log(
-    `[generate-seo-assets] Prerendered ${prerenderedCount} clean routes + 404.html | Sitemap Index: ${totalSitemapUrls} URLs (core=${groups.core.length}, tools=${groups.tools.length}, services=${groups.services.length}, dossiers=${groups.dossiers.length}) | robots.txt, llms.txt, rss.xml (${rssItems.length}), .htaccess redirects, and CSV inventories updated.`
+    `[generate-seo-assets] Prerendered ${prerenderedCount} clean routes + 404.html | SW precache synced (${swSync.precacheCount} entries, index MD5=${swSync.indexMd5.slice(0, 10)}) | Sitemap Index: ${totalSitemapUrls} URLs (core=${groups.core.length}, tools=${groups.tools.length}, services=${groups.services.length}, dossiers=${groups.dossiers.length}) | robots.txt, llms.txt, rss.xml, .htaccess (92+73 exact 301s), and CSV inventories updated.`
   );
 }
 

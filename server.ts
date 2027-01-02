@@ -11,6 +11,7 @@ import {
   selectBestFlightQuote,
   type FlightProviderQuote,
 } from './src/lib/flightParsers';
+import { isValidDossierId } from './src/data/validDossiers';
 import { findSeoEntryByCleanPath, STATIC_SEO_REGISTRY } from './src/lib/seoRegistry';
 
 const PORT = Number(process.env.PORT) || 3000;
@@ -1510,16 +1511,34 @@ async function createApp() {
       res.status(404).send('Not Found');
       return;
     }
-    res.redirect(301, `/dossiers/${safeId.toLowerCase()}/`);
+    const qs = req.url.includes('?') ? req.url.slice(req.url.indexOf('?')) : '';
+    if (!isValidDossierId(safeId)) {
+      const notFoundHtml = path.resolve(process.cwd(), 'dist/404.html');
+      res.status(404);
+      if (IS_PROD && fs.existsSync(notFoundHtml)) {
+        res.sendFile(notFoundHtml);
+      } else {
+        res.send('404 Not Found');
+      }
+      return;
+    }
+    res.redirect(301, `/dossiers/${safeId.toLowerCase()}/${qs}`);
   });
   app.get('/p/services/:id.html', (req, res) => {
     const id = Number(req.params.id);
     const entry = STATIC_SEO_REGISTRY.find((e) => e.catalogId === id);
+    const qs = req.url.includes('?') ? req.url.slice(req.url.indexOf('?')) : '';
     if (entry) {
-      res.redirect(301, entry.cleanPath);
+      res.redirect(301, `${entry.cleanPath}${qs}`);
       return;
     }
-    res.status(404).send('Not Found');
+    const notFoundHtml = path.resolve(process.cwd(), 'dist/404.html');
+    res.status(404);
+    if (IS_PROD && fs.existsSync(notFoundHtml)) {
+      res.sendFile(notFoundHtml);
+    } else {
+      res.send('404 Not Found');
+    }
   });
 
   // =========================================================================

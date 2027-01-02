@@ -149,7 +149,7 @@ export const DossiersPage: React.FC<DossiersPageProps> = ({
       : [];
 
     const handleCopyDossierLink = () => {
-      const shareUrl = `${window.location.origin}${window.location.pathname}#/dossier/${dossierId}`;
+      const shareUrl = `${window.location.origin}/dossiers/${dossierId}/`;
       void navigator.clipboard?.writeText(shareUrl).then(() => {
         setCopiedLink(true);
         setTimeout(() => setCopiedLink(false), 1800);
@@ -250,8 +250,13 @@ export const DossiersPage: React.FC<DossiersPageProps> = ({
         )}
 
         {loadingIndex || loadingMd ? (
-          <div className="jk-card p-8 text-center text-sm font-bold text-[var(--ink-3)]">
-            در حال بارگذاری پرونده پژوهشی...
+          <div className="jk-card min-h-[75vh] flex flex-col items-center justify-center gap-3 p-8 text-center text-sm font-bold text-[var(--ink-3)]">
+            <div>در حال بارگذاری پرونده پژوهشی...</div>
+            <div className="w-full max-w-2xl space-y-2.5 opacity-40" aria-hidden="true">
+              <div className="h-4 rounded bg-[var(--paper-2)] w-3/4 mx-auto" />
+              <div className="h-3 rounded bg-[var(--paper-2)] w-full" />
+              <div className="h-3 rounded bg-[var(--paper-2)] w-5/6 mx-auto" />
+            </div>
           </div>
         ) : !selectedUnit || !parsedSingle ? (
           <div className="jk-card p-8 text-center space-y-3">
@@ -460,7 +465,7 @@ export const DossiersPage: React.FC<DossiersPageProps> = ({
           </div>
 
           {loadingIndex ? (
-            <div className="jk-card p-8 text-center text-sm font-bold text-[var(--ink-3)]">
+            <div className="jk-card min-h-[75vh] flex items-center justify-center p-8 text-center text-sm font-bold text-[var(--ink-3)]">
               در حال خواندن فهرست پرونده‌ها...
             </div>
           ) : (

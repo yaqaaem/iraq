@@ -44,3 +44,22 @@
 1. **سرویس ۶۵ (`هم‌سفری رایگان`)**: در کاتالوگ مسیر داخلی این سرویس `#/community/ziyarat` است نه `#/tool/65`. تست واحد `seoRegistry.test.ts` این ناهماهنگی را کشف کرد و نگاشت `/p/services/65.html` در `router.ts` و `server.ts` از طریق جستجو روی `catalogId` به `/community/free-carpool/` اصلاح شد.
 2. **واکشی نسبی `./data/` روی مسیرهای تودرتو**: تست واقعی Playwright روی سرور Production (`http://127.0.0.1:3099/tools/iraqi-dinar-exchange/`) ۲۴ خطای `404` روی فایل‌های JSON/API کشف کرد که ناشی از مسیر نسبی `./data` و `./api` در SPA بود. با تبدیل تمام fetchها به `/data/...` و `/api/...` و تست مجدد، تعداد خطاهای کنسول در تمام مسیرهای تودرتو به **۰ خطا** رسید.
 3. **حفظ داده‌های زنده در بسته انتشار (`public_html.zip`)**: اسکریپت `scripts/package-public-html.mjs` همچنان `data/rates.json`، `api/config.php`، `.env` و فایل‌های حساس را از ZIP حذف می‌کند تا در هنگام استقرار روی DirectAdmin نرخ‌های زنده و کلیدهای سرور بازنویسی نشوند.
+
+
+---
+
+## تغییرات فنی افزوده‌شده در نسخه v1.1.1
+
+| فایل / ماژول | نقش فنی در نسخه `v1.1.1` |
+|---|---|
+| `package-lock.json` (و حذف `bun.lock`) | یکسان‌سازی مدیریت وابستگی روی `npm ci` و کش استاندارد `actions/setup-node` در CI |
+| `.github/workflows/ci.yml` | اتصال اجباری `npm run seo:check`، تولید `public_html.zip.sha256`، آپلود Artifact با نام `iraqyar-directadmin-v1.1.1` و افزودن job مستقل `apache-directadmin-e2e` (Apache 2.4 + PHP) |
+| `scripts/test-apache-htaccess.sh` | مجموعه تست خودکار Apache 2.4 + PHP روی بسته استخراج‌شده `public_html.zip` برای آزمایش `.htaccess`، `200/301/404/403`، `www → non-www`، `X-Robots-Tag` و APIهای PHP |
+| `src/data/validDossiers.ts` | رجیستری همگام ۷۳ شناسه معتبر پرونده و تاریخ‌های `checkedAt` برای رد شناسه‌های نامعتبر با ۴۰۴ واقعی |
+| `src/data/serviceSeoContent.ts` | منبع واحد محتوای اختصاصی فارسی خدمات (کاربرد، گام‌به‌گام، روش محاسبه، منابع، محدودیت‌ها) بدون هیچ مسیر فایل یا واژه فنی |
+| `src/components/ServiceSeoContextPanel.tsx` | رندر محتوای راهنما، مسیر ناوبری و لینک‌های مرتبط `<a href>` در React برای تضمین ۱۰۰٪ هماهنگی پیش‌رندر و کلاینت |
+| `src/lib/router.ts` & `src/App.tsx` | حفظ Query Parameters در مهاجرت Hash و مسیریابی تمیز (`mergeQueryStrings` / `canonicalSearch`) و هدایت شناسه‌های نامعتبر به `NotFoundPage` + `noindex, follow` |
+| `vite.config.ts` | حذف `includeAssets` تکراری، حذف `*.woff` و `assets/aistudio/*` و مسیرهای خصوصی از Precache و محدودسازی کش API صرفاً به APIهای عمومی خواندنی (`NetworkOnly` برای همه APIهای حساس و مسیرهای خصوصی) |
+| `scripts/generate-seo-assets.ts` | استخراج `lastmod` میلادی واقعی، تولید ۹۲+۷۳ قاعده دقیق `301` در `dist/.htaccess`، اجرای `syncServiceWorkerPrecache` پس از پیش‌رندر، و تولید `04-URL-MAPPING.csv` و `05-PAGE-SEO-INVENTORY.csv` |
+| `scripts/seo-check.ts` | گیت جامع: بررسی ۱۹۴ HTML، اعتبارسنجی معنایی JSON-LD، نبود نشت فنی، نبود تضاد `robots.txt`/`noindex`، تاریخ‌های میلادی `lastmod`، تطابق ۹۳ فایل `sw.js` ↔ `dist/` ↔ `public_html.zip` و تست HTTP واقعی (`200/301/404/X-Robots-Tag`) |
+| `src/pages/DossiersPage.tsx` | افزودن اسکلتون `min-h-[75vh]` در حالت بارگذاری برای کاهش CLS و کپی نشانی تمیز `/dossiers/<id>/` |

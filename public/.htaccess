@@ -33,11 +33,10 @@ ErrorDocument 404 /404.html
     RewriteRule ^api/stats/popular/?$ api/stats-popular.php [L,QSA]
     RewriteRule ^api/health/?$ api/health.php [L,QSA]
 
-    # 5. Legacy SEO /p/* Permanent 301 Redirects to Canonical Clean URLs
+    # 5. Legacy SEO /p/* Permanent 301 Redirects to Canonical Clean URLs (exact valid services & dossiers only; invalid IDs return 404)
     RewriteRule ^p/dossiers/?$ /dossiers/ [R=301,L]
-    RewriteRule ^p/dossiers/([a-zA-Z0-9_-]+)\.html$ /dossiers/$1/ [R=301,L]
     # BEGIN IRAQYAR_LEGACY_SEO_REDIRECTS
-    # (Auto-populated during build by scripts/generate-seo-assets.ts from src/lib/seoRegistry.ts)
+    # (Auto-populated during build by scripts/generate-seo-assets.ts from src/lib/seoRegistry.ts + dossiers-index.json)
     # END IRAQYAR_LEGACY_SEO_REDIRECTS
 
     # 6. Normalize trailing slash on existing clean URL directories (single-hop 301)

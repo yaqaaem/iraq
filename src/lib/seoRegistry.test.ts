@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ACTIVE_ITEMS, CATEGORIES } from '../data/catalog';
+import { getServiceEditorialContent } from '../data/serviceSeoContent';
+import { VALID_DOSSIER_ID_SET } from '../data/validDossiers';
 import { NOT_FOUND_ROUTE, resolveLocationToInternalRoute, toCleanPath } from './router';
 import { buildJsonLdGraph } from './seoHead';
 import {
@@ -9,8 +11,10 @@ import {
   findSeoEntryByInternalRoute,
 } from './seoRegistry';
 
-describe('SEO Registry & Clean URL Router', () => {
-  it('covers 100% of active catalog items and all 12 categories with unique clean paths', () => {
+const FORBIDDEN_PUBLIC_LEAKS = /public\/data\/|src\/data\/|\.json\b|\.tsx?\b|\/api\/|client-side|Firebase Firestore/i;
+
+describe('SEO Registry, Clean URL Router & Content Quality', () => {
+  it('covers 100% of active catalog items and all 12 categories with unique clean paths and real contentLastMod', () => {
     const cleanPaths = new Set<string>();
     const seoTitles = new Set<string>();
 
@@ -21,6 +25,8 @@ describe('SEO Registry & Clean URL Router', () => {
       expect(entry.cleanPath).not.toContain('#');
       expect(cleanPaths.has(entry.cleanPath)).toBe(false);
       cleanPaths.add(entry.cleanPath);
+      expect(entry.contentLastMod).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      expect(entry.publicSourceLabel).not.toMatch(FORBIDDEN_PUBLIC_LEAKS);
 
       if (entry.indexable) {
         expect(seoTitles.has(entry.seoTitle)).toBe(false);
@@ -30,11 +36,18 @@ describe('SEO Registry & Clean URL Router', () => {
       }
     }
 
-    // Verify all 92 active catalog items exist in registry
+    // Verify all 92 active catalog items exist in registry & have rich jargon-free editorial content
     for (const item of ACTIVE_ITEMS) {
       const found = findSeoEntryByInternalRoute(item.route);
       expect(found, `Missing SEO entry for catalog item ${item.id} (${item.route})`).not.toBeNull();
       expect(found?.indexable).toBe(true);
+      const ed = getServiceEditorialContent(found!);
+      expect(ed.purpose.length).toBeGreaterThan(25);
+      expect(ed.howToUse.length).toBeGreaterThanOrEqual(2);
+      expect(ed.credibleSources.length).toBeGreaterThan(15);
+      expect(ed.limitations.length).toBeGreaterThan(20);
+      const combined = `${ed.purpose} ${ed.howToUse.join(' ')} ${ed.methodOrCriteria} ${ed.credibleSources} ${ed.limitations}`;
+      expect(combined, `Technical leak in editorial content for item ${item.id}`).not.toMatch(FORBIDDEN_PUBLIC_LEAKS);
     }
 
     // Verify all 12 categories exist in registry
@@ -56,50 +69,80 @@ describe('SEO Registry & Clean URL Router', () => {
     }
   });
 
-  it('migrates legacy hash routes and /p/* paths cleanly and returns 404 for unknown paths', () => {
+  it('preserves query parameters in hash migration & clean routing, and routes invalid dossiers/services to 404', () => {
     expect(toCleanPath('#/tool/1')).toBe('/tools/iraqi-dinar-exchange/');
     expect(toCleanPath('#/community/ziyarat')).toBe('/community/free-carpool/');
-    expect(toCleanPath('#/tool/62?from=THR')).toBe('/tools/najaf-flights/?from=THR');
+    expect(toCleanPath('#/tool/62?from=THR&max=8000000')).toBe('/tools/najaf-flights/?from=THR&max=8000000');
     expect(toCleanPath('#/dossier/01-01-phone-registry-1405')).toBe('/dossiers/01-01-phone-registry-1405/');
 
-    const legacyHash = resolveLocationToInternalRoute('/', '#/tool/1');
-    expect(legacyHash.internalRoute).toBe('#/tool/1');
-    expect(legacyHash.canonicalPath).toBe('/tools/iraqi-dinar-exchange/');
-    expect(legacyHash.needsCanonicalReplace).toBe(true);
+    // Legacy hash with embedded query params must preserve query params!
+    const legacyHashWithQuery = resolveLocationToInternalRoute('/', '#/tool/1?amount=50000&currency=IQD', '?utm=ref');
+    expect(legacyHashWithQuery.internalRoute).toBe('#/tool/1');
+    expect(legacyHashWithQuery.canonicalPath).toBe('/tools/iraqi-dinar-exchange/');
+    expect(legacyHashWithQuery.canonicalSearch).toContain('amount=50000');
+    expect(legacyHashWithQuery.canonicalSearch).toContain('currency=IQD');
+    expect(legacyHashWithQuery.canonicalSearch).toContain('utm=ref');
+    expect(legacyHashWithQuery.needsCanonicalReplace).toBe(true);
 
-    const legacyStatic = resolveLocationToInternalRoute('/p/services/65.html');
+    const legacyStatic = resolveLocationToInternalRoute('/p/services/65.html', '', '?route=najaf-karbala');
     expect(legacyStatic.internalRoute).toBe('#/community/ziyarat');
     expect(legacyStatic.canonicalPath).toBe('/community/free-carpool/');
+    expect(legacyStatic.canonicalSearch).toBe('?route=najaf-karbala');
 
-    const cleanDirect = resolveLocationToInternalRoute('/community/free-carpool/');
+    const cleanDirect = resolveLocationToInternalRoute('/community/free-carpool/', '', '?origin=mehran');
     expect(cleanDirect.internalRoute).toBe('#/community/ziyarat');
+    expect(cleanDirect.canonicalSearch).toBe('?origin=mehran');
     expect(cleanDirect.needsCanonicalReplace).toBe(false);
 
-    const unknown = resolveLocationToInternalRoute('/this-does-not-exist-404/');
-    expect(unknown.internalRoute).toBe(NOT_FOUND_ROUTE);
-    expect(unknown.canonicalPath).toBeNull();
+    // Valid dossier resolves cleanly
+    expect(VALID_DOSSIER_ID_SET.size).toBe(73);
+    const validDossier = resolveLocationToInternalRoute('/dossiers/01-01-phone-registry-1405/');
+    expect(validDossier.internalRoute).toBe('#/dossier/01-01-phone-registry-1405');
+    expect(validDossier.canonicalPath).toBe('/dossiers/01-01-phone-registry-1405/');
+
+    // Invalid dossiers, invalid legacy IDs, and unknown paths MUST return 404 (zero Soft 404)
+    for (const invalidPath of [
+      '/this-does-not-exist-404/',
+      '/dossiers/does-not-exist-999/',
+      '/p/dossiers/does-not-exist-999.html',
+      '/p/services/99999.html',
+    ]) {
+      const r = resolveLocationToInternalRoute(invalidPath);
+      expect(r.internalRoute, `Expected 404 for ${invalidPath}`).toBe(NOT_FOUND_ROUTE);
+      expect(r.canonicalPath).toBeNull();
+    }
+
+    const invalidHashDossier = resolveLocationToInternalRoute('/', '#/dossier/invalid-id-xyz');
+    expect(invalidHashDossier.internalRoute).toBe(NOT_FOUND_ROUTE);
+    const invalidHashTool = resolveLocationToInternalRoute('/', '#/tool/99999');
+    expect(invalidHashTool.internalRoute).toBe(NOT_FOUND_ROUTE);
   });
 
-  it('builds valid Schema.org JSON-LD graphs for tools, home, and dossiers', () => {
+  it('builds rich, semantically valid Schema.org JSON-LD graphs with image and real dateModified', () => {
     const home = findSeoEntryByCleanPath('/')!;
     const homeLd = buildJsonLdGraph(home);
     expect(homeLd['@context']).toBe('https://schema.org');
     expect(Array.isArray(homeLd['@graph'])).toBe(true);
 
     const tool = findSeoEntryByCleanPath('/tools/iraqi-dinar-exchange/')!;
-    const toolLd = buildJsonLdGraph(tool, '2027-01-02');
+    const toolLd = buildJsonLdGraph(tool);
     const serialized = JSON.stringify(toolLd);
     expect(serialized).toContain('WebApplication');
     expect(serialized).toContain('BreadcrumbList');
-    expect(serialized).toContain('https://emam.my/tools/iraqi-dinar-exchange/');
+    expect(serialized).toContain('og-iraqyar.jpg');
+    expect(serialized).toContain(tool.contentLastMod);
 
     const dossier = buildDossierSeoEntry({
       id: '01-01-phone-registry-1405',
       title: 'رجیستری گوشی مسافری ایران ۱۴۰۵',
       summary: 'راهنمای کامل تعرفه و محاسبه رجیستری گوشی مسافری',
+      checkedAt: '2026-12-25',
     });
-    const dossierLd = buildJsonLdGraph(dossier, '2026-12-25');
-    expect(JSON.stringify(dossierLd)).toContain('Article');
-    expect(JSON.stringify(dossierLd)).toContain('https://emam.my/dossiers/01-01-phone-registry-1405/');
+    const dossierLd = buildJsonLdGraph(dossier);
+    const dossierStr = JSON.stringify(dossierLd);
+    expect(dossierStr).toContain('Article');
+    expect(dossierStr).toContain('"dateModified":"2026-12-25"');
+    expect(dossierStr).toContain('og-iraqyar.jpg');
+    expect(dossierStr).not.toContain('AggregateRating');
   });
 });

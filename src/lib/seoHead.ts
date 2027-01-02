@@ -86,6 +86,13 @@ export function buildJsonLdGraph(entry: SeoRouteEntry, dateModified?: string): R
       publisher: { '@id': orgId },
     });
   } else {
+    const ogImageNode = {
+      '@type': 'ImageObject',
+      url: DEFAULT_OG_IMAGE,
+      width: DEFAULT_OG_IMAGE_WIDTH,
+      height: DEFAULT_OG_IMAGE_HEIGHT,
+    };
+
     const pageNode: Record<string, unknown> = {
       '@type': entry.schemaType === 'WebSite' ? 'WebPage' : entry.schemaType,
       '@id': pageId,
@@ -94,6 +101,7 @@ export function buildJsonLdGraph(entry: SeoRouteEntry, dateModified?: string): R
       headline: entry.h1,
       description: entry.metaDescription,
       inLanguage: 'fa-IR',
+      image: ogImageNode,
       isPartOf: {
         '@type': 'WebSite',
         '@id': websiteId,
@@ -123,16 +131,28 @@ export function buildJsonLdGraph(entry: SeoRouteEntry, dateModified?: string): R
         '@type': 'Organization',
         '@id': orgId,
         name: SITE_NAME_FA,
+        url: `${SITE_ORIGIN}/`,
         logo: {
           '@type': 'ImageObject',
           url: `${SITE_ORIGIN}/pwa-512x512.png`,
+          width: 512,
+          height: 512,
         },
       };
-      pageNode.mainEntityOfPage = canonicalUrl;
+      pageNode.mainEntityOfPage = {
+        '@type': 'WebPage',
+        '@id': canonicalUrl,
+      };
     }
 
-    if (dateModified && /^\d{4}-\d{2}-\d{2}$/.test(dateModified)) {
-      pageNode.dateModified = dateModified;
+    const effectiveDate =
+      dateModified && /^\d{4}-\d{2}-\d{2}$/.test(dateModified)
+        ? dateModified
+        : entry.contentLastMod && /^\d{4}-\d{2}-\d{2}$/.test(entry.contentLastMod)
+          ? entry.contentLastMod
+          : undefined;
+    if (effectiveDate) {
+      pageNode.dateModified = effectiveDate;
     }
 
     graph.push(pageNode);

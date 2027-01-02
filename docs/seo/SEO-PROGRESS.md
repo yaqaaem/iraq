@@ -1,69 +1,42 @@
-# دفتر اجرایی و گزارش پیشرفت SEO عراق‌یار
-تاریخ ایجاد: 2027-01-01
-آخرین به‌روزرسانی: 2027-01-02 (۱۲ دی ۱۴۰۵)
-وضعیت: **READY_FOR_INDEPENDENT_AUDIT** — تمامی مراحل پیاده‌سازی فنی، آزمایش‌های محلی و Production Static، بسته `public_html.zip` و هر ۱۴ سند SEO تکمیل شده‌اند؛ ۳ مورد وابسته به محیط/دسترسی (`GitHub PR`، `Apache/PHP زنده روی DirectAdmin`، `Google Search Console مالک`) با وضعیت صریح `BLOCKED` ثبت شده‌اند. نسخه عملیاتی سایت جایگزین نشده است.
+# گزارش پیشرفت اجرایی پروژه SEO عراق‌یار
 
-## مشخصات پروژه
-- مخزن: `yaqaaem/iraq`
-- دامنه: `https://emam.my`
-- شاخه مبنا: `main`
-- SHA مشاهده‌شده هنگام تدوین طرح: `a928b87782ff2a92421cfb5f84d6a3a55507f6e5`
-- نسخه مشاهده‌شده هنگام تدوین طرح: `6.0.0`
-- **SHA مبنای واقعی اجرای Gemini**: `4816ddf4c0083f090795615e5f16472fb319836b` (نسخه مبنا در کد: `1.0.4`)
-- **شاخه اجرا / URL PR**: `BLOCKED` در محیط AI Studio (فاقد `.git` و `gh`؛ آماده انتقال به شاخه مستقل از طریق ابزار همگام‌سازی GitHub توسط مالک)
-- **نسخه / Build / checksum بسته نهایی**: `v1.1.0` · Build `#19` (`2027-01-02T09:27:57.400Z`) · `public_html.zip` (`3.14 MB`, `418` فایل) · `SHA-256: 3c509a97ccc7aa9e6191bc742d9c2d42d15d4ff290251428d0bcc32a6b63960a`
-- **ثبت مالکیت Search Console**: به گفته مالک انجام شده است؛ **وضعیت Index واقعی گوگل = نامشخص** (عدم دسترسی مجری به GSC).
+- **آخرین به‌روزرسانی**: `2027-01-02`
+- **نسخه فعلی شاخه آماده تحویل**: **`v1.1.1`** (بر مبنای `main` commit `afaf0365a5ac9d9395111823b92cac3f1870a991`)
+- **وضعیت کلان**: تمامی ۱۶ بند اصلاحی ممیزی مستقل ChatGPT بر `v1.1.0` در کد، خط لوله Build/CI، تست‌های واقعی مرورگر و مستندات پیاده‌سازی و راستی‌آزمایی شدند؛ تنها موارد وابسته به خارج از Sandbox (اجرای CI و job واقعی `apache-directadmin-e2e` روی GitHub پس از Push، و استقرار زنده/GSC پس از تأیید ممیزی مجدد) با وضعیت صریح `BLOCKED` باز مانده‌اند.
 
-## وضعیت مراحل
-| مرحله | وضعیت | شواهد / فایل | قدم بعد |
-|---|---|---|---|
-| ممیزی و مبنا A01–A06 | **PASS** (به‌جز ساخت شاخه Git در A01: `BLOCKED`) | `01-SEO-AUDIT-BEFORE.md`, `02-SEO-ARCHITECTURE.md`, `04-URL-MAPPING.csv`, `05-PAGE-SEO-INVENTORY.csv` | همگام‌سازی GitHub توسط مالک |
-| URL، رندر و indexability B01–B12 | **PASS** | `src/lib/seoRegistry.ts`, `router.ts`, `seoHead.ts`, `scripts/generate-seo-assets.ts`, `public/.htaccess`, `server.ts`, `vite.config.ts` | تأیید زنده روی DirectAdmin پس از ممیزی |
-| محتوا و اعتبار C01–C10 | **PASS** | `TrustPages.tsx`, `CategoryHubPage.tsx`, `public/og-iraqyar.jpg`, `dist/llms.txt`, `03/06/12` | پایش CTR پس از انتشار |
-| کارایی و پایش D01–D08 | **PASS** | `AdminReviewPage.tsx` (تب ادمین سئو), `analytics.ts`, `09-PERFORMANCE-COMPARISON.md`, `11-GOOGLE-SEARCH-CONSOLE-GUIDE.md` | ثبت داده‌های میدانی CrUX/GSC توسط مالک |
-| تست و تحویل E01–E13 | **PASS** (به‌جز E06 Apache/PHP زنده و E11 GitHub PR: `BLOCKED`) | `08-SEO-TEST-RESULTS.md`, `seo-check-report.json`, ۱۴ سند کامل، `public_html.zip` | ممیزی مستقل ChatGPT |
-| اقدامات پس از نشر F01–F04 | **BLOCKED (منتظر تأیید و استقرار مالک)** | دستورالعمل کامل در `10-DEPLOYMENT-GUIDE.md` و `11-GOOGLE-SEARCH-CONSOLE-GUIDE.md` | پس از تأیید نهایی ممیزی |
+---
 
-## شاخص‌های قابل ممیزی (داده واقعی اندازه‌گیری‌شده)
-| شاخص | قبل (`v1.0.4`) | بعد (`v1.1.0`, Build `#19`) | روش / منبع |
-|---|---|---|---|
-| تعداد خدمات و ابزارهای منحصربه‌فرد | ۹۲ خدمت فعال (۱۲ دسته) | ۹۲ خدمت فعال (۱۲ دسته) — ۱۰۰٪ حفظ‌شده | `src/data/catalog.ts` + `seoRegistry.ts` |
-| تعداد پرونده مستند و دسته | ۷۳ پرونده، ۱۲ دسته (بدون صفحه هاب دسته) | ۷۳ پرونده، ۱۲ صفحه هاب دسته + ۵ صفحه اعتماد | `05-PAGE-SEO-INVENTORY.csv` |
-| تعداد صفحات عمومی واجد شرایط index | ۱ SPA + ۱۶۷ شل JS در `/p/` | **۱۸۹ صفحه تمیز بدون Hash** | `seoRegistry.ts` + `seo-check-report.json` |
-| تعداد URLهای دارای status 200 و HTML مستقل | ۱ فایل `index.html` | **۱۹۴ فایل HTML پیش‌رندر‌شده** (`189` indexable + `5` noindex) + `404.html` | `npm run seo:check` + تست HTTP `PORT=3099` |
-| تعداد URLهای noindex و علت | نامشخص | **۵ صفحه**: `/admin/`, `/vault/`, `/bookmarks/`, `/settings/` (`noindex, nofollow` خصوصی) و `/404/` (`noindex, follow`) | `seoRegistry.ts` + `public/.htaccess` |
-| تعداد URLهای Sitemap | ۱۶۷ (به شل‌های `/p/*.html`) | **۱۸۹** در Sitemap Index ماژولار (`24` core + `63` tools + `29` services + `73` dossiers) | `dist/sitemap*.xml` + `seo:check` |
-| پوشش title / description / canonical / JSON-LD | ناقص در SPA | **۱۰۰٪ یکتا و معتبر در تمام ۱۸۹ صفحه قابل ایندکس** (`0` خطای JSON-LD) | `docs/seo/seo-check-report.json` |
-| خطای 404 یا Soft 404 و لینک خراب | Soft 404 (`200 OK`) | **HTTP `404` واقعی** + **`0` لینک داخلی خراب** | تست `PORT=3099` + `seo:check` |
-| تست‌های regression pass/fail/blocked | — | `npm test`: **۴۸/۴۸ PASS** · `lint`: **۰ خطا** · `build`: **PASS** · `seo:check`: **PASS** · Playwright Prod: **۰ خطا** · Apache/PHP زنده: **BLOCKED** | `docs/seo/08-SEO-TEST-RESULTS.md` |
-| LCP / FCP / کارایی (Lab) | Dev FCP `1480 ms` (`139` منبع) | Prod Static Prerendered: Home **FCP `84 ms` / DCL `90 ms`** (`40` منبع) · Tool **FCP `124 ms` / DCL `127 ms`** (`44` منبع) · Field CrUX: **نامشخص** | Chromium Playwright (`09-PERFORMANCE-COMPARISON.md`) |
-| اندازه بسته `public_html.zip` | `2.66 MB` | **`3.14 MB`** (`418` فایل، بدون secrets و `rates.json`) | `package-public-html.mjs` + `seo:check` |
-| وضعیت واقعی Index / Impression / CTR | نامشخص | **نامشخص** (نیازمند بررسی مالک در Google Search Console) | `11-GOOGLE-SEARCH-CONSOLE-GUIDE.md` |
+## سابقه مراحل اجرا
 
-## تصمیمات معماری
-1. **پیش‌رندر زمان Build به‌جای SSR دائمی Node.js** (`2027-01-02`): به‌دلیل استقرار روی DirectAdmin (LiteSpeed/Apache + PHP بدون Node دائمی)، تولید ۱۹۴ فایل HTML کامل از خروجی Vite بهترین ترکیب برای تحویل آنی HTML به خزنده‌ها، حفظ PWA و سادگی Rollback بود (`scripts/generate-seo-assets.ts`).
-2. **منبع واحد حقیقت (`src/lib/seoRegistry.ts`)** (`2027-01-02`): برای حذف هرگونه ناهماهنگی بین روتر، تگ‌های `<head>`، JSON-LD، Sitemap، نگاشت `301` و پنل ادمین، کل متادیتا در یک ماژول تایپ‌اسکریپت یکپارچه شد.
-3. **تبدیل تمامی `fetch`های نسبی `./data/` و `./api/` به مسیر مطلق `/data/` و `/api/`** (`2027-01-02`): تست Playwright روی سرور Production (`http://127.0.0.1:3099/tools/iraqi-dinar-exchange/`) ۲۴ خطای ۴۰۴ کشف کرد که با اصلاح `dataLoader.ts`, `dossiers.ts`, `offlinePack.ts` و `EconomyAndUtilitySuitePage.tsx` کاملاً برطرف شد و به ۰ خطای کنسول رسید.
-4. **نگاشت `/p/services/65.html` بر اساس `catalogId`** (`2027-01-02`): چون سرویس ۶۵ («هم‌سفری رایگان») در مسیر `#/community/ziyarat` قرار دارد نه `#/tool/65`، نگاشت در `router.ts` و `server.ts` به جستجو روی `catalogId` ارتقا یافت تا به `/community/free-carpool/` ریدایرکت `301` شود.
+### فاز ۱ (`v1.1.0` — پیاده‌سازی اولیه معماری SEO)
+- پیاده‌سازی `seoRegistry.ts` (۱۹۴ مسیر: ۱۸۹ قابل ایندکس + ۵ `noindex`)، پیش‌رندر استاتیک، نقشه‌های سایت ماژولار، `og-iraqyar.jpg`، صفحات اعتماد و ۱۴ سند اولیه در `docs/seo/`.
+- ممیزی مستقل ChatGPT روی Commit `afaf0365a5ac9d9395111823b92cac3f1870a991` انجام شد و ۱۶ اصلاح الزامی برای صدور مجوز انتشار اعلام گردید.
 
-## روزنگار اجرا
-- **2027-01-02 — مرحله ۱ (ممیزی و مبنا)**: دریافت وضعیت `main` (`4816ddf4c0083f090795615e5f16472fb319836b`), ممیزی زنده `https://emam.my` (کشف `www -> 200` و بلوک کلودفلر)، اندازه‌گیری Baseline (`public_html.zip = 2.66 MB`, Dev FCP `1480 ms`).
-- **2027-01-02 — مرحله ۲ (زیرساخت سئو و صفحات جدید)**: تولید `public/og-iraqyar.jpg` (`1200×630`)، ایجاد `seoRegistry.ts`, `seoHead.ts`, `seoRegistry.test.ts`, `TrustPages.tsx`, `CategoryHubPage.tsx`, `NotFoundPage.tsx` و اتصال به `router.ts`, `App.tsx`, `Layout.tsx`, `AdminReviewPage.tsx`, `analytics.ts`, `vite.config.ts`, `public/.htaccess`, `server.ts`.
-- **2027-01-02 — مرحله ۳ (تولیدکننده و کنترل خودکار Build #18)**: ساخت `scripts/generate-seo-assets.ts` و `scripts/seo-check.ts`، ارتقا به `v1.1.0`. کشف باگ مسیر نسبی `./data/` در تست Playwright Production روی `/tools/iraqi-dinar-exchange/`.
-- **2027-01-02 — مرحله ۴ (رفع باگ مسیر نسبی و تأیید نهایی Build #19)**: اصلاح ۴ فایل fetch به `/data/` و `/api/`، اجرای `npm test` (۴۸/۴۸ PASS، کد خروج `0`)، `npm run lint` (`0` خطا، کد خروج `0`)، `npm run build` (موفق، کد خروج `0`)، `npm run seo:check` (`PASS`، `0` critical/warning، کد خروج `0`)، تست HTTP و Playwright روی `PORT=3099` (دسکتاپ و موبایل `390×844` با **`0` خطای کنسول**).
-- **2027-01-02 — مرحله ۵ (مستندسازی کامل)**: تکمیل تمام ۱۴ سند در `docs/seo/` (`01` تا `14`) و به‌روزرسانی نهایی `SEO-EXECUTION-CHECKLIST.md` و `SEO-PROGRESS.md`.
+### فاز ۲ (`v1.1.1` — رفع کامل ۱۶ بند الزامی ممیزی مستقل)
+1. **یکسان‌سازی CI و وابستگی‌ها (بند ۱، ۲، ۱۲، ۱۵)**:
+   - حذف `bun.lock` و تولید `package-lock.json`؛ تغییر `.github/workflows/ci.yml` به `cache: 'npm'` + `npm ci`.
+   - اتصال اجباری `npx tsx scripts/seo-check.ts` به `npm run build` و CI.
+   - ساخت اسکریپت `scripts/test-apache-htaccess.sh` و job مستقل `apache-directadmin-e2e` (Apache 2.4 + PHP روی `ubuntu-latest`) برای تست مستقیم `public_html.zip`، قواعد `.htaccess` و APIهای PHP.
+   - تولید خودکار `public_html.zip.sha256` و آپلود Artifact با نام `iraqyar-directadmin-v1.1.1`.
+2. **اصلاح محتوا، هماهنگی React و تاریخ‌های واقعی (بند ۳، ۴، ۵، ۱۴)**:
+   - افزودن `src/data/serviceSeoContent.ts` و `src/components/ServiceSeoContextPanel.tsx`؛ تأیید رندر ۹۲/۹۲ خدمت در Chromium با ۰ نشت فنی.
+   - پاکسازی عبارات فنی (`rates.json`) از دو پرونده متنی کشف‌شده توسط گیت جدید `seo:check`.
+   - استخراج تاریخ‌های واقعی میلادی ISO-8601 (`2026-12-25`, `2026-12-31`, `2027-01-01`, `2027-01-02`)؛ مسدودسازی تاریخ شمسی (`1405-10-04`) با قید `^20\d{2}-...`.
+   - تولید خودکار و به‌روزرسانی `docs/seo/04-URL-MAPPING.csv` (`361` خط) و `docs/seo/05-PAGE-SEO-INVENTORY.csv` (`195` خط).
+3. **اصلاح PWA Precache، مسیریابی، ۴۰۴، `robots.txt` و Schema (بند ۶، ۷، ۸، ۹، ۱۳)**:
+   - اصلاح `vite.config.ts` و افزودن `syncServiceWorkerPrecache` در `generate-seo-assets.ts` پس از پیش‌رندر `dist/index.html` و پیش از ساخت ZIP؛ تطابق ۹۳/۹۳ منبع و تأیید نصب/آفلاین/عدم کش مسیرهای حساس در Chromium (`forbiddenCached: []`).
+   - حفظ Query Parameters در مهاجرت Hash و ریدایرکت‌های `301` (`router.ts`, `App.tsx`, `server.ts`, `.htaccess`).
+   - ساخت `src/data/validDossiers.ts` و حذف ریدایرکت کور `/p/dossiers/*` در `.htaccess` (جایگزینی با ۹۲+۷۳ قاعده دقیق)؛ تأیید HTTP `404` واقعی برای شناسه‌های نامعتبر.
+   - رفع تضاد `robots.txt` با `noindex` (خروج مسیرهای HTML خصوصی از `Disallow` با حفظ `noindex, nofollow`، `X-Robots-Tag` و گیت `isAdmin`).
+   - ارتقای `scripts/seo-check.ts` به اعتبارسنجی معنایی JSON-LD (`189/189`) و سرور HTTP واقعی (`189` صفحه `200`، `5` ریدایرکت `301`، `4` خطای `404`، `4` هدر `X-Robots-Tag`).
+4. **آزمایش واقعی سرعت، ۹۲ خدمت و مستندسازی صادقانه (بند ۱۰، ۱۱، ۱۶)**:
+   - تست واقعی ۹۲/۹۲ خدمت، ۷ API، ابزارهای اصلی و PWA در Headless Chromium (`0 pageerror`, `0 failures`).
+   - بنچمارک همسان Production در برابر Production (میانه ۳ اجرا دسکتاپ/موبایل): کاهش `CLS` صفحه اصلی از `0.1116 → 0.0026` (دسکتاپ) و `0.3085 → 0.0028` (موبایل)؛ کشف و کاهش بخشی از `CLS` پرونده‌ها با اسکلتون `min-h-[75vh]` و ثبت صادقانه مقدار باقی‌مانده و محدودیت Lab.
+   - بازنویسی صادقانه `08`, `09`, `10`, `13` و `SEO-EXECUTION-CHECKLIST.md` بدون علامت‌گذاری موارد `BLOCKED` به عنوان `PASS`.
 
-## موانع، خطاها و اقدامات مالک
-| مورد | وضعیت | علت و مدرک | اقدام لازم / مسئول |
-|---|---|---|---|
-| ساخت شاخه Git و Pull Request روی `yaqaaem/iraq` | **BLOCKED** | محیط AI Studio فاقد `.git` و توکن `gh` است | مالک با دکمه GitHub در AI Studio تغییرات را روی شاخه مستقل (`feat/seo-architecture-v1.1.0`) ثبت و PR باز کند |
-| تست زنده روی Apache/LiteSpeed + PHP (DirectAdmin) | **BLOCKED** | نبود باینری `apache2`/`httpd`/`php` در Sandbox | مالک پس از ممیزی و استقرار در Staging/Host دستورهای `curl` سند `10-DEPLOYMENT-GUIDE.md` را اجرا کند |
-| وضعیت واقعی Google Index / GSC / CrUX | **BLOCKED** | نبود دسترسی مجری به حساب Search Console مالک | مالک پس از انتشار، Sitemap Index را ثبت و URL Inspection را طبق `11-GOOGLE-SEARCH-CONSOLE-GUIDE.md` انجام دهد |
+---
 
-## تحویل و ادامه کار
-- [ ] لینک PR و commit نهایی — **BLOCKED (نیازمند اقدام مالک از طریق دکمه GitHub)**
-- [x] بسته `public_html.zip` و checksum (`3c509a97ccc7aa9e6191bc742d9c2d42d15d4ff290251428d0bcc32a6b63960a`)
-- [x] گزارش نهایی و 14 فایل مستندات در `docs/seo/`
-- [x] شواهد مستقل و فرمان‌های بازتولید (`08-SEO-TEST-RESULTS.md` + `seo-check-report.json`)
-- [x] راهنمای DirectAdmin و rollback (`10-DEPLOYMENT-GUIDE.md` + `14-ROLLBACK-GUIDE.md`)
-- [x] گزارش محدودیت‌ها و اقدامات مالک (`13-FINAL-AUDIT-REPORT.md`)
+## اقدامات باقیمانده (خارج از Sandbox / پس از ممیزی)
+1. **مالک پروژه**: همگام‌سازی و Push نسخه `v1.1.1` به شاخه مستقل در `yaqaaem/iraq` تا GitHub Actions هر دو job (`quality-and-build` و `apache-directadmin-e2e`) را اجرا و Artifact `iraqyar-directadmin-v1.1.1` را منتشر کند.
+2. **ممیزی مجدد مستقل ChatGPT**: بررسی PR، لاگ واقعی `apache-directadmin-e2e`، فایل‌های CSV و `13-FINAL-AUDIT-REPORT.md`.
+3. **استقرار و Search Console**: صرفاً پس از تأیید ممیزی مجدد، استقرار روی DirectAdmin طبق `10-DEPLOYMENT-GUIDE.md` و اجرای گام‌های `11-GOOGLE-SEARCH-CONSOLE-GUIDE.md`.

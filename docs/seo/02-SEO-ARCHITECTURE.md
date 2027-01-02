@@ -67,3 +67,19 @@
 ## ۵. سازگاری با PWA و مسیرهای تو در تو (Nested Routes)
 - `vite.config.ts` با `base: '/'` و `navigateFallbackDenylist` گسترده (شامل `/api/`, `/data/`, `/cron/`, `/sitemap*.xml`, `/robots.txt`, `/llms.txt`, `/rss.xml`, `/404.html`, `/p/`) تنظیم شد تا Service Worker هرگز مانع دسترسی خزنده‌ها یا پاسخ‌های سرور نشود.
 - تمامی فراخوانی‌های `fetch` برای فایل‌های داده و API در `dataLoader.ts`, `dossiers.ts`, `offlinePack.ts` و `EconomyAndUtilitySuitePage.tsx` از مسیر نسبی `./data/` و `./api/` به مسیر ریشه‌ای مطلق `/data/` و `/api/` تبدیل شدند تا در تمام سطوح تو در تو (مانند `/tools/iraqi-dinar-exchange/` و `/dossiers/01-01-phone-registry-1405/`) با **صفر خطای ۴۰۴** بارگذاری شوند.
+
+
+---
+
+## تکمیل و اصلاحات معماری در نسخه v1.1.1 (پس از ممیزی مستقل v1.1.0)
+
+1. **ترتیب دقیق خط لوله Build و همگام‌سازی Precache**:
+   `bump-build.mjs` ← `vite build` ← `generate-seo-assets.ts` (پیش‌رندر ۱۹۴ مسیر + همگام‌سازی `dist/sw.js` با MD5 واقعی `dist/index.html` و حذف فایل‌های مستثنا از ZIP) ← `pack-public-html.mjs` ← `seo-check.ts` (گیت مسدودکننده Build/CI).
+2. **رفع تضاد `robots.txt` و `noindex`**:
+   مسیرهای HTML خصوصی (`/admin/`, `/vault/`, `/bookmarks/`, `/settings/`) از `Disallow` در `robots.txt` حذف شدند تا گوگل بتواند `<meta name="robots" content="noindex, nofollow">` و `X-Robots-Tag: noindex, nofollow` را ببیند. مسیرهای غیرHTML (`/api/`, `/cron/`, `/data/rates.json`) همچنان `Disallow` باقی ماندند.
+3. **حذف ریدایرکت کور پرونده‌ها در `.htaccess` و `server.ts`**:
+   قاعده کلّی `^p/dossiers/([a-zA-Z0-9_-]+)\.html$` حذف و با ۹۲ قاعده `301` دقیق برای خدمات و ۷۳ قاعده `301` دقیق برای پرونده‌های معتبر (`src/data/validDossiers.ts`) جایگزین شد تا هر شناسه نامعتبر مستقیماً HTTP `404` برگرداند.
+4. **یکپارچگی محتوای پیش‌رندرشده با React (`ServiceSeoContextPanel`)**:
+   ماژول `src/data/serviceSeoContent.ts` منبع واحد تولید متن اختصاصی خدمات هم در HTML پیش‌رندرشده و هم در کامپوننت `ServiceSeoContextPanel.tsx` است تا پس از اجرای JS هیچ بخش کلیدی (کاربرد، راهنما، روش محاسبه، منابع، محدودیت‌ها و لینک‌های مرتبط) ناپدید نشود.
+5. **تاریخ‌های `lastmod` و `dateModified` میلادی مبتنی بر تغییر محتوا**:
+   تاریخ‌ها صرفاً از تاریخ‌های میلادی ISO-8601 فایل‌های داده و ۷۳ پرونده استخراج می‌شوند و هیچ تاریخ شمسی یا تاریخ لحظه Build وارد Sitemap یا Schema نمی‌شود.
