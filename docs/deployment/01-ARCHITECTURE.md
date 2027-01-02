@@ -63,14 +63,14 @@ In `plan` output, individual filenames of protected/live/private items are **nev
   - **Installed release match required**: Refuses execution unless the input ZIP SHA-256 matches `$state/current-release.json` and live host `index.html` matches the installed release.
   - **Live host inspection**: Inspects LIVE host `sw.js` (union with staged `sw.js`) and LIVE host `.htaccess` (requiring exact `R=301` RewriteRule on the live host `.htaccess` before quarantining any legacy `/p/*` file).
   - **Zero auto-quarantine of unowned files**: Unknown files — including old `workbox-*.js` not present in a prior verified manifest — are NEVER quarantined unless explicitly confirmed via `--confirm-unowned=<path>`.
-  - **Hard 7-day minimum grace period**: `--grace-days` cannot be reduced below `7` days (`MIN_GRACE_DAYS = 7`).
+  - **Hard 7-day minimum grace period & safe retirement clock tracking**: `--grace-days` cannot be reduced below `7` days (`MIN_GRACE_DAYS = 7`). Eligible owned (or explicitly `--confirm-unowned`) retired hashed assets and strict-hex `workbox-[0-9a-f]{8,64}.js` files that lack a prior timestamp in `retired.json` have their retirement start timestamp safely recorded even when `cleanup` returns `NO_OP` — never bypassing the 7-day minimum grace period and never marking `sw.js`-referenced assets as retired.
   - Moves quarantined files to `$state/transactions/<txId>/original/` outside webroot. **Never permanently auto-deletes quarantine.**
 - **`rollback` (explicit, newest active transaction only)**:
   - Refuses non-newest active transactions.
   - Performs preflight conflict detection: aborts cleanly without mutating files if any file in the transaction was manually modified outside the transaction.
   - Skips protected/runtime files; removes newly created files only if their current SHA-256 still matches the transaction's `after` hash.
 - **`verify` (non-destructive audit)**:
-  - **Requires a valid non-empty manifest** (`--manifest` or `$state/manifest.json`); explicitly reports `FAIL` (`missing_valid_manifest`) if no valid manifest exists.
+  - **Requires a valid, complete, schema-conforming manifest** (`--manifest` or `$state/manifest.json`); explicitly reports `FAIL` if the manifest is missing, malformed, has non-64-hex hashes, mismatches `package.fileCount`, lists protected paths, or omits any core `REQUIRED_FILES` (`index.html`, `.htaccess`, `robots.txt`, `sitemap.xml`, `sw.js`, `404.html`, `api/health.php`, `data/rates.seed.json`) or `assets/` entries.
   - Verifies required SEO/PWA/API files, verifies zero deployment tools exist inside `public_html`, and verifies SHA-256 of every managed file.
   - When explicitly given `--url=https://emam.my`, runs read-only HTTP smoke tests on `/`, `/tools/iraqi-dinar-exchange/`, `/robots.txt`, `/sitemap.xml`, and `/api/health`, cleanly separating `network_error` from `http_status_error` and `content_error`.
 

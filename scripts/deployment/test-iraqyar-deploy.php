@@ -10,7 +10,7 @@ declare(strict_types=1);
  *   outside public_html) and cleans up everything in finally{}.
  * - NEVER reads, writes, or touches the live production public_html directory.
  *
- * Covers all 22 scenarios required by DEPLOYMENT-MASTER-PLAN.md & independent audit:
+ * Covers all 24 scenarios required by DEPLOYMENT-MASTER-PLAN.md & independent audits:
  *   1. plan is strictly non-destructive & redacts live/private filenames to categories
  *   2. First install without prior manifest (conservative: installs & records release, keeps unknown files)
  *   3. Controlled upgrade/overwrite + 0755 creation of nested public directories
@@ -33,6 +33,8 @@ declare(strict_types=1);
  *  20. apply detects manually edited managed files as conflicts & requires explicit --confirm-overwrite
  *  21. Minimum PWA grace period is strictly >= 7 days (cannot be reduced below 7)
  *  22. Crash/failure-safe --once-key blocks retry after failure/crash AND verify fails without valid manifest
+ *  23. cleanup NO_OP safely records missing retirement timestamps while protecting sw.js assets & >= 7d grace
+ *  24. verify rejects incomplete, schema-invalid, count-mismatched, or protected-path manifests
  */
 
 if (PHP_SAPI !== 'cli') {
@@ -124,6 +126,8 @@ final class DeployTestRunner
             '20_apply_blocks_manual_edit_conflict_until_confirmed' => fn() => $this->testApplyManualEditConflictProtection(),
             '21_grace_period_hard_minimum_7_days' => fn() => $this->testGracePeriodMinimum7Days(),
             '22_once_key_blocks_after_failure_crash_and_verify_needs_manifest' => fn() => $this->testOnceKeyFailureCrashAndVerifyManifest(),
+            '23_cleanup_noop_records_retirement_timestamps_and_sw_grace' => fn() => $this->testCleanupNoopRecordsRetirementTimestamps(),
+            '24_verify_rejects_incomplete_or_malformed_manifests' => fn() => $this->testVerifyRejectsIncompleteOrMalformedManifests(),
         ];
 
         echo "Running IraqYar PHP CLI Deployer Test Suite (" . count($tests) . " isolated tests)\n";
@@ -194,11 +198,20 @@ final class DeployTestRunner
     }
 
     /**
+     * Generates a distinct, strictly hexadecimal Workbox filename compatible with production WORKBOX_REGEX.
+     */
+    private function workboxName(string $tag): string
+    {
+        return 'workbox-' . substr(hash('sha256', 'iraqyar-workbox-' . $tag), 0, 8) . '.js';
+    }
+
+    /**
      * @param array<string, ?string> $overrides
      * @return array<string, string>
      */
     private function baseReleaseFiles(string $tag = 'v1', array $overrides = []): array
     {
+        $wbFile = $this->workboxName($tag);
         $files = [
             'index.html' => "<!doctype html><html lang=\"fa\"><title>عراقیار {$tag}</title></html>\n",
             '.htaccess' => "RewriteEngine On\nRewriteRule ^p/services/1\\.html$ /tools/iraqi-dinar-exchange/ [R=301,L]\n",
@@ -211,7 +224,7 @@ final class DeployTestRunner
             'api/storage/index.php' => "<?php http_response_code(403);\n",
             'data/rates.seed.json' => "{\"seed\":true,\"tag\":\"{$tag}\"}\n",
             "assets/app-{$tag}hash1234.js" => "console.log('iraqyar {$tag}');\n",
-            "workbox-{$tag}abcdef12.js" => "/* workbox {$tag} */\n",
+            $wbFile => "/* workbox {$tag} */\n",
             'tools/iraqi-dinar-exchange/index.html' => "<!doctype html><h1>تبدیل دینار {$tag}</h1>\n",
         ];
         foreach ($overrides as $k => $v) {
@@ -260,7 +273,7 @@ final class DeployTestRunner
         if ($writeManifest) {
             $manifest = [
                 'schemaVersion' => 1,
-                'version' => '1.1.2',
+                'version' => '1.1.3',
                 'buildNumber' => 1,
                 'builtAt' => gmdate('c'),
                 'package' => [
@@ -308,6 +321,7 @@ final class DeployTestRunner
         fclose($pipes[1]);
         fclose($pipes[2]);
         $code = proc_close($proc);
+        clearstatcache(true);
         return ['code' => $code, 'stdout' => $stdout, 'stderr' => $stderr];
     }
 
@@ -577,6 +591,11 @@ final class DeployTestRunner
         mkdir($v1Dir, 0755, true);
         mkdir($v2Dir, 0755, true);
 
+        $v1Wb = $this->workboxName('v1');
+        $v2Wb = $this->workboxName('v2');
+        $this->assert($v1Wb !== $v2Wb, 'Test workbox names must be distinct across releases');
+        $this->assert(preg_match('/^workbox-[0-9a-f]{8,64}\.js$/i', $v1Wb) === 1, 'v1 workbox name must be valid hex');
+
         $b1 = $this->createReleaseBundle($v1Dir, 'rel-v1', $this->baseReleaseFiles('v1', [
             'assets/oldchunk-11112222.js' => "/* old chunk */\n",
             'assets/stillsw-33334444.js' => "/* still in sw */\n",
@@ -593,18 +612,27 @@ final class DeployTestRunner
         $dEarly = json_decode($cEarly['stdout'], true);
         $this->assert(($dEarly['quarantined'] ?? -1) === 0, 'Asset retired < 7 days ago must NOT be quarantined');
         $this->assert(is_file($sb['root'] . '/assets/oldchunk-11112222.js'), 'oldchunk deleted too early');
+        $this->assert(is_file($sb['root'] . '/' . $v1Wb), 'old owned workbox deleted too early');
+
+        $oldChunkSha = (string) hash_file('sha256', $sb['root'] . '/assets/oldchunk-11112222.js');
+        $oldWbSha = (string) hash_file('sha256', $sb['root'] . '/' . $v1Wb);
 
         file_put_contents($sb['state'] . '/retired.json', json_encode([
             'assets/oldchunk-11112222.js' => time() - 8 * 86400,
             'assets/stillsw-33334444.js' => time() - 8 * 86400,
-            'workbox-v1abcdef12.js' => time() - 8 * 86400,
+            $v1Wb => time() - 8 * 86400,
         ]));
 
         $cLate = $this->execDeploy(['cleanup', '--root=' . $sb['root'], '--state=' . $sb['state'], '--zip=' . $b2['zip'], '--json']);
         $this->assert($cLate['code'] === 0, 'late cleanup failed: ' . $cLate['stderr']);
         $dLate = json_decode($cLate['stdout'], true);
-        $this->assert(($dLate['quarantined'] ?? 0) >= 2, 'Expected oldchunk + owned old workbox quarantined after grace period');
+        $this->assert(($dLate['quarantined'] ?? 0) === 2, 'Expected exact 2 files (oldchunk + owned old workbox) quarantined after grace period');
+        $qDir = (string) ($dLate['quarantine_dir'] ?? '');
+        $this->assert($qDir !== '' && is_dir($qDir) && !str_starts_with($qDir, $sb['root'] . '/'), 'Quarantine dir missing or inside webroot');
         $this->assert(!is_file($sb['root'] . '/assets/oldchunk-11112222.js'), 'oldchunk should be quarantined after 8 days');
+        $this->assert(!is_file($sb['root'] . '/' . $v1Wb), 'owned old workbox should be quarantined after 8 days');
+        $this->assert(is_file($qDir . '/assets/oldchunk-11112222.js') && hash_file('sha256', $qDir . '/assets/oldchunk-11112222.js') === $oldChunkSha, 'oldchunk quarantine backup SHA-256 mismatch');
+        $this->assert(is_file($qDir . '/' . $v1Wb) && hash_file('sha256', $qDir . '/' . $v1Wb) === $oldWbSha, 'owned old workbox quarantine backup SHA-256 mismatch');
         $this->assert(is_file($sb['root'] . '/assets/stillsw-33334444.js'), 'SW-referenced asset MUST remain protected even after grace');
     }
 
@@ -784,6 +812,7 @@ final class DeployTestRunner
         // Unowned workbox file present on host (not in manifest)
         $unownedWb = 'workbox-deadbeef99.js';
         file_put_contents($sb['root'] . '/' . $unownedWb, "/* unowned pre-existing workbox */\n");
+        $unownedSha = (string) hash_file('sha256', $sb['root'] . '/' . $unownedWb);
         file_put_contents($sb['state'] . '/retired.json', json_encode([$unownedWb => time() - 10 * 86400]));
 
         // plan MUST list it under unknown_host_files
@@ -795,9 +824,11 @@ final class DeployTestRunner
         // cleanup WITHOUT --confirm-unowned MUST NOT quarantine it
         $c1 = $this->execDeploy(['cleanup', '--root=' . $sb['root'], '--state=' . $sb['state'], '--zip=' . $bundle['zip'], '--json']);
         $this->assert($c1['code'] === 0, 'cleanup without confirmation failed');
+        $dc1 = json_decode($c1['stdout'], true);
+        $this->assert(($dc1['quarantined'] ?? -1) === 0, 'Unowned workbox cleanup without confirmation must report quarantined=0');
         $this->assert(is_file($sb['root'] . '/' . $unownedWb), 'Unowned workbox must NOT be quarantined without owner confirmation');
 
-        // cleanup WITH explicit --confirm-unowned=<file> quarantines it cleanly
+        // cleanup WITH explicit --confirm-unowned=<file> quarantines it cleanly and preserves verified SHA-256 backup
         $c2 = $this->execDeploy([
             'cleanup',
             '--root=' . $sb['root'],
@@ -807,7 +838,14 @@ final class DeployTestRunner
             '--json',
         ]);
         $this->assert($c2['code'] === 0, 'cleanup with --confirm-unowned failed: ' . $c2['stderr']);
+        $dc2 = json_decode($c2['stdout'], true);
+        $this->assert(is_array($dc2) && ($dc2['status'] ?? '') === 'SUCCESS', 'Expected cleanup SUCCESS status for confirmed unowned workbox');
+        $this->assert(($dc2['quarantined'] ?? 0) === 1, 'Expected quarantined=1 in JSON output for confirmed unowned workbox');
+        $qDir = (string) ($dc2['quarantine_dir'] ?? '');
+        $this->assert($qDir !== '' && is_dir($qDir) && !str_starts_with($qDir, $sb['root'] . '/'), 'Quarantine dir missing or inside public_html');
         $this->assert(!is_file($sb['root'] . '/' . $unownedWb), 'Explicitly confirmed unowned workbox should be quarantined');
+        $this->assert(is_file($qDir . '/' . $unownedWb), 'Quarantined backup of unowned workbox missing in quarantine_dir');
+        $this->assert(hash_file('sha256', $qDir . '/' . $unownedWb) === $unownedSha, 'Quarantined backup SHA-256 mismatch for unowned workbox');
     }
 
     private function testApplyManualEditConflictProtection(): void
@@ -934,6 +972,153 @@ final class DeployTestRunner
         $this->assert($rBlockedCrash['code'] === 2, 'Repeat --once-key after simulated crash must return exit 2');
         $bcData = json_decode($rBlockedCrash['stdout'], true);
         $this->assert(($bcData['status'] ?? '') === 'ONCE_KEY_BLOCKED', 'Expected ONCE_KEY_BLOCKED status after prior crash');
+    }
+
+    private function testCleanupNoopRecordsRetirementTimestamps(): void
+    {
+        $sb = $this->makeSandbox();
+        $v1Dir = $sb['releases'] . '/v1';
+        $v2Dir = $sb['releases'] . '/v2';
+        mkdir($v1Dir, 0755, true);
+        mkdir($v2Dir, 0755, true);
+
+        $v1Wb = $this->workboxName('v1');
+        $b1 = $this->createReleaseBundle($v1Dir, 'rel-v1', $this->baseReleaseFiles('v1', [
+            'assets/needclock-a1b2c3d4.js' => "/* needs retirement clock */\n",
+            'assets/keepinsw-e5f60718.js' => "/* still referenced in live sw */\n",
+        ]));
+        $this->assert($this->execDeploy(['apply', '--root=' . $sb['root'], '--state=' . $sb['state'], '--zip=' . $b1['zip']])['code'] === 0, 'v1 apply failed');
+
+        $b2 = $this->createReleaseBundle($v2Dir, 'rel-v2', $this->baseReleaseFiles('v2', [
+            'sw.js' => "self.__WB_MANIFEST=[{url:\"assets/app-v2hash1234.js\",revision:null},{url:\"assets/keepinsw-e5f60718.js\",revision:null}];\n",
+        ]));
+        $this->assert($this->execDeploy(['apply', '--root=' . $sb['root'], '--state=' . $sb['state'], '--zip=' . $b2['zip']])['code'] === 0, 'v2 apply failed');
+
+        // Add a confirmed unowned workbox without any retirement timestamp & wipe retired.json
+        $confirmedWb = 'workbox-cafebabe12.js';
+        file_put_contents($sb['root'] . '/' . $confirmedWb, "/* confirmed unowned wb */\n");
+        if (is_file($sb['state'] . '/retired.json')) {
+            unlink($sb['state'] . '/retired.json');
+        }
+
+        // First cleanup returns NO_OP (hard 7-day grace NOT bypassed), yet MUST record retirement timestamps!
+        $c1 = $this->execDeploy([
+            'cleanup',
+            '--root=' . $sb['root'],
+            '--state=' . $sb['state'],
+            '--zip=' . $b2['zip'],
+            '--confirm-unowned=' . $confirmedWb,
+            '--json',
+        ]);
+        $this->assert($c1['code'] === 0, 'cleanup NO_OP timestamp recording failed: ' . $c1['stderr']);
+        $d1 = json_decode($c1['stdout'], true);
+        $this->assert(($d1['status'] ?? '') === 'NO_OP', 'Expected NO_OP before 7-day grace expires');
+        $this->assert(($d1['quarantined'] ?? -1) === 0, 'Must NOT quarantine before 7-day grace expires');
+        $this->assert(($d1['retirement_timestamps_recorded'] ?? 0) >= 3, 'Expected retirement timestamps recorded on NO_OP');
+
+        $retiredAfter1 = json_decode((string) file_get_contents($sb['state'] . '/retired.json'), true);
+        $this->assert(is_array($retiredAfter1), 'retired.json must be written on cleanup NO_OP');
+        $this->assert(isset($retiredAfter1['assets/needclock-a1b2c3d4.js']), 'Missing retirement timestamp for assets/needclock-a1b2c3d4.js');
+        $this->assert(isset($retiredAfter1[$v1Wb]), 'Missing retirement timestamp for owned old workbox');
+        $this->assert(isset($retiredAfter1[$confirmedWb]), 'Missing retirement timestamp for confirmed unowned workbox');
+        $this->assert(!isset($retiredAfter1['assets/keepinsw-e5f60718.js']), 'SW-referenced asset MUST NOT get a retirement timestamp');
+        $this->assert(is_file($sb['root'] . '/assets/needclock-a1b2c3d4.js'), 'needclock asset must remain until >= 7 days');
+        $this->assert(is_file($sb['root'] . '/' . $confirmedWb), 'confirmed unowned workbox must remain until >= 7 days');
+
+        // Second immediate cleanup must remain NO_OP and preserve exact original timestamps
+        sleep(1);
+        $c2 = $this->execDeploy([
+            'cleanup',
+            '--root=' . $sb['root'],
+            '--state=' . $sb['state'],
+            '--zip=' . $b2['zip'],
+            '--confirm-unowned=' . $confirmedWb,
+            '--json',
+        ]);
+        $this->assert($c2['code'] === 0, 'second cleanup NO_OP failed');
+        $d2 = json_decode($c2['stdout'], true);
+        $this->assert(($d2['status'] ?? '') === 'NO_OP' && ($d2['retirement_timestamps_recorded'] ?? -1) === 0, 'Second cleanup should not re-record existing timestamps');
+        $retiredAfter2 = json_decode((string) file_get_contents($sb['state'] . '/retired.json'), true);
+        $this->assert($retiredAfter2['assets/needclock-a1b2c3d4.js'] === $retiredAfter1['assets/needclock-a1b2c3d4.js'], 'Existing retirement timestamp must never be overwritten');
+    }
+
+    private function testVerifyRejectsIncompleteOrMalformedManifests(): void
+    {
+        $sb = $this->makeSandbox();
+        $bundle = $this->createReleaseBundle($sb['releases'], 'rel-verify-strict', $this->baseReleaseFiles('v1'));
+        $this->assert($this->execDeploy(['apply', '--root=' . $sb['root'], '--state=' . $sb['state'], '--zip=' . $bundle['zip']])['code'] === 0, 'apply failed');
+
+        $baseManifest = json_decode((string) file_get_contents($bundle['manifest']), true);
+        $this->assert(is_array($baseManifest), 'Failed reading base manifest');
+
+        $hasIssueType = static function (array $decoded, string $type): bool {
+            foreach (($decoded['issues'] ?? []) as $iss) {
+                if (($iss['type'] ?? '') === $type) {
+                    return true;
+                }
+            }
+            return false;
+        };
+
+        // A. Incomplete manifest missing required core file (sw.js)
+        $mMissingSw = $baseManifest;
+        unset($mMissingSw['files']['sw.js']);
+        $mMissingSw['package']['fileCount'] = count($mMissingSw['files']);
+        $pA = $sb['releases'] . '/manifest-missing-sw.json';
+        file_put_contents($pA, json_encode($mMissingSw));
+        $rA = $this->execDeploy(['verify', '--root=' . $sb['root'], '--state=' . $sb['state'], '--manifest=' . $pA, '--json']);
+        $dA = json_decode($rA['stdout'], true);
+        $this->assert($rA['code'] !== 0 && $hasIssueType($dA, 'incomplete_manifest_missing_required'), 'verify must reject manifest missing required sw.js');
+
+        // B. Incomplete manifest missing assets/
+        $mNoAssets = $baseManifest;
+        foreach (array_keys($mNoAssets['files']) as $k) {
+            if (str_starts_with((string) $k, 'assets/')) {
+                unset($mNoAssets['files'][$k]);
+            }
+        }
+        $mNoAssets['package']['fileCount'] = count($mNoAssets['files']);
+        $pB = $sb['releases'] . '/manifest-no-assets.json';
+        file_put_contents($pB, json_encode($mNoAssets));
+        $rB = $this->execDeploy(['verify', '--root=' . $sb['root'], '--state=' . $sb['state'], '--manifest=' . $pB, '--json']);
+        $dB = json_decode($rB['stdout'], true);
+        $this->assert($rB['code'] !== 0 && $hasIssueType($dB, 'incomplete_manifest_missing_assets'), 'verify must reject manifest missing assets/');
+
+        // C. Malformed non-64-hex hash
+        $mBadHash = $baseManifest;
+        $mBadHash['files']['index.html']['sha256'] = 'not-a-valid-sha256';
+        $pC = $sb['releases'] . '/manifest-bad-hash.json';
+        file_put_contents($pC, json_encode($mBadHash));
+        $rC = $this->execDeploy(['verify', '--root=' . $sb['root'], '--state=' . $sb['state'], '--manifest=' . $pC, '--json']);
+        $dC = json_decode($rC['stdout'], true);
+        $this->assert($rC['code'] !== 0 && $hasIssueType($dC, 'invalid_manifest_entry'), 'verify must reject manifest with invalid sha256 entry');
+
+        // D. package.fileCount mismatch
+        $mBadCount = $baseManifest;
+        $mBadCount['package']['fileCount'] = 999;
+        $pD = $sb['releases'] . '/manifest-bad-count.json';
+        file_put_contents($pD, json_encode($mBadCount));
+        $rD = $this->execDeploy(['verify', '--root=' . $sb['root'], '--state=' . $sb['state'], '--manifest=' . $pD, '--json']);
+        $dD = json_decode($rD['stdout'], true);
+        $this->assert($rD['code'] !== 0 && $hasIssueType($dD, 'manifest_file_count_mismatch'), 'verify must reject manifest with mismatched package.fileCount');
+
+        // E. Protected path included in manifest
+        $mProtected = $baseManifest;
+        $mProtected['files']['config.php'] = ['sha256' => str_repeat('a', 64), 'sizeBytes' => 16];
+        $mProtected['package']['fileCount'] = count($mProtected['files']);
+        $pE = $sb['releases'] . '/manifest-protected.json';
+        file_put_contents($pE, json_encode($mProtected));
+        $rE = $this->execDeploy(['verify', '--root=' . $sb['root'], '--state=' . $sb['state'], '--manifest=' . $pE, '--json']);
+        $dE = json_decode($rE['stdout'], true);
+        $this->assert($rE['code'] !== 0 && $hasIssueType($dE, 'protected_path_in_manifest'), 'verify must reject manifest containing protected path config.php');
+
+        // F. Incomplete state/manifest.json (missing required robots.txt)
+        $stateManifest = json_decode((string) file_get_contents($sb['state'] . '/manifest.json'), true);
+        unset($stateManifest['robots.txt']);
+        file_put_contents($sb['state'] . '/manifest.json', json_encode($stateManifest));
+        $rF = $this->execDeploy(['verify', '--root=' . $sb['root'], '--state=' . $sb['state'], '--json']);
+        $dF = json_decode($rF['stdout'], true);
+        $this->assert($rF['code'] !== 0 && $hasIssueType($dF, 'incomplete_manifest_missing_required'), 'verify must reject incomplete state/manifest.json');
     }
 
     private function removeTree(string $dir): void

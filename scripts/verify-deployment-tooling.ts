@@ -430,6 +430,7 @@ function main(): void {
   const phpCode = fs.readFileSync(phpDeployerPath, 'utf-8');
   const phpTestCode = fs.readFileSync(phpTestPath, 'utf-8');
   const requiredPhpPatterns: Array<[string, RegExp]> = [
+    ['deployer_version_1_1_3', /public\s+const\s+VERSION\s*=\s*'1\.1\.3';/],
     ['strict_types', /declare\(strict_types=1\);/],
     ['cli_only_403_guard', /PHP_SAPI\s*!==\s*'cli'[\s\S]{0,160}http_response_code\(403\)/],
     ['php81_guard', /PHP_VERSION_ID\s*<\s*80100/],
@@ -437,22 +438,34 @@ function main(): void {
     ['flock_nonblocking', /flock\([^)]*LOCK_EX\s*\|\s*LOCK_NB/],
     ['once_key_crash_safe_guard', /ONCE_KEY_BLOCKED/],
     ['min_grace_7_days', /MIN_GRACE_DAYS\s*=\s*7;/],
+    ['workbox_strict_hex_regex', /WORKBOX_REGEX\s*=\s*'\/\^workbox-\[0-9a-f\]\{8,64\}\\\.js\$\/i';/],
     ['cleanup_installed_release_match', /current-release\.json/],
+    ['cleanup_noop_retirement_persistence', /retirement_timestamps_recorded/],
     ['apply_manual_edit_conflict_guard', /managed_file_manually_modified_on_host/],
     ['confirm_overwrite_flag', /--confirm-overwrite/],
     ['confirm_unowned_flag', /--confirm-unowned/],
     ['verify_requires_valid_manifest', /missing_valid_manifest/],
+    ['verify_strict_manifest_completeness', /incomplete_manifest_missing_required/],
+    ['verify_strict_manifest_schema', /invalid_manifest_schema/],
+    ['verify_strict_protected_manifest_rejection', /protected_path_in_manifest/],
     ['commands_all_five', /'plan'\s*=>[\s\S]*'apply'\s*=>[\s\S]*'cleanup'\s*=>[\s\S]*'rollback'\s*=>[\s\S]*'verify'\s*=>/],
     ['no_hardcoded_private_username', /^(?!.*miuiraqn).*$/s],
   ];
-  const failedPhpPatterns = requiredPhpPatterns
-    .filter(([, re]) => !re.test(phpCode))
-    .map(([label]) => label);
+  const requiredPhpTestPatterns: Array<[string, RegExp]> = [
+    ['test_clearstatcache_after_proc_close', /proc_close\(\$proc\);\s*clearstatcache\(true\);/],
+    ['test_hex_workbox_generator', /private\s+function\s+workboxName\(/],
+    ['test_23_cleanup_noop_retirement', /23_cleanup_noop_records_retirement_timestamps_and_sw_grace/],
+    ['test_24_verify_incomplete_manifest', /24_verify_rejects_incomplete_or_malformed_manifests/],
+  ];
+  const failedPhpPatterns = [
+    ...requiredPhpPatterns.filter(([, re]) => !re.test(phpCode)).map(([label]) => label),
+    ...requiredPhpTestPatterns.filter(([, re]) => !re.test(phpTestCode)).map(([label]) => label),
+  ];
   record(
     'php_deployer_security_invariants',
     failedPhpPatterns.length === 0,
     failedPhpPatterns.length === 0
-      ? 'CLI-only 403, PHP 8.1+, ZipArchive, flock, crash-safe once-key, >=7d grace, release-matched cleanup, apply conflict guard, strict verify manifest, all 5 commands, and zero hardcoded usernames verified'
+      ? 'v1.1.3 invariants verified (CLI-only 403, PHP 8.1+, ZipArchive, flock, crash-safe once-key, >=7d grace, strict hex Workbox, cleanup NO_OP retirement tracking, apply conflict guard, strict complete verify manifest, clearstatcache + 24 tests, zero private usernames)'
       : `Failed invariants: ${failedPhpPatterns.join(', ')}`
   );
 

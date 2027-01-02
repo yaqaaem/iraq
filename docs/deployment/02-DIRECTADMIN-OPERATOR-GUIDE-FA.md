@@ -35,8 +35,8 @@
 │       ├── public_html/                 ← وب‌روت واقعی سایت (مسیر --root)
 │       └── iraqyar-deploy-state/        ← وضعیت خصوصی 0700، قفل flock، ژورنال و قرنطینه (خودکار ساخته می‌شود)
 ├── iraqyar-deploy/
-│   ├── iraqyar-deploy.php               ← از directadmin-deployment-tools.zip
-│   ├── test-iraqyar-deploy.php          ← مجموعه ۲۲ آزمون ایزوله (از directadmin-deployment-tools.zip)
+│   ├── iraqyar-deploy.php               ← نسخه ابزار v1.1.3 (از directadmin-deployment-tools.zip)
+│   ├── test-iraqyar-deploy.php          ← مجموعه ۲۴ آزمون ایزوله (از directadmin-deployment-tools.zip)
 │   ├── deploy-config.php                ← کپی ویرایش‌شده از deploy-config.example.php (مجوز 0600)
 │   └── README-FA.md
 ├── iraqyar-releases/
@@ -53,21 +53,21 @@
 
 ## ۳. اجرای مجموعه آزمون PHP روی محیط ایزوله و موقت (بدون دست‌زدن به `public_html`)
 
-بسته `directadmin-deployment-tools.zip` شامل فایل `test-iraqyar-deploy.php` (۲۲ آزمون خودکار کامل) است. این اسکریپت **هرگز به `public_html` واقعی دست نمی‌زند** و تمام آزمون‌ها را داخل یک پوشه موقت اختصاصی اجرا و در پایان پاک‌سازی می‌کند.
+بسته `directadmin-deployment-tools.zip` شامل فایل `test-iraqyar-deploy.php` (۲۴ آزمون خودکار کامل) است. این اسکریپت **هرگز به `public_html` واقعی دست نمی‌زند** و تمام آزمون‌ها را داخل یک پوشه موقت اختصاصی اجرا و در پایان پاک‌سازی می‌کند.
 
 ### اجرا در Terminal/SSH:
 ```bash
-/usr/local/php82/bin/php "$HOME/iraqyar-deploy/test-iraqyar-deploy.php" --tmp="$HOME/iraqyar-tmp"
+/usr/local/php81/bin/php "$HOME/iraqyar-deploy/test-iraqyar-deploy.php" --tmp="$HOME/iraqyar-tmp"
 ```
 
 ### اجرا از طریق Cron Job یک‌باره در DirectAdmin (وقتی دسترسی SSH ندارید):
 1. پوشه‌های `/home/YOUR_DA_USER/iraqyar-logs` و `/home/YOUR_DA_USER/iraqyar-tmp` را بسازید.
 2. یک Cron یک‌باره برای چند دقیقه بعد با دستور زیر ثبت کنید:
    ```bash
-   /usr/local/php82/bin/php /home/YOUR_DA_USER/iraqyar-deploy/test-iraqyar-deploy.php \
+   /usr/local/php81/bin/php /home/YOUR_DA_USER/iraqyar-deploy/test-iraqyar-deploy.php \
      --tmp=/home/YOUR_DA_USER/iraqyar-tmp > /home/YOUR_DA_USER/iraqyar-logs/deploy-test.out 2>&1
    ```
-3. فایل `/home/YOUR_DA_USER/iraqyar-logs/deploy-test.out` را در File Manager بررسی کنید؛ باید `Summary: 22 passed, 0 failed.` را ببینید.
+3. فایل `/home/YOUR_DA_USER/iraqyar-logs/deploy-test.out` را در File Manager بررسی کنید؛ باید `Summary: 24 passed, 0 failed.` را ببینید.
 4. **بلافاصله این Cron Job موقت را از DirectAdmin حذف کنید.**
 
 ---
@@ -104,7 +104,7 @@ php "$HOME/iraqyar-deploy/iraqyar-deploy.php" apply \
 - در پایان یک **شناسه تراکنش** چاپ می‌شود؛ آن را یادداشت کنید.
 
 ### گام ۳: راستی‌آزمایی پس از انتشار (`verify`)
-`verify` تنها در صورت وجود **Manifest معتبر** (فایل `--manifest` یا `state/manifest.json`) و تطابق ۱۰۰٪ فایل‌ها و هش‌ها نتیجه `PASS` می‌دهد؛ در نبود Manifest معتبر همیشه `FAIL` برمی‌گرداند:
+`verify` تنها در صورت وجود **Manifest معتبر، سالم و کامل** (دارای ساختار درست، تطابق `fileCount`، هش‌های ۶۴ رقمی معتبر، بدون مسیرهای محافظت‌شده و شامل همه فایل‌های هسته و `assets/`) و تطابق ۱۰۰٪ فایل‌ها نتیجه `PASS` می‌دهد؛ در نبود Manifest معتبر یا ناقص بودن آن همیشه `FAIL` برمی‌گرداند:
 
 ```bash
 php "$HOME/iraqyar-deploy/iraqyar-deploy.php" verify \
@@ -116,7 +116,7 @@ php "$HOME/iraqyar-deploy/iraqyar-deploy.php" verify \
 ### گام ۴ (اختیاری و با فرمان صریح): پاک‌سازی به قرنطینه (`cleanup`)
 - **شرط تطابق نسخه فعال**: `cleanup` تنها زمانی مجاز است که فایل ZIP ورودی **دقیقاً با نسخه نصب‌شده فعلی** (`current-release.json` و فایل‌های زنده هاست) مطابقت داشته باشد.
 - **بررسی فایل‌های واقعی هاست**: `cleanup` علاوه بر محتوای ZIP، فایل‌های زنده `sw.js` و `.htaccess` روی خود `public_html` را مستقیماً بررسی می‌کند.
-- **حداقل مهلت ۷ روزه غیرقابل کاهش**: حداقل مقدار `--grace-days` برابر `7` روز است و امکان کاهش آن به کمتر از ۷ روز وجود ندارد.
+- **حداقل مهلت ۷ روزه غیرقابل کاهش و ثبت امن زمان بازنشستگی**: حداقل مقدار `--grace-days` برابر `7` روز است و امکان کاهش آن به کمتر از ۷ روز وجود ندارد. برای فایل‌های واجد شرایط قدیمی که هنوز تاریخ بازنشستگی ندارند، `cleanup` حتی در حالت `NO_OP` زمان شروع مهلت را در `retired.json` ثبت می‌کند (بدون دور زدن مهلت ۷ روزه و بدون ثبت زمان بازنشستگی برای فایل‌هایی که هنوز در `sw.js` زنده ارجاع دارند).
 - **حفاظت فایل‌های ناشناخته (حتی Workboxهای قدیمی)**: هیچ فایل ناشناخته‌ای (از جمله `workbox-*.js` بدون مالکیت ثبت‌شده در Manifest) بدون تأیید صریح `--confirm-unowned=<filename>` قرنطینه نمی‌شود.
 
 ```bash
@@ -137,7 +137,7 @@ php "$HOME/iraqyar-deploy/iraqyar-deploy.php" cleanup \
 
 ### مرحله الف: اجرای `plan` با Cron یک‌باره
 ```bash
-/usr/local/php82/bin/php /home/YOUR_DA_USER/iraqyar-deploy/iraqyar-deploy.php plan \
+/usr/local/php81/bin/php /home/YOUR_DA_USER/iraqyar-deploy/iraqyar-deploy.php plan \
   --config=/home/YOUR_DA_USER/iraqyar-deploy/deploy-config.php \
   --zip=/home/YOUR_DA_USER/iraqyar-releases/v1.1.1/public_html.zip \
   --log=/home/YOUR_DA_USER/iraqyar-logs/deploy.log >> /home/YOUR_DA_USER/iraqyar-logs/deploy-plan.out 2>&1
@@ -146,7 +146,7 @@ php "$HOME/iraqyar-deploy/iraqyar-deploy.php" cleanup \
 
 ### مرحله ب: اجرای `apply` با محافظ `--once-key`
 ```bash
-/usr/local/php82/bin/php /home/YOUR_DA_USER/iraqyar-deploy/iraqyar-deploy.php apply \
+/usr/local/php81/bin/php /home/YOUR_DA_USER/iraqyar-deploy/iraqyar-deploy.php apply \
   --config=/home/YOUR_DA_USER/iraqyar-deploy/deploy-config.php \
   --zip=/home/YOUR_DA_USER/iraqyar-releases/v1.1.1/public_html.zip \
   --once-key=release-v1.1.1 \

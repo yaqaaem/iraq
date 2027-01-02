@@ -48,7 +48,7 @@ final class DeployException extends RuntimeException
 
 final class IraqYarDeployer
 {
-    public const VERSION = '1.1.2';
+    public const VERSION = '1.1.3';
     public const MIN_GRACE_DAYS = 7;
     public const MAX_UNCOMPRESSED_BYTES = 524288000; // 500 MiB
     public const MAX_ARCHIVE_ENTRIES = 5000;
@@ -1728,7 +1728,51 @@ final class IraqYarDeployer
                     true
                 );
 
+                // Safely compute next retired.json map:
+                // - Keep existing retired entries ONLY if not back in release and NOT referenced by live/staged sw.js
+                // - Record retirement start timestamp ($now) for newly deferred eligible hashed assets / workbox files
+                //   that do not yet have a retirement timestamp (NEVER overwriting earlier timestamps, NEVER bypassing
+                //   the hard 7-day minimum grace period, and NEVER marking sw.js-referenced assets as retired).
+                $swReferenced = $eval['sw_referenced'];
+                $nextRetired = [];
+                foreach ($retired as $k => $ts) {
+                    if (is_string($k) && !isset($newFiles[$k]) && !isset($swReferenced[$k]) && is_numeric($ts)) {
+                        $nextRetired[$k] = (float) $ts;
+                    }
+                }
+                $newlyRetiredPaths = [];
+                foreach ($eval['deferred'] as $rel) {
+                    if (isset($swReferenced[$rel])) {
+                        continue;
+                    }
+                    if (
+                        preg_match(self::WORKBOX_REGEX, $rel) === 1
+                        || (str_starts_with($rel, 'assets/') && preg_match(self::OLD_ASSET_REGEX, basename($rel)) === 1)
+                    ) {
+                        if (!isset($nextRetired[$rel])) {
+                            $nextRetired[$rel] = $now;
+                            $newlyRetiredPaths[] = $rel;
+                        }
+                    }
+                }
+                ksort($nextRetired, SORT_STRING);
+
+                $normalizedOldRetired = [];
+                foreach ($retired as $k => $ts) {
+                    if (is_string($k) && is_numeric($ts)) {
+                        $normalizedOldRetired[$k] = (float) $ts;
+                    }
+                }
+                ksort($normalizedOldRetired, SORT_STRING);
+
                 if ($eval['quarantine'] === []) {
+                    if ($nextRetired !== $normalizedOldRetired) {
+                        self::atomicWriteJson($state . '/retired.json', $nextRetired);
+                        $this->logLine(
+                            'RETIRED_TIMESTAMPS_UPDATED recorded=' . count($newlyRetiredPaths)
+                            . ' total_tracked=' . count($nextRetired)
+                        );
+                    }
                     if ($onceMarkerPath !== null) {
                         self::atomicWriteJson($onceMarkerPath, [
                             'once_key' => (string) $opts['once_key'],
@@ -1743,17 +1787,20 @@ final class IraqYarDeployer
                         'mode' => 'cleanup',
                         'quarantined' => 0,
                         'deferred' => count($eval['deferred']),
+                        'retirement_timestamps_recorded' => count($newlyRetiredPaths),
+                        'newly_retired_paths' => $newlyRetiredPaths,
                         'conflicts_preserved' => $eval['conflicts'],
                     ];
                     $this->emitOutput(
                         $opts['json'],
                         $payload,
-                        'CLEANUP NO-OP: 0 files eligible for quarantine (deferred=' . count($eval['deferred']) . ', conflicts=' . count($eval['conflicts']) . ').'
+                        'CLEANUP NO-OP: 0 files eligible for quarantine (deferred=' . count($eval['deferred'])
+                        . ', retirement_timestamps_recorded=' . count($newlyRetiredPaths)
+                        . ', conflicts=' . count($eval['conflicts']) . ').'
                     );
                     return 0;
                 }
 
-                $nextRetired = $retired;
                 foreach ($eval['quarantine'] as $q) {
                     unset($nextRetired[$q['path']]);
                 }
@@ -1788,6 +1835,8 @@ final class IraqYarDeployer
                     'quarantined' => count($eval['quarantine']),
                     'quarantine_dir' => $state . '/transactions/' . $txId . '/original',
                     'deferred' => count($eval['deferred']),
+                    'retirement_timestamps_recorded' => count($newlyRetiredPaths),
+                    'newly_retired_paths' => $newlyRetiredPaths,
                     'conflicts_preserved' => $eval['conflicts'],
                 ];
                 $msg = "CLEANUP SUCCESS. Transaction: {$txId} | Quarantined: " . count($eval['quarantine'])
@@ -2162,20 +2211,67 @@ final class IraqYarDeployer
         }
 
         // Verify managed files against specified --manifest or state/manifest.json.
-        // A valid non-empty manifest is MANDATORY for verify to report PASS.
+        // A valid, complete, schema-conforming manifest is MANDATORY for verify to report PASS.
         $expectedMap = [];
         $manifestSource = 'none';
         if ($opts['manifest'] !== null && $opts['manifest'] !== '') {
             $manifestSource = (string) $opts['manifest'];
-            if (!is_file($manifestSource)) {
+            if (!is_file($manifestSource) || !is_readable($manifestSource)) {
                 $issues[] = ['type' => 'missing_valid_manifest', 'path' => $manifestSource];
             } else {
                 try {
                     $mData = self::readJson($manifestSource);
-                    $filesNode = is_array($mData['files'] ?? null) ? $mData['files'] : [];
-                    foreach ($filesNode as $rel => $meta) {
-                        if (is_array($meta) && is_string($meta['sha256'] ?? null) && preg_match('/^[0-9a-f]{64}$/i', $meta['sha256']) === 1) {
-                            $expectedMap[(string) $rel] = strtolower($meta['sha256']);
+                    if (!is_array($mData) || !is_array($mData['files'] ?? null)) {
+                        $issues[] = ['type' => 'invalid_manifest_schema', 'path' => $manifestSource];
+                    } else {
+                        $filesNode = $mData['files'];
+                        if (isset($mData['package'])) {
+                            if (!is_array($mData['package'])) {
+                                $issues[] = ['type' => 'invalid_manifest_schema', 'path' => $manifestSource];
+                            } else {
+                                if (
+                                    array_key_exists('fileCount', $mData['package'])
+                                    && (!is_int($mData['package']['fileCount']) || $mData['package']['fileCount'] !== count($filesNode))
+                                ) {
+                                    $issues[] = ['type' => 'manifest_file_count_mismatch', 'path' => $manifestSource];
+                                }
+                                if (
+                                    array_key_exists('sha256', $mData['package'])
+                                    && (
+                                        !is_string($mData['package']['sha256'])
+                                        || preg_match('/^[0-9a-f]{64}$/i', $mData['package']['sha256']) !== 1
+                                    )
+                                ) {
+                                    $issues[] = ['type' => 'invalid_manifest_schema', 'path' => $manifestSource];
+                                }
+                            }
+                        }
+
+                        foreach ($filesNode as $rel => $meta) {
+                            if (!is_string($rel) || $rel === '') {
+                                $issues[] = ['type' => 'invalid_manifest_entry', 'path' => (string) $rel];
+                                continue;
+                            }
+                            try {
+                                $safeRel = self::checkedRel($rel);
+                            } catch (DeployException $e) {
+                                $issues[] = ['type' => 'invalid_manifest_entry', 'path' => $rel];
+                                continue;
+                            }
+                            if (self::isProtected($safeRel)) {
+                                $issues[] = ['type' => 'protected_path_in_manifest', 'path' => $safeRel];
+                                continue;
+                            }
+                            $shaValid = is_array($meta)
+                                && is_string($meta['sha256'] ?? null)
+                                && preg_match('/^[0-9a-f]{64}$/i', $meta['sha256']) === 1;
+                            $sizeValid = is_array($meta)
+                                && (!array_key_exists('sizeBytes', $meta) || (is_int($meta['sizeBytes']) && $meta['sizeBytes'] >= 0));
+                            if (!$shaValid || !$sizeValid) {
+                                $issues[] = ['type' => 'invalid_manifest_entry', 'path' => $safeRel];
+                                continue;
+                            }
+                            $expectedMap[$safeRel] = strtolower((string) $meta['sha256']);
                         }
                     }
                 } catch (Throwable $e) {
@@ -2185,12 +2281,30 @@ final class IraqYarDeployer
         } elseif (is_file($state . '/manifest.json')) {
             $manifestSource = $state . '/manifest.json';
             try {
-                $mData = self::readJson($manifestSource, []);
-                if (is_array($mData)) {
+                $mData = self::readJson($manifestSource);
+                if (!is_array($mData) || array_is_list($mData)) {
+                    $issues[] = ['type' => 'invalid_manifest_schema', 'path' => $manifestSource];
+                } else {
                     foreach ($mData as $rel => $sha) {
-                        if (is_string($sha) && preg_match('/^[0-9a-f]{64}$/i', $sha) === 1) {
-                            $expectedMap[(string) $rel] = strtolower($sha);
+                        if (!is_string($rel) || $rel === '') {
+                            $issues[] = ['type' => 'invalid_manifest_entry', 'path' => (string) $rel];
+                            continue;
                         }
+                        try {
+                            $safeRel = self::checkedRel($rel);
+                        } catch (DeployException $e) {
+                            $issues[] = ['type' => 'invalid_manifest_entry', 'path' => $rel];
+                            continue;
+                        }
+                        if (self::isProtected($safeRel)) {
+                            $issues[] = ['type' => 'protected_path_in_manifest', 'path' => $safeRel];
+                            continue;
+                        }
+                        if (!is_string($sha) || preg_match('/^[0-9a-f]{64}$/i', $sha) !== 1) {
+                            $issues[] = ['type' => 'invalid_manifest_entry', 'path' => $safeRel];
+                            continue;
+                        }
+                        $expectedMap[$safeRel] = strtolower($sha);
                     }
                 }
             } catch (Throwable $e) {
@@ -2200,6 +2314,23 @@ final class IraqYarDeployer
 
         if ($expectedMap === []) {
             $issues[] = ['type' => 'missing_valid_manifest', 'path' => $manifestSource];
+        } else {
+            // Manifest MUST cover every core REQUIRED_FILE and at least one assets/ entry (reject partial manifests)
+            foreach (self::REQUIRED_FILES as $req) {
+                if (!isset($expectedMap[$req])) {
+                    $issues[] = ['type' => 'incomplete_manifest_missing_required', 'path' => $req];
+                }
+            }
+            $hasAssetEntry = false;
+            foreach (array_keys($expectedMap) as $k) {
+                if (str_starts_with($k, 'assets/')) {
+                    $hasAssetEntry = true;
+                    break;
+                }
+            }
+            if (!$hasAssetEntry) {
+                $issues[] = ['type' => 'incomplete_manifest_missing_assets', 'path' => 'assets/'];
+            }
         }
 
         $verifiedFiles = 0;
@@ -2413,7 +2544,7 @@ final class IraqYarDeployer
     private function printUsage(): void
     {
         echo <<<TEXT
-IraqYar Safe DirectAdmin PHP CLI Deployer v1.1.2
+IraqYar Safe DirectAdmin PHP CLI Deployer v1.1.3
 
 Usage:
   php /home/USERNAME/iraqyar-deploy/iraqyar-deploy.php <command> [options]
