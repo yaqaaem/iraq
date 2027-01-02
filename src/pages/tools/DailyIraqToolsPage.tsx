@@ -13,6 +13,7 @@ import {
   ShieldAlert,
   Smartphone,
   Trash2,
+  Volume2,
   Wifi,
   X,
 } from 'lucide-react';
@@ -159,6 +160,28 @@ export const DailyIraqToolsPage: React.FC<DailyIraqToolsPageProps> = ({
   onBack,
 }) => {
   const { showToast } = useToast();
+
+  const speakArabic = (arabicText: string) => {
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
+      showToast('مرورگر شما از پخش صوتی پشتیبانی نمی‌کند.');
+      return;
+    }
+    try {
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(arabicText);
+      const voices = window.speechSynthesis.getVoices();
+      const arVoice =
+        voices.find((v) => v.lang.toLowerCase().startsWith('ar-iq')) ||
+        voices.find((v) => v.lang.toLowerCase().startsWith('ar-sa')) ||
+        voices.find((v) => v.lang.toLowerCase().startsWith('ar'));
+      if (arVoice) utter.voice = arVoice;
+      utter.lang = arVoice?.lang || 'ar-IQ';
+      utter.rate = 0.92;
+      window.speechSynthesis.speak(utter);
+    } catch {
+      showToast('پخش تلفظ عربی در این مرورگر در دسترس نیست.');
+    }
+  };
 
   const fetchedIqd = dataset.rates?.records.find((r) => r.currency === 'IQD')?.tomanPerUnit ?? null;
   const effectiveIqdToman = manualRates.iqdToman ?? fetchedIqd;
@@ -889,6 +912,16 @@ export const DailyIraqToolsPage: React.FC<DailyIraqToolsPageProps> = ({
                     >
                       <Maximize2 className="size-3.5" aria-hidden="true" />
                       <span>نمایش بزرگ</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => speakArabic(p.ar)}
+                      title="شنیدن تلفظ عربی"
+                      aria-label={`شنیدن تلفظ ${p.fa}`}
+                      className="jk-btn !min-h-[34px] !px-2.5 !text-xs"
+                    >
+                      <Volume2 className="size-3.5" aria-hidden="true" />
+                      <span className="hidden sm:inline">تلفظ</span>
                     </button>
                     <button
                       type="button"

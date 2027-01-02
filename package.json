@@ -1,12 +1,12 @@
 {
   "name": "emam-my",
   "private": true,
-  "version": "6.0.0",
+  "version": "1.0.4",
   "type": "module",
   "scripts": {
     "dev": "tsx server.ts",
     "start": "node server.ts",
-    "build": "node scripts/bump-build.mjs && vite build && node scripts/pack-public-html.mjs",
+    "build": "node scripts/bump-build.mjs && vite build && node scripts/generate-seo-assets.mjs && node scripts/pack-public-html.mjs",
     "preview": "vite preview --port 3000 --host 0.0.0.0",
     "lint": "tsc --noEmit",
     "test": "vitest run"
@@ -14,6 +14,10 @@
   "dependencies": {
     "@firebase/eslint-plugin-security-rules": "^0.0.2",
     "@fontsource/amiri": "^5.3.1",
+    "@fontsource/ibm-plex-sans-arabic": "^6.0.1",
+    "@fontsource/lalezar": "^6.0.2",
+    "@fontsource/noto-naskh-arabic": "^6.0.1",
+    "@fontsource/readex-pro": "^6.0.2",
     "@fontsource/vazirmatn": "^5.2.5",
     "@google/genai": "^3.12.0",
     "@types/express": "^5.0.6",

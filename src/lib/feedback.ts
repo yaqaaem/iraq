@@ -97,7 +97,7 @@ const ROUTE_DATA_MAP: Record<string, RouteDataMapping> = {
   '#/tool/62': { dataFile: 'تابلوی مستقیم نرخ پروازها', sectionTitle: 'استعلام نرخ پروازهای تهران و مشهد ↔ نجف' },
   '#/tool/63': { dataFile: 'data/rates.json', sectionTitle: 'محاسبه‌گر و راهنمای کاپوتاژ خودرو' },
   '#/tool/64': { dataFile: 'data/guides-admin.json', sectionTitle: 'راهنمای آی‌پی ایران و دسترسی به بانک‌ها' },
-  '#/community/ziyarat': { dataFile: 'پایگاه‌داده جامعه (Firestore)', sectionTitle: 'زیارت رایگان شب‌های جمعه کربلا' },
+  '#/community/ziyarat': { dataFile: 'پایگاه‌داده جامعه (Firestore)', sectionTitle: 'هم‌سفری رایگان عتبات و مرزها (صلواتی)' },
   '#/community/translators': { dataFile: 'پایگاه‌داده جامعه (Firestore)', sectionTitle: 'سامانه درخواست و اعلام آمادگی مترجم' },
   '#/community/needs': { dataFile: 'پایگاه‌داده جامعه (Firestore)', sectionTitle: 'نیازمندی‌های ایرانیان در عراق' },
   '#/community/kindness': { dataFile: 'پایگاه‌داده جامعه (Firestore)', sectionTitle: 'دیوار مهربانی ایرانیان در عراق' },

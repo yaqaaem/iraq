@@ -184,7 +184,7 @@ export const StrategicScenariosPage: React.FC<StrategicScenariosPageProps> = ({
     },
     'community-hub': {
       title: 'شبکه جامعه و همیاری ایرانیان عراق',
-      subtitle: 'دسترسی متمرکز به هم‌سفری زیارت کربلا، مترجم، نیازمندی‌ها، دیوار مهربانی، کتاب‌یار و خدمات فارسی‌زبان.',
+      subtitle: 'دسترسی متمرکز به هم‌سفری رایگان عتبات و مرزها، مترجم، نیازمندی‌ها، دیوار مهربانی، کتاب‌یار و خدمات فارسی‌زبان.',
     },
     'hawza-hub': {
       title: 'حوزه‌یار نجف — مرکز جامع طلاب',
@@ -853,7 +853,7 @@ export const StrategicScenariosPage: React.FC<StrategicScenariosPageProps> = ({
         <div className="space-y-5">
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {[
-              { title: 'زیارت رایگان شب جمعه کربلا', desc: 'اعلام صندلی خالی صلواتی و هم‌سفری زائران', route: '#/community/ziyarat', badge: 'آنلاین' },
+              { title: 'هم‌سفری رایگان عتبات و مرزها', desc: 'نجف، کربلا، کاظمین، سامرا و مرزهای مهران، شلمچه، چذابه (اهواز) و خسروی', route: '#/community/ziyarat', badge: 'آنلاین' },
               { title: 'درخواست و معرفی مترجم عربی↔فارسی', desc: 'مترجم بیمارستان، اداره اقامت، مسکن و حقوقی (جهادی یا حق‌الزحمه‌ای)', route: '#/community/translators', badge: 'آنلاین' },
               { title: 'نیازمندی‌ها، مسکن و هم‌خانه', desc: 'آگهی‌های مسکن، هم‌خانه، لوازم منزل و خدمات در شهرهای عراق', route: '#/community/needs', badge: 'آنلاین' },
               { title: 'دیوار مهربانی ایرانیان عراق', desc: 'اهدای رایگان لوازم و کتاب یا ثبت محترمانه نیاز', route: '#/community/kindness', badge: 'آنلاین' },

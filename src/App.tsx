@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { Suspense, lazy, useCallback, useEffect, useState } from 'react';
 import { AuthModal } from './components/AuthModal';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { FeedbackModal } from './components/FeedbackModal';
@@ -13,54 +13,64 @@ import type { FeedbackContextTarget } from './lib/feedback';
 import { clearUserState, loadUserState, saveUserState } from './lib/storage';
 import {
   applyThemeToDocument,
+  normalizeColorPalette,
+  normalizeFontFamily,
   normalizeVisualTheme,
   persistVisualThemeCache,
 } from './lib/themeManager';
-import { AdminReviewPage } from './pages/AdminReviewPage';
-import { BookmarksPage } from './pages/BookmarksPage';
-import { ClassifiedsPage } from './pages/community/ClassifiedsPage';
-import { KindnessWallPage } from './pages/community/KindnessWallPage';
-import { TalabehBoardPage } from './pages/community/TalabehBoardPage';
-import { TranslatorsPage } from './pages/community/TranslatorsPage';
-import { ZiyaratCarpoolPage } from './pages/community/ZiyaratCarpoolPage';
-import { DirectoryPage } from './pages/DirectoryPage';
-import { DossiersPage } from './pages/DossiersPage';
-import { FeedbackPage } from './pages/FeedbackPage';
-import { GuidePage } from './pages/GuidePage';
 import { HomePage } from './pages/HomePage';
-import { LinksPage } from './pages/LinksPage';
-import { NewcomerPage } from './pages/NewcomerPage';
-import { PopularToolsPage } from './pages/PopularToolsPage';
-import {
-  StrategicScenariosPage,
-  type ScenarioSlug,
-} from './pages/scenarios/StrategicScenariosPage';
-import { SettingsPage } from './pages/SettingsPage';
-import { BudgetPage } from './pages/tools/BudgetPage';
-import { CabotagePage } from './pages/tools/CabotagePage';
-import { CalendarToolsPage } from './pages/tools/CalendarToolsPage';
-import { CurrencyToolsPage } from './pages/tools/CurrencyToolsPage';
-import { DailyIraqToolsPage } from './pages/tools/DailyIraqToolsPage';
-import { DateDeadlinePage } from './pages/tools/DateDeadlinePage';
-import { DocWatermarkPage } from './pages/tools/DocWatermarkPage';
-import { DocumentReminderPage } from './pages/tools/DocumentReminderPage';
-import { EconomyAndUtilitySuitePage } from './pages/tools/EconomyAndUtilitySuitePage';
-import { FinanceExtrasPage } from './pages/tools/FinanceExtrasPage';
-import { FlightDealsPage } from './pages/tools/FlightDealsPage';
-import { GoldComparePage } from './pages/tools/GoldComparePage';
-import { HawzaAndCultureSuitePage } from './pages/tools/HawzaAndCultureSuitePage';
-import { HawzaNoticesPage } from './pages/tools/HawzaNoticesPage';
-import { HousingAndFamilySuitePage } from './pages/tools/HousingAndFamilySuitePage';
-import { HousingChecklistsPage } from './pages/tools/HousingChecklistsPage';
-import { IranIpGuidePage } from './pages/tools/IranIpGuidePage';
-import { LanguageAndDocsSuitePage } from './pages/tools/LanguageAndDocsSuitePage';
-import { PdfToolsPage } from './pages/tools/PdfToolsPage';
-import { ShariaFinancePage } from './pages/tools/ShariaFinancePage';
-import { ShariaToolsPage } from './pages/tools/ShariaToolsPage';
-import { TravelAndAdminSuitePage } from './pages/tools/TravelAndAdminSuitePage';
-import { TravelCostComparePage } from './pages/tools/TravelCostComparePage';
-import { UnitPriceComparePage } from './pages/tools/UnitPriceComparePage';
+import type { ScenarioSlug } from './pages/scenarios/StrategicScenariosPage';
 import type { AppUserState, CityId, DocumentReminder, LoadedDataset, TaskStatus } from './types/data';
+
+// Route-level React.lazy() code splitting (v7.0.0) — keeps initial bundle fast on slow mobile networks
+const AdminReviewPage = lazy(() => import('./pages/AdminReviewPage').then((m) => ({ default: m.AdminReviewPage })));
+const BookmarksPage = lazy(() => import('./pages/BookmarksPage').then((m) => ({ default: m.BookmarksPage })));
+const ClassifiedsPage = lazy(() => import('./pages/community/ClassifiedsPage').then((m) => ({ default: m.ClassifiedsPage })));
+const KindnessWallPage = lazy(() => import('./pages/community/KindnessWallPage').then((m) => ({ default: m.KindnessWallPage })));
+const TalabehBoardPage = lazy(() => import('./pages/community/TalabehBoardPage').then((m) => ({ default: m.TalabehBoardPage })));
+const TranslatorsPage = lazy(() => import('./pages/community/TranslatorsPage').then((m) => ({ default: m.TranslatorsPage })));
+const ZiyaratCarpoolPage = lazy(() => import('./pages/community/ZiyaratCarpoolPage').then((m) => ({ default: m.ZiyaratCarpoolPage })));
+const DirectoryPage = lazy(() => import('./pages/DirectoryPage').then((m) => ({ default: m.DirectoryPage })));
+const DossiersPage = lazy(() => import('./pages/DossiersPage').then((m) => ({ default: m.DossiersPage })));
+const FeedbackPage = lazy(() => import('./pages/FeedbackPage').then((m) => ({ default: m.FeedbackPage })));
+const GuidePage = lazy(() => import('./pages/GuidePage').then((m) => ({ default: m.GuidePage })));
+const LinksPage = lazy(() => import('./pages/LinksPage').then((m) => ({ default: m.LinksPage })));
+const NewcomerPage = lazy(() => import('./pages/NewcomerPage').then((m) => ({ default: m.NewcomerPage })));
+const PopularToolsPage = lazy(() => import('./pages/PopularToolsPage').then((m) => ({ default: m.PopularToolsPage })));
+const StrategicScenariosPage = lazy(() => import('./pages/scenarios/StrategicScenariosPage').then((m) => ({ default: m.StrategicScenariosPage })));
+const SettingsPage = lazy(() => import('./pages/SettingsPage').then((m) => ({ default: m.SettingsPage })));
+const VaultPage = lazy(() => import('./pages/VaultPage').then((m) => ({ default: m.VaultPage })));
+const BudgetPage = lazy(() => import('./pages/tools/BudgetPage').then((m) => ({ default: m.BudgetPage })));
+const CabotagePage = lazy(() => import('./pages/tools/CabotagePage').then((m) => ({ default: m.CabotagePage })));
+const CalendarToolsPage = lazy(() => import('./pages/tools/CalendarToolsPage').then((m) => ({ default: m.CalendarToolsPage })));
+const CurrencyToolsPage = lazy(() => import('./pages/tools/CurrencyToolsPage').then((m) => ({ default: m.CurrencyToolsPage })));
+const DailyIraqToolsPage = lazy(() => import('./pages/tools/DailyIraqToolsPage').then((m) => ({ default: m.DailyIraqToolsPage })));
+const DateDeadlinePage = lazy(() => import('./pages/tools/DateDeadlinePage').then((m) => ({ default: m.DateDeadlinePage })));
+const DocWatermarkPage = lazy(() => import('./pages/tools/DocWatermarkPage').then((m) => ({ default: m.DocWatermarkPage })));
+const DocumentReminderPage = lazy(() => import('./pages/tools/DocumentReminderPage').then((m) => ({ default: m.DocumentReminderPage })));
+const EconomyAndUtilitySuitePage = lazy(() => import('./pages/tools/EconomyAndUtilitySuitePage').then((m) => ({ default: m.EconomyAndUtilitySuitePage })));
+const FinanceExtrasPage = lazy(() => import('./pages/tools/FinanceExtrasPage').then((m) => ({ default: m.FinanceExtrasPage })));
+const FlightDealsPage = lazy(() => import('./pages/tools/FlightDealsPage').then((m) => ({ default: m.FlightDealsPage })));
+const GoldComparePage = lazy(() => import('./pages/tools/GoldComparePage').then((m) => ({ default: m.GoldComparePage })));
+const HawzaAndCultureSuitePage = lazy(() => import('./pages/tools/HawzaAndCultureSuitePage').then((m) => ({ default: m.HawzaAndCultureSuitePage })));
+const HawzaNoticesPage = lazy(() => import('./pages/tools/HawzaNoticesPage').then((m) => ({ default: m.HawzaNoticesPage })));
+const HousingAndFamilySuitePage = lazy(() => import('./pages/tools/HousingAndFamilySuitePage').then((m) => ({ default: m.HousingAndFamilySuitePage })));
+const HousingChecklistsPage = lazy(() => import('./pages/tools/HousingChecklistsPage').then((m) => ({ default: m.HousingChecklistsPage })));
+const IranIpGuidePage = lazy(() => import('./pages/tools/IranIpGuidePage').then((m) => ({ default: m.IranIpGuidePage })));
+const LanguageAndDocsSuitePage = lazy(() => import('./pages/tools/LanguageAndDocsSuitePage').then((m) => ({ default: m.LanguageAndDocsSuitePage })));
+const PdfToolsPage = lazy(() => import('./pages/tools/PdfToolsPage').then((m) => ({ default: m.PdfToolsPage })));
+const ShariaFinancePage = lazy(() => import('./pages/tools/ShariaFinancePage').then((m) => ({ default: m.ShariaFinancePage })));
+const ShariaToolsPage = lazy(() => import('./pages/tools/ShariaToolsPage').then((m) => ({ default: m.ShariaToolsPage })));
+const TravelAndAdminSuitePage = lazy(() => import('./pages/tools/TravelAndAdminSuitePage').then((m) => ({ default: m.TravelAndAdminSuitePage })));
+const TravelCostComparePage = lazy(() => import('./pages/tools/TravelCostComparePage').then((m) => ({ default: m.TravelCostComparePage })));
+const UnitPriceComparePage = lazy(() => import('./pages/tools/UnitPriceComparePage').then((m) => ({ default: m.UnitPriceComparePage })));
+
+const RouteLoadingFallback: React.FC = () => (
+  <div className="jk-card p-8 flex flex-col items-center justify-center gap-3 text-center my-4">
+    <div className="size-8 rounded-full border-2 border-[var(--accent)] border-t-transparent animate-spin" />
+    <p className="text-sm font-bold text-[var(--ink-2)]">در حال بارگذاری ابزار...</p>
+  </div>
+);
 
 function getHashRoute(): string {
   const raw = window.location.hash;
@@ -104,12 +114,14 @@ const AppShell: React.FC = () => {
   }, [userState]);
 
   const activeVisualTheme = normalizeVisualTheme(userState.visualTheme);
+  const activeColorPalette = normalizeColorPalette(userState.colorPalette, activeVisualTheme);
+  const activeFontFamily = normalizeFontFamily(userState.fontFamily, activeVisualTheme);
 
-  // Sync 3-theme data-theme and light/dark mode class on <html>
+  // Sync decoupled layout, color palette, font family, and light/dark mode on <html>
   useEffect(() => {
-    applyThemeToDocument(activeVisualTheme, userState.theme);
-    persistVisualThemeCache(activeVisualTheme, userState.theme);
-  }, [activeVisualTheme, userState.theme]);
+    applyThemeToDocument(activeVisualTheme, userState.theme, activeColorPalette, activeFontFamily);
+    persistVisualThemeCache(activeVisualTheme, userState.theme, activeColorPalette, activeFontFamily);
+  }, [activeVisualTheme, activeColorPalette, activeFontFamily, userState.theme]);
 
   // Load editable public/data JSON files + optional external rates feed
   useEffect(() => {
@@ -269,6 +281,9 @@ const AppShell: React.FC = () => {
           onSelectCategory={setActiveCategory}
           dataset={dataset}
           manualRates={userState.manualRates}
+          persona={userState.persona}
+          onSelectPersona={(persona) => setUserState((prev) => ({ ...prev, persona }))}
+          visualTheme={activeVisualTheme}
           bookmarks={userState.bookmarks}
           recentIds={userState.recentIds}
           clickStats={clickStats}
@@ -276,6 +291,10 @@ const AppShell: React.FC = () => {
           onNavigate={navigate}
         />
       );
+    }
+
+    if (route === '#/vault') {
+      return <VaultPage onBack={goBack} />;
     }
 
     if (route === '#/popular') {
@@ -476,6 +495,10 @@ const AppShell: React.FC = () => {
             toolId={id}
             dataset={dataset}
             manualRates={userState.manualRates}
+            rateAlerts={userState.rateAlerts}
+            onUpdateRateAlerts={(rateAlerts) =>
+              setUserState((prev) => ({ ...prev, rateAlerts }))
+            }
             ratesFeedUrl={userState.ratesFeedUrl}
             onUpdateRatesFeedUrl={(ratesFeedUrl) =>
               setUserState((prev) => ({ ...prev, ratesFeedUrl }))
@@ -894,6 +917,9 @@ const AppShell: React.FC = () => {
         onSelectCategory={setActiveCategory}
         dataset={dataset}
         manualRates={userState.manualRates}
+        persona={userState.persona}
+        onSelectPersona={(persona) => setUserState((prev) => ({ ...prev, persona }))}
+        visualTheme={activeVisualTheme}
         bookmarks={userState.bookmarks}
         recentIds={userState.recentIds}
         clickStats={clickStats}
@@ -912,6 +938,8 @@ const AppShell: React.FC = () => {
       onCityChange={handleCityChange}
       theme={userState.theme}
       visualTheme={activeVisualTheme}
+      colorPalette={activeColorPalette}
+      fontFamily={activeFontFamily}
       onToggleTheme={() =>
         setUserState((prev) => ({
           ...prev,
@@ -928,6 +956,20 @@ const AppShell: React.FC = () => {
         setUserState((prev) => ({
           ...prev,
           visualTheme,
+          colorPalette: normalizeColorPalette(prev.colorPalette, normalizeVisualTheme(prev.visualTheme)),
+          fontFamily: normalizeFontFamily(prev.fontFamily, normalizeVisualTheme(prev.visualTheme)),
+        }))
+      }
+      onSelectColorPalette={(colorPalette) =>
+        setUserState((prev) => ({
+          ...prev,
+          colorPalette,
+        }))
+      }
+      onSelectFontFamily={(fontFamily) =>
+        setUserState((prev) => ({
+          ...prev,
+          fontFamily,
         }))
       }
       bookmarks={userState.bookmarks}
@@ -939,7 +981,7 @@ const AppShell: React.FC = () => {
       reloadingData={reloadingData}
       fixtureActive={dataset.fixtureActive}
     >
-      {renderPage()}
+      <Suspense fallback={<RouteLoadingFallback />}>{renderPage()}</Suspense>
 
       <SearchModal
         open={searchOpen}

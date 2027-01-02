@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-25",
+  "updatedAt": "2027-01-01",
   "policy": "هرگاه اطلاعیه تأییدشده جدید وجود نداشته باشد، رابط کاربری باید صریحاً پیام «اطلاعات تأییدشده جدید در دسترس نیست» نشان دهد.",
   "hawzaStatus": {
     "status": "unknown",
@@ -10,7 +10,7 @@
   "stipendAnnouncements": [],
   "borderLiveStatus": [],
   "telegramGroupsDirectory": {
-    "note": "برای پیشگیری از درج لینک‌های نامعتبر یا تبلیغاتی، فهرست گروه‌های تلگرامی باید با بررسی انسانی مدیر و همراه با تاریخ آخرین بررسی و دکمه گزارش لینک خراب تکمیل شود.",
+    "note": "برای پیشگیری از درج لینک‌های نامعتبر یا تبلیغاتی، فهرست گروه‌ها و کانال‌های تلگرامی با بررسی مدیر و همراه با دکمه گزارش لینک خراب تکمیل می‌شود.",
     "categories": [
       "گروه‌های ایرانیان نجف",
       "گروه‌های طلاب و دروس نجف",
@@ -20,8 +20,96 @@
     ],
     "verifiedOfficialChannelsOnly": [
       {
+        "title": "کنسولیار نجف | Najaf Consulyar",
+        "url": "https://t.me/NajafConsulyar",
+        "topic": "کانال تلگرامی خدمات کنسولی",
+        "desc": "اطلاع‌رسانی و راهنمای خدمات کنسولی، گذرنامه و امور ایرانیان مقیم نجف اشرف.",
+        "city": "نجف",
+        "alsoInHawza": false,
+        "source": {
+          "title": "t.me/NajafConsulyar",
+          "url": "https://t.me/NajafConsulyar",
+          "checkedAt": "2027-01-01",
+          "status": "verified"
+        }
+      },
+      {
+        "title": "مكتب ممثل الإمام الخامنئي \"دام ظله\" في العراق",
+        "url": "https://t.me/WilayahIraq",
+        "topic": "کانال تلگرامی رسمی",
+        "desc": "کانال رسمی تلگرامی دفتر نماینده مقام معظم رهبری در عراق؛ اطلاعیه‌ها، اخبار و برنامه‌های دفتر.",
+        "city": "سراسری عراق",
+        "alsoInHawza": true,
+        "source": {
+          "title": "t.me/WilayahIraq",
+          "url": "https://t.me/WilayahIraq",
+          "checkedAt": "2027-01-01",
+          "status": "verified"
+        }
+      },
+      {
+        "title": "طلاب ایرانی نجف و عراق",
+        "url": "https://t.me/tollabnajaf",
+        "topic": "گروه تلگرامی طلاب",
+        "desc": "گروه تلگرامی طلاب ایرانی مقیم نجف اشرف و عراق برای همفکری، پرسش‌وپاسخ و همیاری روزمره.",
+        "city": "نجف",
+        "alsoInHawza": true,
+        "source": {
+          "title": "t.me/tollabnajaf",
+          "url": "https://t.me/tollabnajaf",
+          "checkedAt": "2027-01-01",
+          "status": "verified"
+        }
+      },
+      {
+        "title": "الدروس الحوزوية في النجف الأشرف",
+        "url": "https://t.me/bhbgcx",
+        "topic": "کانال تلگرامی دروس حوزه",
+        "desc": "اطلاع‌رسانی و اشتراک‌گذاری دروس حوزوی و برنامه‌های علمی در حوزه علمیه نجف اشرف.",
+        "city": "نجف",
+        "alsoInHawza": true,
+        "source": {
+          "title": "t.me/bhbgcx",
+          "url": "https://t.me/bhbgcx",
+          "checkedAt": "2027-01-01",
+          "status": "verified"
+        }
+      },
+      {
+        "title": "رجالات الحوزة العلمية | النجف الأشرف",
+        "url": "https://t.me/alhawzat_aleilmia",
+        "topic": "کانال تلگرامی حوزه علمیه",
+        "desc": "معرفی بزرگان، اخبار و محتوای مرتبط با رجالات حوزه علمیه نجف اشرف.",
+        "city": "نجف",
+        "alsoInHawza": true,
+        "source": {
+          "title": "t.me/alhawzat_aleilmia",
+          "url": "https://t.me/alhawzat_aleilmia",
+          "checkedAt": "2027-01-01",
+          "status": "verified"
+        }
+      },
+      {
+        "title": "حوزة الإمام الخميني",
+        "url": "https://t.me/imam_khomeini_s",
+        "topic": "کانال تلگرامی حوزوی",
+        "desc": "کانال تلگرامی حوزة الإمام الخميني؛ اخبار، دروس و اطلاعیه‌های علمی و حوزوی.",
+        "city": "نجف",
+        "alsoInHawza": true,
+        "source": {
+          "title": "t.me/imam_khomeini_s",
+          "url": "https://t.me/imam_khomeini_s",
+          "checkedAt": "2027-01-01",
+          "status": "verified"
+        }
+      },
+      {
         "title": "کانال رسمی جامعه المصطفی نمایندگی عراق",
         "url": "https://t.me/miuiraq",
+        "topic": "کانال رسمی تأییدشده",
+        "desc": "کانال اطلاع‌رسانی جامعه المصطفی العالمیه — نمایندگی عراق.",
+        "city": "سراسری عراق",
+        "alsoInHawza": true,
         "source": {
           "title": "miuiraq.net",
           "url": "https://miuiraq.net/",

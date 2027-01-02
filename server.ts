@@ -1,6 +1,16 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import express from 'express';
+import {
+  parseCharterBoardPrice,
+  parseMrBilitApiPrice,
+  parsePatehApiPrice,
+  parsePatehSsrPrice,
+  parseRespinaSsrPrice,
+  parseSafarmarketApiPrice,
+  selectBestFlightQuote,
+  type FlightProviderQuote,
+} from './src/lib/flightParsers';
 
 const PORT = Number(process.env.PORT) || 3000;
 const IS_PROD = process.env.NODE_ENV === 'production';
@@ -88,13 +98,21 @@ export interface FlightDealItem {
   airlineOrProvider: string;
   dateHint: string;
   aiNoteFa: string;
+  priceType?: string;
   bookingUrl?: string;
+  quotedProvidersFa?: string[];
+  providerQuotes?: Array<{ provider: string; priceToman: number; url: string }>;
   alternativeLinks?: Array<{ label: string; url: string }>;
 }
 
 interface FlightDealsPayload {
   ok: true;
   deals: FlightDealItem[];
+  pricedRoutesCount?: number;
+  liveRoutesCount?: number;
+  totalRoutesCount?: number;
+  activeProviders?: string[];
+  checkedProvidersCount?: number;
   summaryFa: string;
   fetchedAt: string;
   sources: GroundedSource[];
@@ -118,57 +136,6 @@ function toPositiveNumber(val: unknown): number | null {
   return null;
 }
 
-function parseCharterThousands(raw: string): number | null {
-  const persianDigits = '۰۱۲۳۴۵۶۷۸۹';
-  const arabicDigits = '٠١٢٣٤٥٦٧٨٩';
-  let ascii = '';
-  for (const ch of raw) {
-    const pIdx = persianDigits.indexOf(ch);
-    const aIdx = arabicDigits.indexOf(ch);
-    if (pIdx >= 0) ascii += String(pIdx);
-    else if (aIdx >= 0) ascii += String(aIdx);
-    else ascii += ch;
-  }
-  const digits = ascii.replace(/[^\d]/g, '');
-  if (!digits) return null;
-  const val = Number(digits);
-  if (!Number.isFinite(val) || val <= 0) return null;
-  if (val >= 500 && val <= 60_000) return val * 1000;
-  if (val >= 500_000 && val <= 60_000_000) return val;
-  if (val > 60_000_000 && val <= 600_000_000) return Math.round(val / 10);
-  return null;
-}
-
-function extractCharterRoutePrice(html: string, slug: string): number | null {
-  const escaped = slug.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const re = new RegExp(`<a[^>]+href=["'][^"']*${escaped}["'][^>]*>([\\s\\S]{0,700}?)<\\/a>`, 'gi');
-  const prices: number[] = [];
-  let match: RegExpExecArray | null;
-  while ((match = re.exec(html)) !== null) {
-    const inner = match[1] ?? '';
-    const pm = inner.match(/<span[^>]*class=["'][^"']*price[^"']*["'][^>]*>([\s\S]*?)<\/span>/i);
-    if (pm?.[1]) {
-      const stripped = pm[1].replace(/<[^>]*>/g, '');
-      const parsed = parseCharterThousands(stripped);
-      if (parsed !== null) prices.push(parsed);
-    }
-  }
-  return prices.length > 0 ? Math.min(...prices) : null;
-}
-
-function extractCharterRoutePageMinPrice(html: string): number | null {
-  const prices: number[] = [];
-  const priceSpanRe = /<span[^>]*class=["'][^"']*(?:price|cost|amount)[^"']*["'][^>]*>([\s\S]*?)<\/span>/gi;
-  let m: RegExpExecArray | null;
-  while ((m = priceSpanRe.exec(html)) !== null) {
-    const stripped = (m[1] ?? '').replace(/<[^>]*>/g, '');
-    const parsed = parseCharterThousands(stripped);
-    if (parsed !== null && parsed >= 2_000_000 && parsed <= 45_000_000) {
-      prices.push(parsed);
-    }
-  }
-  return prices.length > 0 ? Math.min(...prices) : null;
-}
 
 function classifyDealTier(
   foundPrice: number | null,
@@ -574,57 +541,140 @@ const FLIGHT_ROUTES: Array<{
   routeTitleFa: string;
   originFa: string;
   destinationFa: string;
+  originIata: string;
+  destIata: string;
+  patehOrigin: string;
+  patehDest: string;
+  patehUrl: string;
+  respinaUrl: string;
   charterSlug: string;
   charterUrl: string;
+  kishzoomUrl: string;
   alibabaUrl: string;
   mrbilitUrl: string;
   sepehrUrl: string;
+  safarmarketUrl: string;
 }> = [
   {
     code: 'THR-NJF',
     routeTitleFa: 'تهران ← نجف',
     originFa: 'تهران',
     destinationFa: 'نجف',
+    originIata: 'THR',
+    destIata: 'NJF',
+    patehOrigin: 'IKA',
+    patehDest: 'NJF',
+    patehUrl: 'https://www.pateh.com/flight/int-ika-njf/',
+    respinaUrl: 'https://respina24.ir/flight/IKA-NJF',
     charterSlug: 'Ticket-Tehran-Najaf.html',
-    charterUrl: 'https://www.charter724.com/Ticket-Tehran-Najaf.html',
+    charterUrl: 'https://kish4.ir/Ticket-Tehran-Najaf.html',
+    kishzoomUrl: 'https://kishzoom.com/Ticket-Tehran-Najaf.html',
     alibabaUrl: 'https://www.alibaba.ir/international/THR-NJF',
     mrbilitUrl: 'https://mrbilit.com/flights/THR-NJF',
     sepehrUrl: 'https://sepehr360.ir/fa/flight/THR-NJF',
+    safarmarketUrl: 'https://safarmarket.com/flights/thr-njf',
   },
   {
     code: 'NJF-THR',
     routeTitleFa: 'نجف ← تهران',
     originFa: 'نجف',
     destinationFa: 'تهران',
+    originIata: 'NJF',
+    destIata: 'THR',
+    patehOrigin: 'NJF',
+    patehDest: 'IKA',
+    patehUrl: 'https://www.pateh.com/flight/int-njf-ika/',
+    respinaUrl: 'https://respina24.ir/flight/NJF-IKA',
     charterSlug: 'Ticket-Najaf-Tehran.html',
-    charterUrl: 'https://www.charter724.com/Ticket-Najaf-Tehran.html',
+    charterUrl: 'https://kish4.ir/Ticket-Najaf-Tehran.html',
+    kishzoomUrl: 'https://kishzoom.com/Ticket-Najaf-Tehran.html',
     alibabaUrl: 'https://www.alibaba.ir/international/NJF-THR',
     mrbilitUrl: 'https://mrbilit.com/flights/NJF-THR',
     sepehrUrl: 'https://sepehr360.ir/fa/flight/NJF-THR',
+    safarmarketUrl: 'https://safarmarket.com/flights/njf-thr',
   },
   {
     code: 'MHD-NJF',
     routeTitleFa: 'مشهد ← نجف',
     originFa: 'مشهد',
     destinationFa: 'نجف',
+    originIata: 'MHD',
+    destIata: 'NJF',
+    patehOrigin: 'MHD',
+    patehDest: 'NJF',
+    patehUrl: 'https://www.pateh.com/flight/int-mhd-njf/',
+    respinaUrl: 'https://respina24.ir/flight/MHD-NJF',
     charterSlug: 'Ticket-Mashhad-Najaf.html',
-    charterUrl: 'https://www.charter724.com/Ticket-Mashhad-Najaf.html',
+    charterUrl: 'https://kish4.ir/Ticket-Mashhad-Najaf.html',
+    kishzoomUrl: 'https://kishzoom.com/Ticket-Mashhad-Najaf.html',
     alibabaUrl: 'https://www.alibaba.ir/international/MHD-NJF',
     mrbilitUrl: 'https://mrbilit.com/flights/MHD-NJF',
     sepehrUrl: 'https://sepehr360.ir/fa/flight/MHD-NJF',
+    safarmarketUrl: 'https://safarmarket.com/flights/mhd-njf',
   },
   {
     code: 'NJF-MHD',
     routeTitleFa: 'نجف ← مشهد',
     originFa: 'نجف',
     destinationFa: 'مشهد',
+    originIata: 'NJF',
+    destIata: 'MHD',
+    patehOrigin: 'NJF',
+    patehDest: 'MHD',
+    patehUrl: 'https://www.pateh.com/flight/int-njf-mhd/',
+    respinaUrl: 'https://respina24.ir/flight/NJF-MHD',
     charterSlug: 'Ticket-Najaf-Mashhad.html',
-    charterUrl: 'https://www.charter724.com/Ticket-Najaf-Mashhad.html',
+    charterUrl: 'https://kish4.ir/Ticket-Najaf-Mashhad.html',
+    kishzoomUrl: 'https://kishzoom.com/Ticket-Najaf-Mashhad.html',
     alibabaUrl: 'https://www.alibaba.ir/international/NJF-MHD',
     mrbilitUrl: 'https://mrbilit.com/flights/NJF-MHD',
     sepehrUrl: 'https://sepehr360.ir/fa/flight/NJF-MHD',
+    safarmarketUrl: 'https://safarmarket.com/flights/njf-mhd',
   },
 ];
+
+const FLIGHT_BROWSER_HEADERS = {
+  'User-Agent':
+    'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+  Accept: 'text/html,application/xhtml+xml,application/json;q=0.9,*/*;q=0.8',
+  'Accept-Language': 'fa-IR,fa;q=0.9,en;q=0.8',
+};
+
+async function fetchFlightText(url: string, timeoutMs = 8_500): Promise<string | null> {
+  try {
+    const res = await fetch(url, {
+      headers: FLIGHT_BROWSER_HEADERS,
+      signal: AbortSignal.timeout(timeoutMs),
+    });
+    if (!res.ok) return null;
+    return await res.text();
+  } catch {
+    return null;
+  }
+}
+
+async function fetchFlightJson(
+  url: string,
+  options: { method?: 'GET' | 'POST'; body?: unknown; extraHeaders?: Record<string, string>; timeoutMs?: number } = {},
+): Promise<unknown | null> {
+  try {
+    const res = await fetch(url, {
+      method: options.method ?? 'GET',
+      headers: {
+        ...FLIGHT_BROWSER_HEADERS,
+        Accept: 'application/json, text/plain, */*',
+        ...(options.body ? { 'Content-Type': 'application/json' } : {}),
+        ...(options.extraHeaders ?? {}),
+      },
+      body: options.body ? JSON.stringify(options.body) : undefined,
+      signal: AbortSignal.timeout(options.timeoutMs ?? 9_000),
+    });
+    if (!res.ok) return null;
+    return await res.json();
+  } catch {
+    return null;
+  }
+}
 
 async function createApp() {
   const app = express();
@@ -680,6 +730,66 @@ async function createApp() {
   });
 
   // =========================================================================
+  // API 0.5: 30-Day Rate History (v7.0.0)
+  // =========================================================================
+  app.get('/api/rates-history', (req, res) => {
+    res.setHeader('Cache-Control', 'no-store, max-age=0');
+    const rawDays = Number(req.query.days ?? 30);
+    const days = Number.isFinite(rawDays) ? Math.max(1, Math.min(180, Math.round(rawDays))) : 30;
+    const historyFile = path.join(STATS_DIR, 'rates-history.json');
+    let points: Array<Record<string, unknown>> = [];
+    try {
+      if (fs.existsSync(historyFile)) {
+        const parsed = JSON.parse(fs.readFileSync(historyFile, 'utf-8'));
+        if (Array.isArray(parsed)) points = parsed;
+      }
+    } catch {
+      points = [];
+    }
+
+    const active = loadRatesRecord();
+    if (active) {
+      const d = active.data;
+      const iqd = toPositiveNumber(d.tomanPerDinar);
+      const usd = toPositiveNumber(d.tomanPerDollar);
+      if (iqd && usd) {
+        const pairs = (d.pairs && typeof d.pairs === 'object' ? d.pairs : {}) as Record<string, Record<string, unknown>>;
+        const div = (d.divergence && typeof d.divergence === 'object' ? d.divergence : null) as Record<string, unknown> | null;
+        const today = new Date().toISOString().slice(0, 10);
+        const todayPoint = {
+          date: today,
+          jalaliDate: typeof d.updatedAt === 'string' ? d.updatedAt : '',
+          iqd1000Toman: Math.round(iqd * 1000),
+          usdToman: Math.round(usd),
+          iraqParallelPer100Usd: toPositiveNumber(pairs.usd_iqd_parallel?.per100),
+          cbiOfficialPerUsd: toPositiveNumber(pairs.usd_iqd_official?.rate),
+          divergencePct: typeof div?.deltaPct === 'number' ? div.deltaPct : null,
+          gold18kToman: toPositiveNumber(d.tehranGold18kToman),
+        };
+        const existingIdx = points.findIndex((p) => p.date === today);
+        if (existingIdx >= 0) points[existingIdx] = todayPoint;
+        else points.push(todayPoint);
+        points = points.slice(-180);
+        try {
+          if (!fs.existsSync(STATS_DIR)) fs.mkdirSync(STATS_DIR, { recursive: true });
+          fs.writeFileSync(historyFile, JSON.stringify(points, null, 2), 'utf-8');
+        } catch {
+          // non-fatal
+        }
+      }
+    }
+
+    const sliced = points.slice(-days);
+    res.json({
+      ok: true,
+      days,
+      count: sliced.length,
+      points: sliced,
+      serverTimeUtc: new Date().toISOString(),
+    });
+  });
+
+  // =========================================================================
   // API 1: Zero-AI Live Gold Lookup (Schema v3 + genuine ?refresh=1)
   // =========================================================================
   app.get('/api/gold-live', async (req, res) => {
@@ -711,18 +821,18 @@ async function createApp() {
   });
 
   // =========================================================================
-  // API 2: Zero-AI Direct Flight Fare Lookup (Charter724 HTML + Route Fallback)
+  // API 2: Resilient 6-Source Concurrent Flight Fare Lookup (v7.1.0)
   // =========================================================================
   app.get('/api/flight-deals', async (req, res) => {
     res.setHeader('Cache-Control', 'no-store, max-age=0');
     const force = req.query.refresh === '1';
     const now = Date.now();
 
-    if (flightCache && !force && now < flightCache.expiresAt) {
+    if (flightCache && !force && now < flightCache.expiresAt && (flightCache.data.pricedRoutesCount ?? 0) > 0) {
       res.json({ ...flightCache.data, cached: true, stale: false });
       return;
     }
-    if (flightCache && force && now - flightCache.lastForceAt < 25_000) {
+    if (flightCache && force && (flightCache.data.pricedRoutesCount ?? 0) > 0 && now - flightCache.lastForceAt < 25_000) {
       res.json({
         ...flightCache.data,
         cached: true,
@@ -732,42 +842,254 @@ async function createApp() {
       return;
     }
 
-    const html = (await fetchTextWithTimeout('https://www.charter724.com/', 12_000)) ?? '';
-    const fetchOk = html.length > 500;
+    const depDate = new Date(now + 2 * 86_400_000).toISOString().slice(0, 10);
+    const quotesByRoute = new Map<FlightDealItem['routeCode'], FlightProviderQuote[]>();
+    for (const r of FLIGHT_ROUTES) quotesByRoute.set(r.code, []);
+    const activeProviders = new Set<string>();
 
-    if (!fetchOk && flightCache) {
-      res.json({
-        ...flightCache.data,
-        cached: true,
-        stale: true,
-        staleNoticeFa: 'اتصال لحظه‌ای به تابلوی پروازها برقرار نشد؛ آخرین نرخ‌های ذخیره‌شده نمایش داده می‌شود.',
-      });
-      return;
+    // Phase 1: Concurrent multi-provider fetch across 5 independent sources (direct 200 canonical URLs)
+    const [c724Html, kzHtml, ...routeResults] = await Promise.all([
+      fetchFlightText('https://kish4.ir/', 8_000).then((html) => html ?? fetchFlightText('https://www.charter724.com/', 6_000)),
+      fetchFlightText('https://kishzoom.com/', 8_000),
+      ...FLIGHT_ROUTES.map(async (route) => {
+        const [patehHtml, respinaHtml, mrbilitJson] = await Promise.all([
+          fetchFlightText(route.patehUrl, 8_000),
+          fetchFlightText(route.respinaUrl, 8_000),
+          fetchFlightJson('https://flight.atighgasht.com/api/Flights', {
+            method: 'POST',
+            timeoutMs: 9_000,
+            body: {
+              AdultCount: 1,
+              ChildCount: 0,
+              InfantCount: 0,
+              CabinClass: 'All',
+              Routes: [{ OriginCode: route.originIata, DestinationCode: route.destIata, DepartureDate: depDate }],
+              BilitType: 'All',
+              IncludeClosed: false,
+            },
+          }),
+        ]);
+        return { route, patehHtml, respinaHtml, mrbilitJson };
+      }),
+    ]);
+
+    for (const { route, patehHtml, respinaHtml, mrbilitJson } of routeResults) {
+      const bucket = quotesByRoute.get(route.code)!;
+      if (c724Html) {
+        const p = parseCharterBoardPrice(c724Html, route.charterSlug);
+        if (p !== null) {
+          bucket.push({
+            providerId: 'charter724',
+            providerLabelFa: 'چارتر۷۲۴',
+            priceToman: p,
+            dateHintFa: 'کف نرخ تابلوی چارتر روزهای نزدیک',
+            bookingUrl: route.charterUrl,
+            kind: 'calendar_floor',
+          });
+          activeProviders.add('چارتر۷۲۴');
+        }
+      }
+      if (kzHtml) {
+        const p = parseCharterBoardPrice(kzHtml, route.charterSlug);
+        if (p !== null) {
+          bucket.push({
+            providerId: 'kishzoom',
+            providerLabelFa: 'کیش‌زوم',
+            priceToman: p,
+            dateHintFa: 'کف نرخ تابلوی چارتر روزهای نزدیک',
+            bookingUrl: route.kishzoomUrl,
+            kind: 'calendar_floor',
+          });
+          activeProviders.add('کیش‌زوم');
+        }
+      }
+      if (patehHtml) {
+        const p = parsePatehSsrPrice(patehHtml);
+        if (p !== null) {
+          bucket.push({
+            providerId: 'pateh',
+            providerLabelFa: 'پته',
+            priceToman: p,
+            dateHintFa: 'کمترین نرخ تقویم پروازهای نزدیک',
+            bookingUrl: route.patehUrl,
+            kind: 'calendar_floor',
+          });
+          activeProviders.add('پته');
+        }
+      }
+      if (respinaHtml) {
+        const p = parseRespinaSsrPrice(respinaHtml);
+        if (p !== null) {
+          bucket.push({
+            providerId: 'respina24',
+            providerLabelFa: 'رسپینا۲۴',
+            priceToman: p,
+            dateHintFa: 'کمترین نرخ تقویم روزهای نزدیک',
+            bookingUrl: route.respinaUrl,
+            kind: 'calendar_floor',
+          });
+          activeProviders.add('رسپینا۲۴');
+        }
+      }
+      if (mrbilitJson) {
+        const parsed = parseMrBilitApiPrice(mrbilitJson);
+        if (parsed !== null) {
+          bucket.push({
+            providerId: 'mrbilit',
+            providerLabelFa: 'مستربلیط',
+            priceToman: parsed.priceToman,
+            airlineFa: parsed.airlineFa,
+            dateHintFa: `نرخ زنده پرواز نزدیک (${depDate})`,
+            bookingUrl: route.mrbilitUrl,
+            kind: 'live_search',
+          });
+          activeProviders.add('مستربلیط');
+        }
+      }
+    }
+
+    // Phase 2: Safarmarket Meta-Search API + Pateh Live Bridge API for any route with < 2 quotes
+    const routesNeedingBackup = FLIGHT_ROUTES.filter((r) => (quotesByRoute.get(r.code)?.length ?? 0) < 2);
+    if (routesNeedingBackup.length > 0) {
+      await Promise.all(
+        routesNeedingBackup.map(async (route) => {
+          const bucket = quotesByRoute.get(route.code)!;
+          const [smJson, patehApiJson] = await Promise.all([
+            fetchFlightJson('https://safarmarket.com/api/flight/v3/search', {
+              method: 'POST',
+              timeoutMs: 9_000,
+              extraHeaders: { Origin: 'https://safarmarket.com', Referer: 'https://safarmarket.com/' },
+              body: {
+                platform: 'WEB_DESKTOP',
+                productType: 'IFLI',
+                searchFilter: {
+                  sourceAirportCode: route.originIata,
+                  targetAirportCode: route.destIata,
+                  leaveDate: depDate,
+                  adultCount: 1,
+                  childCount: 0,
+                  infantCount: 0,
+                  economy: true,
+                  business: false,
+                },
+              },
+            }),
+            bucket.length === 0
+              ? fetchFlightJson(
+                  `https://api.pateh.com/gateway/api/v2/bridge/flight/search?origin=${route.patehOrigin}&destination=${route.patehDest}&departure_date=${depDate}&adult_count=1&child_count=0&infant_count=0&group_offers=true`,
+                  {
+                    timeoutMs: 9_000,
+                    extraHeaders: { Origin: 'https://www.pateh.com', Referer: 'https://www.pateh.com/' },
+                  },
+                )
+              : Promise.resolve(null),
+          ]);
+
+          if (smJson) {
+            const parsed = parseSafarmarketApiPrice(smJson);
+            if (parsed) {
+              bucket.push({
+                providerId: 'safarmarket',
+                providerLabelFa: 'سفرمارکت',
+                priceToman: parsed.priceToman,
+                dateHintFa: `نرخ زنده متاسرچ (${depDate})`,
+                bookingUrl: route.safarmarketUrl,
+                kind: 'live_search',
+              });
+              activeProviders.add('سفرمارکت');
+            }
+          }
+          if (patehApiJson) {
+            const parsed = parsePatehApiPrice(patehApiJson);
+            if (parsed) {
+              bucket.push({
+                providerId: 'pateh_api',
+                providerLabelFa: 'پته (API زنده)',
+                priceToman: parsed.priceToman,
+                airlineFa: parsed.airlineFa,
+                dateHintFa: `نرخ زنده پرواز نزدیک (${depDate})`,
+                bookingUrl: route.patehUrl,
+                kind: 'live_search',
+              });
+              activeProviders.add('پته');
+            }
+          }
+        }),
+      );
     }
 
     const prevBaselines = new Map<string, number>();
+    const prevDealsByCode = new Map<string, FlightDealItem>();
     if (flightCache) {
       for (const prev of flightCache.data.deals) {
         const ref = prev.normalDailyPriceToman ?? prev.foundPriceToman;
         if (ref && ref > 0) prevBaselines.set(prev.routeCode, ref);
+        if (prev.foundPriceToman && prev.foundPriceToman > 0) {
+          prevDealsByCode.set(prev.routeCode, prev);
+        }
       }
     }
 
-    let foundCount = 0;
+    let liveFoundCount = 0;
+    let totalPricedCount = 0;
     const deals: FlightDealItem[] = [];
+
     for (const route of FLIGHT_ROUTES) {
-      let foundPrice = fetchOk ? extractCharterRoutePrice(html, route.charterSlug) : null;
-      if (foundPrice === null) {
-        const routeHtml = await fetchTextWithTimeout(route.charterUrl, 7_000);
-        if (routeHtml && routeHtml.length > 500) {
-          foundPrice = extractCharterRoutePageMinPrice(routeHtml);
+      const { best, validQuotes } = selectBestFlightQuote(quotesByRoute.get(route.code) ?? []);
+      let foundPrice: number | null = null;
+      let priceType = 'unavailable';
+      let airlineOrProvider = 'جست‌وجوی مستقیم در سامانه‌های فروش';
+      let dateHint = 'درج‌نشده در تابلو — بررسی تاریخ دلخواه';
+      let aiNoteFa = 'قیمت عددی این مسیر در این نوبت از منابع فعال دریافت نشد؛ از پیوندهای مستقیم زیر نرخ روز را بررسی کنید.';
+      let bookingUrl = route.patehUrl;
+      const quotedProvidersFa: string[] = [];
+      const providerQuotes: Array<{ provider: string; priceToman: number; url: string }> = [];
+
+      if (best) {
+        foundPrice = best.priceToman;
+        liveFoundCount += 1;
+        totalPricedCount += 1;
+        priceType = validQuotes.length >= 2 ? 'multisource_verified' : 'observed_board';
+        bookingUrl = best.bookingUrl;
+
+        const seen = new Set<string>();
+        for (const q of validQuotes) {
+          if (!seen.has(q.providerLabelFa)) {
+            seen.add(q.providerLabelFa);
+            quotedProvidersFa.push(q.providerLabelFa);
+            providerQuotes.push({
+              provider: q.providerLabelFa,
+              priceToman: q.priceToman,
+              url: q.bookingUrl,
+            });
+          }
+        }
+
+        const toFa = (n: number) => String(n).replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[Number(d)]);
+        const baseLabel = best.airlineFa ? `${best.providerLabelFa} (${best.airlineFa})` : best.providerLabelFa;
+        airlineOrProvider =
+          quotedProvidersFa.length > 1 ? `${baseLabel} · کفِ ${toFa(quotedProvidersFa.length)} منبع` : baseLabel;
+        dateHint = best.dateHintFa;
+        aiNoteFa =
+          quotedProvidersFa.length > 1
+            ? `کمترین نرخ مقایسه‌شده میان ${quotedProvidersFa.join('، ')} است؛ پیش از خرید، ظرفیت لحظه‌ای و بار مجاز را بررسی کنید.`
+            : `کف نرخ دریافت‌شده از ${best.providerLabelFa} است؛ پیش از خرید، ظرفیت لحظه‌ای و بار مجاز را در صفحه فروشنده بررسی کنید.`;
+      } else {
+        const prev = prevDealsByCode.get(route.code);
+        if (prev && prev.foundPriceToman) {
+          foundPrice = prev.foundPriceToman;
+          totalPricedCount += 1;
+          priceType = 'cached_fallback';
+          airlineOrProvider = prev.airlineOrProvider;
+          dateHint = 'آخرین نرخ معتبر ذخیره‌شده (در انتظار پاسخ تازه)';
+          aiNoteFa = 'در این نوبت نرخ تازه برای این مسیر دریافت نشد؛ آخرین نرخ معتبر ذخیره‌شده نمایش داده شده است.';
+          bookingUrl = prev.bookingUrl ?? route.patehUrl;
         }
       }
-      if (foundPrice !== null) foundCount += 1;
 
       const prevRef = prevBaselines.get(route.code) ?? null;
       const normalPrice =
-        foundPrice !== null && prevRef !== null
+        foundPrice !== null && prevRef !== null && priceType !== 'cached_fallback'
           ? Math.round(prevRef * 0.7 + foundPrice * 0.3)
           : null;
 
@@ -783,20 +1105,32 @@ async function createApp() {
         normalDailyPriceToman: normalPrice,
         discountPercent,
         tier,
-        airlineOrProvider: foundPrice !== null ? 'تابلوی لحظه‌ای چارتر۷۲۴' : 'جست‌وجوی مستقیم در سامانه‌های فروش',
-        dateHint: foundPrice !== null ? 'کمترین نرخ ثبت‌شده روزهای نزدیک' : 'نیاز به بررسی تاریخ دلخواه',
-        aiNoteFa:
-          foundPrice !== null
-            ? 'کف نرخ ثبت‌شده در تابلوی چارتر۷۲۴ است؛ پیش از خرید، ظرفیت لحظه‌ای و بار مجاز را بررسی کنید.'
-            : 'قیمت لحظه‌ای این مسیر در تابلوی اصلی درج نشده است؛ از لینک‌های مستقیم زیر نرخ روز را بررسی کنید.',
-        bookingUrl: route.charterUrl,
+        priceType,
+        airlineOrProvider,
+        dateHint,
+        aiNoteFa,
+        bookingUrl,
+        quotedProvidersFa,
+        providerQuotes,
         alternativeLinks: [
-          { label: 'چارتر۷۲۴', url: route.charterUrl },
-          { label: 'سپهر۳۶۰', url: route.sepehrUrl },
-          { label: 'علی‌بابا', url: route.alibabaUrl },
+          { label: 'پته', url: route.patehUrl },
           { label: 'مستربلیط', url: route.mrbilitUrl },
+          { label: 'چارتر۷۲۴', url: route.charterUrl },
+          { label: 'رسپینا۲۴', url: route.respinaUrl },
+          { label: 'علی‌بابا', url: route.alibabaUrl },
+          { label: 'سپهر۳۶۰', url: route.sepehrUrl },
         ],
       });
+    }
+
+    if (liveFoundCount === 0 && flightCache && (flightCache.data.pricedRoutesCount ?? 0) > 0) {
+      res.json({
+        ...flightCache.data,
+        cached: true,
+        stale: true,
+        staleNoticeFa: 'اتصال لحظه‌ای به سامانه‌های پرواز در این نوبت کامل نشد؛ آخرین نرخ‌های معتبر ذخیره‌شده نمایش داده می‌شود.',
+      });
+      return;
     }
 
     const tierWeight = { green: 0, yellow: 1, normal: 2 };
@@ -808,26 +1142,36 @@ async function createApp() {
       return b.discountPercent - a.discountPercent;
     });
 
+    const toFaNum = (n: number) => String(n).replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[Number(d)]);
+    const activeList = Array.from(activeProviders);
     const payload: FlightDealsPayload = {
       ok: true,
       deals,
+      pricedRoutesCount: totalPricedCount,
+      liveRoutesCount: liveFoundCount,
+      totalRoutesCount: FLIGHT_ROUTES.length,
+      activeProviders: activeList,
+      checkedProvidersCount: routesNeedingBackup.length > 0 ? 6 : 5,
       summaryFa:
-        foundCount > 0
-          ? 'کمترین نرخ ثبت‌شده در تابلوی مستقیم چارتر برای مسیرهای فعال دریافت شد. برای مسیرهای برگشت یا تاریخ مشخص از پیوندهای جست‌وجوی مستقیم استفاده کنید.'
-          : 'تابلوی لحظه‌ای در این لحظه قیمت عددی نمایش نداد؛ از پیوندهای مستقیم چارتر۷۲۴، سپهر۳۶۰، علی‌بابا و مستربلیط نرخ روز را بررسی کنید.',
+        liveFoundCount > 0
+          ? `کمترین نرخ معتبر برای ${toFaNum(totalPricedCount)} از ${toFaNum(FLIGHT_ROUTES.length)} مسیر از پایش هم‌زمان ${toFaNum(activeList.length)} منبع فعال (${activeList.join('، ')}) دریافت شد.`
+          : 'در این لحظه نرخ عددی از منابع برخط دریافت نشد؛ از پیوندهای مستقیم پته، مستربلیط، چارتر۷۲۴، رسپینا۲۴، علی‌بابا و سپهر۳۶۰ نرخ روز را بررسی کنید.',
       fetchedAt: new Date().toISOString(),
       sources: [
-        { url: 'https://www.charter724.com/', title: 'چارتر۷۲۴ (تابلوی نرخ لحظه‌ای)' },
-        { url: 'https://sepehr360.ir/', title: 'سپهر۳۶۰ (مقایسه پروازها)' },
-        { url: 'https://www.alibaba.ir/', title: 'علی‌بابا (پروازهای خارجی)' },
+        { url: 'https://www.pateh.com/', title: 'پته (تقویم و نرخ لحظه‌ای)' },
         { url: 'https://mrbilit.com/', title: 'مستربلیط (پرواز نجف)' },
+        { url: 'https://www.charter724.com/', title: 'چارتر۷۲۴ (تابلوی چارتر)' },
+        { url: 'https://respina24.ir/', title: 'رسپینا۲۴ (تقویم پروازی)' },
+        { url: 'https://safarmarket.com/', title: 'سفرمارکت (مقایسه آژانس‌ها)' },
+        { url: 'https://www.alibaba.ir/', title: 'علی‌بابا (پروازهای خارجی)' },
+        { url: 'https://sepehr360.ir/', title: 'سپهر۳۶۰ (مقایسه پروازها)' },
       ],
-      confidence: foundCount > 0 ? 'direct_board_parsed' : 'direct_links_only',
+      confidence: liveFoundCount > 0 ? 'multisource_live_parsed' : 'direct_links_only',
       cached: false,
       stale: false,
     };
 
-    if (foundCount > 0) {
+    if (liveFoundCount > 0) {
       flightCache = {
         data: payload,
         expiresAt: now + 4 * 60 * 60 * 1000,
@@ -1011,8 +1355,23 @@ async function createApp() {
     res.json({ ok: true, items });
   });
 
+  const readCurrentBuildMeta = (): { version: string; buildNumber: number; builtAtFa: string } => {
+    try {
+      const metaRaw = fs.readFileSync(path.resolve(process.cwd(), 'src/build-meta.json'), 'utf-8');
+      const parsed = JSON.parse(metaRaw) as { version?: string; buildNumber?: number; builtAtFa?: string };
+      return {
+        version: typeof parsed.version === 'string' && parsed.version.trim() ? parsed.version.trim() : '1.0.2',
+        buildNumber: typeof parsed.buildNumber === 'number' ? parsed.buildNumber : 0,
+        builtAtFa: typeof parsed.builtAtFa === 'string' ? parsed.builtAtFa : '',
+      };
+    } catch {
+      return { version: '1.0.2', buildNumber: 0, builtAtFa: '' };
+    }
+  };
+
   app.get('/api/health', (_req, res) => {
     res.setHeader('Cache-Control', 'no-store, max-age=0');
+    const meta = readCurrentBuildMeta();
     const active = loadRatesRecord();
     const freshMeta = active
       ? computeFreshnessMeta(active.data, active.isSeedFallback)
@@ -1020,7 +1379,8 @@ async function createApp() {
     const pairs = (active?.data.pairs ?? {}) as Record<string, Record<string, unknown>>;
     res.json({
       ok: true,
-      version: '5.0.1',
+      version: meta.version,
+      buildNumber: meta.buildNumber,
       runtime: 'node-dev',
       rates: {
         schemaVersion: active?.data.schemaVersion ?? null,
@@ -1053,14 +1413,164 @@ async function createApp() {
   });
 
   // =========================================================================
+  // Preview-Only Build Archive Download Endpoints (never deployed to PHP prod)
+  // =========================================================================
+  const ALLOWED_DEV_BUNDLES: Record<string, { file: string; labelFa: string; targetPathFa: string; downloadPrefix: string }> = {
+    'public_html.zip': {
+      file: 'public_html.zip',
+      labelFa: 'بسته اصلی سایت (public_html)',
+      targetPathFa: 'استخراج در public_html هاست',
+      downloadPrefix: 'public_html',
+    },
+    'cron-jobs-emam-my.zip': {
+      file: 'cron-jobs-emam-my.zip',
+      labelFa: 'فایل‌های کرون‌جاب سرور (ارز و پرواز)',
+      targetPathFa: 'استخراج در /home/miuiraqn/cron/',
+      downloadPrefix: 'cron-jobs-emam-my',
+    },
+    'directadmin-private-setup.zip': {
+      file: 'directadmin-private-setup.zip',
+      labelFa: 'راهنما و اسکریپت بررسی سلامت (اختیاری)',
+      targetPathFa: 'خارج از public_html (بدون بازنویسی config.php)',
+      downloadPrefix: 'directadmin-private-setup',
+    },
+  };
+
+  app.get('/api/dev-export/status', (_req, res) => {
+    res.setHeader('Cache-Control', 'no-store, max-age=0');
+    const meta = readCurrentBuildMeta();
+    const bundles = Object.entries(ALLOWED_DEV_BUNDLES).map(([key, info]) => {
+      const fullPath = path.resolve(process.cwd(), info.file);
+      let exists = false;
+      let sizeBytes = 0;
+      let mtimeIso = '';
+      try {
+        const st = fs.statSync(fullPath);
+        if (st.isFile()) {
+          exists = true;
+          sizeBytes = st.size;
+          mtimeIso = st.mtime.toISOString();
+        }
+      } catch {
+        exists = false;
+      }
+      return {
+        key,
+        labelFa: info.labelFa,
+        targetPathFa: info.targetPathFa,
+        downloadName: `${info.downloadPrefix}-v${meta.version}.zip`,
+        url: `/api/dev-export/${encodeURIComponent(key)}?v=${encodeURIComponent(meta.version)}&b=${meta.buildNumber}`,
+        exists,
+        sizeBytes,
+        mtimeIso,
+      };
+    });
+    res.json({
+      ok: true,
+      version: meta.version,
+      buildNumber: meta.buildNumber,
+      builtAtFa: meta.builtAtFa,
+      bundles,
+    });
+  });
+
+  app.get('/api/dev-export/:bundle', (req, res) => {
+    res.setHeader('Cache-Control', 'no-store, max-age=0');
+    const key = String(req.params.bundle || '');
+    const info = ALLOWED_DEV_BUNDLES[key];
+    if (!info) {
+      res.status(404).json({ ok: false, error: 'Bundle not found' });
+      return;
+    }
+    const fullPath = path.resolve(process.cwd(), info.file);
+    if (!fs.existsSync(fullPath)) {
+      res.status(404).json({ ok: false, error: 'Archive not built yet' });
+      return;
+    }
+    const meta = readCurrentBuildMeta();
+    const downloadName = `${info.downloadPrefix}-v${meta.version}.zip`;
+    res.setHeader('Content-Type', 'application/zip');
+    res.setHeader('Content-Disposition', `attachment; filename="${downloadName}"`);
+    res.sendFile(fullPath);
+  });
+
+  // =========================================================================
   // Vite Middleware (dev) or Static Dist (prod)
   // =========================================================================
   if (!IS_PROD) {
+    app.get('/@vite/client', (_req, res) => {
+      res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
+      res.setHeader('Cache-Control', 'no-store');
+      res.send(`
+const sheetsMap = new Map();
+if ("document" in globalThis) {
+  document.querySelectorAll("style[data-vite-dev-id]").forEach((el) => {
+    sheetsMap.set(el.getAttribute("data-vite-dev-id"), el);
+  });
+}
+const cspNonce = "document" in globalThis ? document.querySelector("meta[property=csp-nonce]")?.nonce : void 0;
+let lastInsertedStyle;
+export function updateStyle(id, content) {
+  let style = sheetsMap.get(id);
+  if (!style) {
+    style = document.createElement("style");
+    style.setAttribute("type", "text/css");
+    style.setAttribute("data-vite-dev-id", id);
+    style.textContent = content;
+    if (cspNonce) style.setAttribute("nonce", cspNonce);
+    if (!lastInsertedStyle) {
+      document.head.appendChild(style);
+      setTimeout(() => { lastInsertedStyle = void 0; }, 0);
+    } else {
+      lastInsertedStyle.insertAdjacentElement("afterend", style);
+    }
+    lastInsertedStyle = style;
+  } else {
+    style.textContent = content;
+  }
+  sheetsMap.set(id, style);
+}
+export function removeStyle(id) {
+  const style = sheetsMap.get(id);
+  if (style) {
+    document.head.removeChild(style);
+    sheetsMap.delete(id);
+  }
+}
+export function injectQuery(url, queryToInject) {
+  if (url[0] !== "." && url[0] !== "/") return url;
+  const pathname = url.replace(/[?#].*$/, "");
+  const { search, hash } = new URL(url, "http://vite.dev");
+  return pathname + "?" + queryToInject + (search ? "&" + search.slice(1) : "") + (hash || "");
+}
+export function createHotContext() {
+  return {
+    data: {},
+    accept() {},
+    acceptExports() {},
+    dispose() {},
+    prune() {},
+    decline() {},
+    invalidate() {},
+    on() {},
+    off() {},
+    send() {},
+  };
+}
+export class ErrorOverlay extends (globalThis.HTMLElement || class {}) {
+  close() {
+    this.parentNode?.removeChild(this);
+  }
+}
+`);
+    });
+
     const { createServer } = await import('vite');
     const vite = await createServer({
       server: {
         middlewareMode: true,
-        hmr: process.env.DISABLE_HMR !== 'true',
+        hmr: false,
+        ws: false,
       },
       appType: 'spa',
     });

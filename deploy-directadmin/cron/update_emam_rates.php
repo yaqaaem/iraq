@@ -1946,3 +1946,94 @@ writeLog($logFile, $finalLine);
 if ($verboseCli) {
     echo $finalLine . "\n";
 }
+
+// --- v7.0.0: ثبت سابقه روزانه در SQLite برای نمودار ۳۰ روزه (/api/rates-history) ---
+if (class_exists('PDO') && in_array('sqlite', PDO::getAvailableDrivers(), true)) {
+    $historyStorageDirs = [
+        dirname($targetFile, 3) . '/iraqyar-private/storage',
+        dirname($targetFile, 2) . '/api/storage',
+        __DIR__,
+    ];
+    foreach ($historyStorageDirs as $hDir) {
+        if (!@is_dir($hDir) && $hDir !== __DIR__) {
+            continue;
+        }
+        if (!@is_writable($hDir)) {
+            continue;
+        }
+        try {
+            $pdo = new PDO('sqlite:' . rtrim($hDir, '/\\') . '/rates_history.sqlite', null, null, [
+                PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+                PDO::ATTR_TIMEOUT => 5,
+            ]);
+            $pdo->exec('CREATE TABLE IF NOT EXISTS daily_rates (
+                date_utc TEXT PRIMARY KEY,
+                jalali_date TEXT NOT NULL,
+                iqd_1000_toman INTEGER NOT NULL,
+                usd_toman INTEGER NOT NULL,
+                iraq_parallel_100 INTEGER,
+                cbi_official_usd REAL,
+                divergence_pct REAL,
+                gold_18k_toman INTEGER,
+                recorded_at_utc TEXT NOT NULL
+            )');
+            $stmt = $pdo->prepare('INSERT INTO daily_rates (
+                date_utc, jalali_date, iqd_1000_toman, usd_toman, iraq_parallel_100, cbi_official_usd, divergence_pct, gold_18k_toman, recorded_at_utc
+            ) VALUES (
+                :date_utc, :jalali_date, :iqd_1000_toman, :usd_toman, :iraq_parallel_100, :cbi_official_usd, :divergence_pct, :gold_18k_toman, :recorded_at_utc
+            ) ON CONFLICT(date_utc) DO UPDATE SET
+                jalali_date = excluded.jalali_date,
+                iqd_1000_toman = excluded.iqd_1000_toman,
+                usd_toman = excluded.usd_toman,
+                iraq_parallel_100 = COALESCE(excluded.iraq_parallel_100, daily_rates.iraq_parallel_100),
+                cbi_official_usd = COALESCE(excluded.cbi_official_usd, daily_rates.cbi_official_usd),
+                divergence_pct = COALESCE(excluded.divergence_pct, daily_rates.divergence_pct),
+                gold_18k_toman = COALESCE(excluded.gold_18k_toman, daily_rates.gold_18k_toman),
+                recorded_at_utc = excluded.recorded_at_utc');
+            $stmt->execute([
+                ':date_utc'          => gmdate('Y-m-d'),
+                ':jalali_date'       => $jalaliToday,
+                ':iqd_1000_toman'    => (int) round((float) $normalizedRates['iqd'] * 1000.0),
+                ':usd_toman'         => (int) round((float) $normalizedRates['usd']),
+                ':iraq_parallel_100' => isset($pairs['usd_iqd_parallel']['per100']) ? (int) $pairs['usd_iqd_parallel']['per100'] : null,
+                ':cbi_official_usd'  => isset($pairs['usd_iqd_official']['rate']) ? round((float) $pairs['usd_iqd_official']['rate'], 2) : null,
+                ':divergence_pct'    => isset($divergence['deltaPct']) && is_numeric($divergence['deltaPct']) ? round((float) $divergence['deltaPct'], 2) : null,
+                ':gold_18k_toman'    => isset($normalizedExtras['gold18']) ? (int) round((float) $normalizedExtras['gold18']) : null,
+                ':recorded_at_utc'   => $utcNow,
+            ]);
+            $pdo->exec("DELETE FROM daily_rates WHERE date_utc < date('now', '-180 days')");
+            break;
+        } catch (Throwable $e) {
+            writeLog($logFile, 'WARN [history-sqlite]: ' . sanitizeLogText($e->getMessage(), 120));
+        }
+    }
+}
+
+// --- v7.0.0: Dead-Man's Switch (پایش کهنگی نرخ بیش از ۱۸ ساعت + وب‌هوک اختیاری) ---
+$currentTargetData = readExistingJsonFile($targetFile, $logFile);
+$targetFetchedTs = is_array($currentTargetData) && is_string($currentTargetData['fetchedAtUtc'] ?? null)
+    ? strtotime((string) $currentTargetData['fetchedAtUtc'])
+    : false;
+if ($targetFetchedTs === false || (time() - $targetFetchedTs) > 64800) {
+    $ageHours = $targetFetchedTs !== false ? (int) floor((time() - $targetFetchedTs) / 3600) : -1;
+    writeLog($logFile, "ALERT [DEADMAN]: rates.json is stale (ageHours={$ageHours}). Check upstream connectivity.");
+    $alertWebhook = trim((string) (getenv('IRAQYAR_ALERT_WEBHOOK') ?: ''));
+    if ($alertWebhook !== '' && stripos($alertWebhook, 'https://') === 0 && function_exists('curl_init')) {
+        $chAlert = curl_init($alertWebhook);
+        if ($chAlert !== false) {
+            curl_setopt_array($chAlert, [
+                CURLOPT_POST           => true,
+                CURLOPT_RETURNTRANSFER => true,
+                CURLOPT_TIMEOUT        => 6,
+                CURLOPT_HTTPHEADER     => ['Content-Type: application/json'],
+                CURLOPT_POSTFIELDS     => (string) json_encode([
+                    'text' => "[IraqYar Dead-Man Alert] rates.json stale for {$ageHours}h on " . date('Y-m-d H:i'),
+                ], JSON_UNESCAPED_UNICODE),
+            ]);
+            @curl_exec($chAlert);
+            if (PHP_VERSION_ID < 80000) {
+                curl_close($chAlert);
+            }
+        }
+    }
+}

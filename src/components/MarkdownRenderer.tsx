@@ -260,13 +260,20 @@ const CopyableCodeBlock: React.FC<{ content: string; lang: string }> = ({ conten
 
 interface MarkdownRendererProps {
   markdown: string;
+  fontSize?: 'sm' | 'md' | 'lg';
 }
 
-export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({ markdown }) => {
+export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({ markdown, fontSize = 'md' }) => {
   const blocks = parseMarkdownToBlocks(markdown);
+  const sizeClass =
+    fontSize === 'lg'
+      ? 'text-base sm:text-[17px] leading-8 sm:leading-9'
+      : fontSize === 'sm'
+      ? 'text-xs sm:text-[13px] leading-6'
+      : 'text-sm leading-7';
 
   return (
-    <div className="space-y-3.5 text-sm leading-7 text-[var(--ink-2)]">
+    <div className={`space-y-3.5 text-[var(--ink-2)] ${sizeClass}`}>
       {blocks.map((block, idx) => {
         if (block.type === 'hr') {
           return <hr key={idx} className="my-5 border-[var(--edge)]" />;

@@ -564,6 +564,7 @@ export interface NewcomerProfile {
   household: 'single' | 'family' | '';
   hasChildren: 'yes' | 'no' | '';
   applicantType: 'talabeh' | 'non_talabeh' | '';
+  arrivalDate?: string;
 }
 
 export interface BudgetRow {
@@ -618,12 +619,28 @@ export interface ManualRates {
 }
 
 export type VisualThemeId = 'najaf' | 'fintech' | 'mesopotamia';
+export type ColorPaletteId = 'najaf' | 'cobalt' | 'turquoise' | 'karbala' | 'euphrates' | 'graphite';
+export type FontFamilyId = 'vazirmatn' | 'ibm-plex' | 'naskh' | 'readex' | 'lalezar';
+
+export type UserPersona = 'all' | 'pilgrim' | 'talabeh' | 'family' | 'traveler';
+
+export interface RateAlertRule {
+  id: string;
+  metric: 'iraq_100usd_iqd' | 'iqd_1000_toman' | 'usd_toman' | 'divergence_pct';
+  direction: 'above' | 'below';
+  threshold: number;
+  enabled: boolean;
+}
 
 export interface AppUserState {
   schemaVersion: number;
   city: CityId;
   theme: 'light' | 'dark';
   visualTheme?: VisualThemeId;
+  colorPalette?: ColorPaletteId;
+  fontFamily?: FontFamilyId;
+  persona?: UserPersona;
+  rateAlerts?: RateAlertRule[];
   useFixtures: boolean;
   bookmarks: string[];
   recentIds: string[];

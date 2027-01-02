@@ -7,6 +7,10 @@
       "dependencies": {
         "@firebase/eslint-plugin-security-rules": "^0.0.2",
         "@fontsource/amiri": "^5.3.1",
+        "@fontsource/ibm-plex-sans-arabic": "^6.0.1",
+        "@fontsource/lalezar": "^6.0.2",
+        "@fontsource/noto-naskh-arabic": "^6.0.1",
+        "@fontsource/readex-pro": "^6.0.2",
         "@fontsource/vazirmatn": "^5.2.5",
         "@google/genai": "^3.12.0",
         "@types/express": "^5.0.6",
@@ -386,6 +390,14 @@
     "@firebase/webchannel-wrapper": ["@firebase/webchannel-wrapper@1.0.7", "", {}, "sha512-phBFwieDLvkZGYN9CE9ZFNEIoBVksprzsnCzQejCmCHtgwCXReeuRpoEGN9C4EbhONztv8NRV1tau6Rb9pONwQ=="],
 
     "@fontsource/amiri": ["@fontsource/amiri@5.3.1", "", {}, "sha512-WJyNWpCMseN5D6Mazjw+4uomW6pf5dceZ4s+O8Rgpx1a1wrUxphOltmY9PYvuQWULWPKu5bswfmcX+vD5uRKVQ=="],
+
+    "@fontsource/ibm-plex-sans-arabic": ["@fontsource/ibm-plex-sans-arabic@6.0.1", "", {}, "sha512-kIe83ObTaSlSRWreIuRfvoOZ9HBltALKYBkKazYFjDkY/fwbtNEleiZ19aHZJwbasw1wL2dEf2yJ5IIPkAImUQ=="],
+
+    "@fontsource/lalezar": ["@fontsource/lalezar@6.0.2", "", {}, "sha512-p1jTIEYYSx90EYRAsN+5bCHESKP+IF0ioUy5rUWyv8szicqxWbOa+EZTpT29O+qi722FehGUiZFrgJTdcHF8xw=="],
+
+    "@fontsource/noto-naskh-arabic": ["@fontsource/noto-naskh-arabic@6.0.1", "", {}, "sha512-a76n7QyKXoLw90DmLxno7lLbkQhk4E+830EaKc+Ox2ITppsKNfqDvIjAbvrLnm8lDxT+usdut8QXPDlVFO5nxA=="],
+
+    "@fontsource/readex-pro": ["@fontsource/readex-pro@6.0.2", "", {}, "sha512-BlhOCVF0nCHx/llJAcGuvzAvThcUfHXoZvH9QBQBr99BdXpFiZ3nEg2wXadD682tv7NN04/JIU5m72d77dNz3w=="],
 
     "@fontsource/vazirmatn": ["@fontsource/vazirmatn@5.3.1", "", {}, "sha512-FLDgsKsNRbybRT36LLUfHra3EOWqMM5ZFhnjEdZSmWmXtGq6k/ZtHqUhxQHu2ZajjSiQK9x/XGmtmk45dDkHqA=="],
 

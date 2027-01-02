@@ -50,7 +50,8 @@ function isExcludedFromPublicZip(normalizedRel) {
     baseName.endsWith('.sqlite') ||
     baseName.endsWith('.sqlite3') ||
     baseName.endsWith('.lock') ||
-    baseName.endsWith('.log')
+    baseName.endsWith('.log') ||
+    baseName.endsWith('.woff')
   ) {
     return true;
   }

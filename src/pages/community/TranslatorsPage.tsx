@@ -12,9 +12,14 @@ import {
   where,
   type Timestamp,
 } from 'firebase/firestore';
-import { CheckCircle2, Copy, Languages, Loader2, Trash2 } from 'lucide-react';
+import { CheckCircle2, Languages, Loader2, Trash2 } from 'lucide-react';
 import { CommunityAuthBanner } from '../../components/CommunityAuthBanner';
 import { PageHeader } from '../../components/PageHeader';
+import {
+  PostExpiryBadge,
+  ProtectedContact,
+  ReportPostButton,
+} from '../../components/CommunityPostSafeguards';
 import { useToast } from '../../components/Toast';
 import { useAuth } from '../../contexts/AuthContext';
 import { CITIES } from '../../data/catalog';
@@ -401,6 +406,7 @@ export const TranslatorsPage: React.FC<TranslatorsPageProps> = ({
                       <span className="rounded border border-[var(--edge)] bg-[var(--paper-2)] px-2 py-0.5 text-[10.5px] font-bold">
                         {SPECIALTY_LABELS[post.specialty]}
                       </span>
+                      <PostExpiryBadge createdAt={post.createdAt} staleAfterDays={30} />
                     </div>
                     <h3 className="text-sm font-black text-[var(--ink)]">{post.title}</h3>
                   </div>
@@ -418,23 +424,13 @@ export const TranslatorsPage: React.FC<TranslatorsPageProps> = ({
                 </div>
 
                 <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[var(--line-soft)]">
-                  <button
-                    type="button"
-                    onClick={async () => {
-                      try {
-                        await navigator.clipboard.writeText(post.contact);
-                        showToast('راه ارتباطی کپی شد');
-                      } catch {
-                        showToast(post.contact);
-                      }
-                    }}
-                    className="jk-btn !min-h-[34px] !px-3 !text-xs"
-                  >
-                    <Copy className="w-3.5 h-3.5" />
-                    <span dir="ltr">{post.contact}</span>
-                  </button>
+                  <ProtectedContact contact={post.contact} />
 
-                  {isMine && (
+                  <div className="flex items-center gap-1.5">
+                    {!isMine && (
+                      <ReportPostButton board="translators" postId={post.id} postTitle={post.title} />
+                    )}
+                    {isMine && (
                     <div className="flex items-center gap-1.5">
                       {post.status === 'open' && (
                         <button
@@ -455,6 +451,7 @@ export const TranslatorsPage: React.FC<TranslatorsPageProps> = ({
                       </button>
                     </div>
                   )}
+                  </div>
                 </div>
               </article>
             );

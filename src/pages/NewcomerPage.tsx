@@ -1,8 +1,9 @@
 import React from 'react';
-import { ArrowLeft, Check, Printer, RotateCcw } from 'lucide-react';
+import { ArrowLeft, CalendarPlus, Check, Printer, RotateCcw } from 'lucide-react';
 import { PageHeader } from '../components/PageHeader';
 import { CITIES } from '../data/catalog';
 import { NEWCOMER_STAGES, NEWCOMER_TASKS } from '../data/newcomerTasks';
+import { buildNewcomerMilestones, downloadIcsFile, generateIcsCalendar } from '../lib/icsExport';
 import { formatFaNumber } from '../lib/text';
 import type { CityId, NewcomerProfile, TaskStatus } from '../types/data';
 
@@ -155,6 +156,37 @@ export const NewcomerPage: React.FC<NewcomerPageProps> = ({
               <option value="non_talabeh">سایر ایرانیان مقیم</option>
             </select>
           </div>
+        </div>
+
+        {/* v7.0 Arrival Date -> Automatic .ics Calendar Export */}
+        <div className="pt-3 border-t border-[var(--line-soft)] flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+          <div className="flex-1 max-w-xs">
+            <label htmlFor="nc-arrival" className="block text-xs font-semibold mb-1.5">
+              تاریخ ورود به عراق (برای ساخت تقویم یادآور فحص و اقامت)
+            </label>
+            <input
+              id="nc-arrival"
+              type="date"
+              dir="ltr"
+              value={profile.arrivalDate ?? ''}
+              onChange={(e) => onUpdateProfile({ ...profile, arrivalDate: e.target.value })}
+              className="w-full min-h-[42px] px-3 rounded-xl jk-field text-sm tabular-nums"
+            />
+          </div>
+          <button
+            type="button"
+            disabled={!profile.arrivalDate}
+            onClick={() => {
+              if (!profile.arrivalDate) return;
+              const events = buildNewcomerMilestones(profile.arrivalDate, profile.city);
+              const ics = generateIcsCalendar(events, `برنامه ورود به ${profile.city} — عراقیار`);
+              downloadIcsFile(`iraqyar-arrival-${profile.arrivalDate}.ics`, ics);
+            }}
+            className="jk-btn jk-btn-primary !min-h-[42px] !text-xs disabled:opacity-50"
+          >
+            <CalendarPlus className="w-4 h-4" />
+            <span>دانلود یادآورهای ورود در تقویم موبایل (.ics)</span>
+          </button>
         </div>
       </section>
 

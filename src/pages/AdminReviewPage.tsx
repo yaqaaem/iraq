@@ -7,13 +7,17 @@ import {
   Database,
   Download,
   FileText,
+  Flag,
   MessageSquareText,
   RefreshCw,
   ShieldAlert,
   Trash2,
   XCircle,
 } from 'lucide-react';
+import { collection, doc, getDocs, limit, orderBy, query, updateDoc } from 'firebase/firestore';
 import { PageHeader } from '../components/PageHeader';
+import { useAuth } from '../contexts/AuthContext';
+import { db } from '../lib/firebase';
 import {
   loadDossierMarkdown,
   loadDossiersIndex,
@@ -26,6 +30,7 @@ import {
   loadSavedFeedback,
   type FeedbackSubmission,
 } from '../lib/feedback';
+import { getOfflinePackStatus, type OfflinePackStatus } from '../lib/offlinePack';
 import { formatFaNumber, getEffectiveStatus } from '../lib/text';
 import type { LoadedDataset, RecordStatus } from '../types/data';
 
@@ -37,7 +42,17 @@ interface AdminReviewPageProps {
   onBack: () => void;
 }
 
-type AdminTab = 'audit' | 'checklist' | 'feedback' | 'health';
+type AdminTab = 'audit' | 'checklist' | 'feedback' | 'reports' | 'health';
+
+interface CommunityReportDoc {
+  id: string;
+  board: string;
+  postId: string;
+  postTitle: string;
+  reason: string;
+  details?: string;
+  status: 'open' | 'resolved' | 'dismissed';
+}
 
 interface AuditRow {
   id: string;
@@ -66,6 +81,7 @@ export const AdminReviewPage: React.FC<AdminReviewPageProps> = ({
   onNavigate,
   onBack,
 }) => {
+  const { isAdmin } = useAuth();
   const [tab, setTab] = useState<AdminTab>('audit');
   const [auditFilter, setAuditFilter] = useState<string>('attention');
 
@@ -78,9 +94,40 @@ export const AdminReviewPage: React.FC<AdminReviewPageProps> = ({
   // Local feedback submissions + JSON patch export
   const [feedbackList, setFeedbackList] = useState<FeedbackSubmission[]>(() => loadSavedFeedback());
 
-  // Live /api/health probe
+  // Live /api/health probe & offline pack status
   const [apiHealth, setApiHealth] = useState<Record<string, unknown> | null>(null);
   const [apiHealthLoading, setApiHealthLoading] = useState(false);
+  const [offlinePack, setOfflinePack] = useState<OfflinePackStatus | null>(null);
+
+  // Admin-only Community Reports Moderation Queue
+  const [reports, setReports] = useState<CommunityReportDoc[]>([]);
+  const [reportsLoading, setReportsLoading] = useState(false);
+
+  const loadReports = async () => {
+    if (!isAdmin) return;
+    setReportsLoading(true);
+    try {
+      const q = query(collection(db, 'communityReports'), orderBy('createdAt', 'desc'), limit(50));
+      const snap = await getDocs(q);
+      setReports(
+        snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<CommunityReportDoc, 'id'>) }))
+      );
+    } catch {
+      setReports([]);
+    } finally {
+      setReportsLoading(false);
+    }
+  };
+
+  const resolveReport = async (id: string, nextStatus: 'resolved' | 'dismissed') => {
+    if (!isAdmin) return;
+    try {
+      await updateDoc(doc(db, 'communityReports', id), { status: nextStatus });
+      setReports((prev) => prev.map((r) => (r.id === id ? { ...r, status: nextStatus } : r)));
+    } catch {
+      // ignore if permission denied
+    }
+  };
 
   useEffect(() => {
     let active = true;
@@ -94,6 +141,9 @@ export const AdminReviewPage: React.FC<AdminReviewPageProps> = ({
       if (!active) return;
       if (cRaw) setChecklistMd(stripYamlFrontmatter(cRaw).body);
       if (rRaw) setRoadmapMd(stripYamlFrontmatter(rRaw).body);
+    });
+    void getOfflinePackStatus().then((st) => {
+      if (active) setOfflinePack(st);
     });
     return () => {
       active = false;
@@ -117,7 +167,10 @@ export const AdminReviewPage: React.FC<AdminReviewPageProps> = ({
     if (tab === 'health' && !apiHealth && !apiHealthLoading) {
       void probeHealth();
     }
-  }, [tab, apiHealth, apiHealthLoading]);
+    if (tab === 'reports' && isAdmin && reports.length === 0 && !reportsLoading) {
+      void loadReports();
+    }
+  }, [tab, apiHealth, apiHealthLoading, isAdmin]);
 
   const auditRows = useMemo<AuditRow[]>(() => {
     const rows: AuditRow[] = [];
@@ -252,6 +305,9 @@ export const AdminReviewPage: React.FC<AdminReviewPageProps> = ({
           { id: 'audit' as const, label: `صف راستی‌آزمایی (${formatFaNumber(counts.total - counts.verified)})`, icon: ShieldAlert },
           { id: 'checklist' as const, label: 'چک‌لیست میدانی و نقشه راه', icon: ClipboardCheck },
           { id: 'feedback' as const, label: `صندوق اصلاحات (${formatFaNumber(feedbackList.length)})`, icon: MessageSquareText },
+          ...(isAdmin
+            ? [{ id: 'reports' as const, label: `گزارش‌های جامعه (${formatFaNumber(reports.filter((r) => r.status === 'open').length)})`, icon: Flag }]
+            : []),
           { id: 'health' as const, label: `سلامت داده‌ها (${formatFaNumber(healthyFiles)}/${formatFaNumber(totalFiles)})`, icon: Activity },
         ].map((item) => {
           const Icon = item.icon;
@@ -482,9 +538,83 @@ export const AdminReviewPage: React.FC<AdminReviewPageProps> = ({
         </div>
       )}
 
-      {/* TAB 4: Data & API Health */}
+      {/* TAB 4: Admin Community Reports Queue */}
+      {tab === 'reports' && isAdmin && (
+        <div className="space-y-4">
+          <div className="jk-card p-4 flex flex-wrap items-center justify-between gap-2">
+            <span className="text-xs font-bold text-[var(--ink-2)]">
+              گزارش‌های ثبت‌شده توسط کاربران روی آگهی‌ها و اعلامیه‌ها
+            </span>
+            <button
+              type="button"
+              disabled={reportsLoading}
+              onClick={() => void loadReports()}
+              className="jk-btn !min-h-[34px] !px-3 !text-xs"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${reportsLoading ? 'animate-spin' : ''}`} />
+              <span>بروزرسانی</span>
+            </button>
+          </div>
+          {reports.length === 0 ? (
+            <div className="jk-card p-6 text-center text-xs text-[var(--ink-3)] font-bold">
+              {reportsLoading ? 'در حال دریافت گزارش‌ها...' : 'هیچ گزارش بازی وجود ندارد.'}
+            </div>
+          ) : (
+            <div className="space-y-2.5">
+              {reports.map((rep) => (
+                <div key={rep.id} className="jk-card p-4 flex flex-wrap items-start justify-between gap-3 text-xs">
+                  <div className="space-y-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="rounded bg-[var(--paper-2)] border border-[var(--edge)] px-2 py-0.5 font-mono font-bold">
+                        {rep.board}
+                      </span>
+                      <strong className="text-[var(--ink)]">{rep.postTitle}</strong>
+                      <span className="text-[var(--ink-3)]">دلیل: {rep.reason}</span>
+                    </div>
+                    {rep.details && <p className="text-[var(--ink-2)]">{rep.details}</p>}
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    {rep.status === 'open' ? (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => void resolveReport(rep.id, 'resolved')}
+                          className="jk-btn jk-btn-primary !min-h-[30px] !px-2.5 !text-[11px]"
+                        >
+                          رسیدگی شد
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => void resolveReport(rep.id, 'dismissed')}
+                          className="jk-btn !min-h-[30px] !px-2.5 !text-[11px]"
+                        >
+                          رد گزارش
+                        </button>
+                      </>
+                    ) : (
+                      <span className="rounded bg-emerald-500/15 px-2 py-0.5 font-bold text-emerald-700 dark:text-emerald-300">
+                        {rep.status === 'resolved' ? 'رسیدگی‌شده' : 'بایگانی'}
+                      </span>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* TAB 5: Data & API Health */}
       {tab === 'health' && (
         <div className="space-y-4">
+          <div className="jk-card p-4 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <span className="font-bold text-[var(--ink)]">وضعیت بسته آفلاین مرزی در این مرورگر:</span>
+            <span className="text-[var(--ink-2)] tabular-nums">
+              {offlinePack
+                ? `نصب‌شده · ${formatFaNumber(offlinePack.dossierCount)} پرونده + ${formatFaNumber(offlinePack.dataFileCount)} فایل (${(offlinePack.totalBytes / 1024).toFixed(0)} KB)`
+                : 'هنوز دانلود نشده (قابل نصب از تنظیمات)'}
+            </span>
+          </div>
           <div className="jk-card p-4 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2 text-sm font-black">

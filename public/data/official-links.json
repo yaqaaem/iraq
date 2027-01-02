@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-31",
+  "updatedAt": "2027-01-01",
   "antiPhishingNote": "پسوند .ir یا .iq و حتی HTTPS به‌تنهایی اعتبار یک سایت را ثابت نمی‌کنند. دامنه کامل را با پیوند منتشرشده در صفحه رسمی همان نهاد تطبیق دهید؛ اطلاعات هویتی یا رمز یک‌بارمصرف را در سایت واسطه، پیام‌رسان یا لینک ناشناس وارد نکنید.",
   "categories": [
     {
@@ -14,6 +14,17 @@
             "title": "mikhak.mfa.gov.ir",
             "url": "https://mikhak.mfa.gov.ir/",
             "checkedAt": "2026-12-25",
+            "status": "verified"
+          }
+        },
+        {
+          "title": "کانال تلگرامی کنسولیار نجف | Najaf Consulyar",
+          "url": "https://t.me/NajafConsulyar",
+          "desc": "اطلاع‌رسانی و راهنمای خدمات کنسولی، گذرنامه و امور ایرانیان در نجف اشرف",
+          "source": {
+            "title": "t.me/NajafConsulyar",
+            "url": "https://t.me/NajafConsulyar",
+            "checkedAt": "2027-01-01",
             "status": "verified"
           }
         },
@@ -213,6 +224,17 @@
             "title": "leader.ir",
             "url": "https://www.leader.ir/fa/book/4/%D8%A7%D8%B5%D8%B7%D9%84%D8%A7%D8%AD%D8%A7%D8%AA-%D9%81%D9%82%D9%87%D9%89",
             "checkedAt": "2026-12-25",
+            "status": "verified"
+          }
+        },
+        {
+          "title": "کانال تلگرامی مكتب ممثل الإمام الخامنئي \"دام ظله\" في العراق",
+          "url": "https://t.me/WilayahIraq",
+          "desc": "کانال رسمی تلگرامی دفتر نماینده مقام معظم رهبری در عراق",
+          "source": {
+            "title": "t.me/WilayahIraq",
+            "url": "https://t.me/WilayahIraq",
+            "checkedAt": "2027-01-01",
             "status": "verified"
           }
         },

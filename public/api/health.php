@@ -101,7 +101,7 @@ $ratesSummary = [
 
 $response = [
     'ok' => true,
-    'version' => '5.0.1',
+    'version' => '7.2.0',
     'runtime' => 'php',
     'storageWritable' => @is_writable((string) $cfg['storage_dir']),
     'rates' => $ratesSummary,
@@ -114,6 +114,9 @@ $response = [
         'ageMinutes' => $flightAgeMin,
         'pricedRoutes' => $flightPriced,
         'totalRoutes' => $flightTotal,
+        'activeProvidersCount' => is_array($flightEnv['payload']['activeProviders'] ?? null)
+            ? count($flightEnv['payload']['activeProviders'])
+            : 0,
     ],
     'weather' => [
         'status' => $weatherStatus,
@@ -131,6 +134,7 @@ if ($isAuthorized) {
             $lastFlightLog = (string) end($lines);
         }
     }
+    $historyCount = count(iraqyar_read_rate_history(30));
 
     $response['diagnostics'] = [
         'phpVersion' => PHP_MAJOR_VERSION . '.' . PHP_MINOR_VERSION,
@@ -141,6 +145,7 @@ if ($isAuthorized) {
         'ratesSchemaVersion' => is_array($rates) ? (int) ($rates['schemaVersion'] ?? 1) : 0,
         'ratesSource' => is_array($rates) ? (string) ($rates['source'] ?? '') : '',
         'pairsCount' => count($pairs),
+        'historyPoints30d' => $historyCount,
         'lastFlightLog' => $lastFlightLog,
     ];
 }

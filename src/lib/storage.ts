@@ -1,5 +1,12 @@
-import type { AppUserState, BudgetRow, CityId, SetupEssentialItem } from '../types/data';
-import { DEFAULT_VISUAL_THEME, normalizeVisualTheme } from './themeManager';
+import type { AppUserState, BudgetRow, CityId, RateAlertRule, SetupEssentialItem, UserPersona } from '../types/data';
+import {
+  DEFAULT_COLOR_PALETTE,
+  DEFAULT_FONT_FAMILY,
+  DEFAULT_VISUAL_THEME,
+  normalizeColorPalette,
+  normalizeFontFamily,
+  normalizeVisualTheme,
+} from './themeManager';
 
 export const STORAGE_KEY = 'emam_my_state_v1';
 export const BACKUP_SCHEMA_VERSION = 1;
@@ -31,6 +38,10 @@ export function createDefaultState(): AppUserState {
     city: 'نجف',
     theme: 'light',
     visualTheme: DEFAULT_VISUAL_THEME,
+    colorPalette: DEFAULT_COLOR_PALETTE,
+    fontFamily: DEFAULT_FONT_FAMILY,
+    persona: 'all',
+    rateAlerts: [],
     useFixtures: false,
     bookmarks: ['1', '11', '18', '25'],
     recentIds: [],
@@ -48,6 +59,7 @@ export function createDefaultState(): AppUserState {
       household: '',
       hasChildren: '',
       applicantType: '',
+      arrivalDate: '',
     },
     newcomerTasks: {},
     newcomerCityReviews: {},
@@ -155,12 +167,35 @@ export function validateBackupPayload(input: unknown): BackupValidationResult {
   }
 
   const defaults = createDefaultState();
+  const normalizedLayout = normalizeVisualTheme(obj.visualTheme);
   const merged: AppUserState = {
     ...defaults,
     schemaVersion: BACKUP_SCHEMA_VERSION,
     city: obj.city as CityId,
     theme: obj.theme,
-    visualTheme: normalizeVisualTheme(obj.visualTheme),
+    visualTheme: normalizedLayout,
+    colorPalette: normalizeColorPalette(obj.colorPalette, normalizedLayout),
+    fontFamily: normalizeFontFamily(obj.fontFamily, normalizedLayout),
+    persona: (
+      ['all', 'pilgrim', 'talabeh', 'family', 'traveler'].includes(String(obj.persona))
+        ? obj.persona
+        : 'all'
+    ) as UserPersona,
+    rateAlerts: Array.isArray(obj.rateAlerts)
+      ? (obj.rateAlerts as RateAlertRule[])
+          .filter(
+            (r) =>
+              r &&
+              typeof r === 'object' &&
+              typeof r.id === 'string' &&
+              ['iraq_100usd_iqd', 'iqd_1000_toman', 'usd_toman', 'divergence_pct'].includes(r.metric) &&
+              ['above', 'below'].includes(r.direction) &&
+              typeof r.threshold === 'number' &&
+              Number.isFinite(r.threshold) &&
+              r.threshold > 0
+          )
+          .slice(0, 12)
+      : [],
     useFixtures: Boolean(obj.useFixtures),
     bookmarks: (obj.bookmarks as string[]).slice(0, 60),
     recentIds: Array.isArray(obj.recentIds)

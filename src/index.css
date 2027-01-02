@@ -2,34 +2,71 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 /* ==========================================================================
-   IraqYar Design System v6 — Taste Skill v2.6 Localized for Persian RTL
-   Three Distinct Visual Themes × Calibrated Light & Dark Modes
-     - Theme A (`najaf`):       دفتر آرام نجف (Warm Editorial Utility — Default)
-     - Theme B (`fintech`):     میز کار هوشمند (Precision Civic-Fintech)
-     - Theme C (`mesopotamia`): آرشیو بین‌النهرین (Modern Architectural Heritage)
-   Strict 60-30-10 color restraint, zero 12-pastel clutter, hairline borders,
-   tabular-nums Persian typography, compositor-only micro-motion (120–200ms).
+   IraqYar Design System v7.3 — Fully Decoupled 3-Axis Architecture
+     1. Layout Architecture (`data-layout`):
+        - `najaf`       (دفتر آرام نجف — Collapsible Right Sidebar + Soft Editorial Curves)
+        - `fintech`     (ترمینال خطی — Full-Width Top Command Bar + Sharp 4-Col Matrix)
+        - `mesopotamia` (نگارخانه شناور — Floating Glass Header + Bottom Dock + Pill Gallery)
+     2. Color Palettes (`data-palette` × Light/Dark `.dark`):
+        - `najaf`       (زمرد و طلای نجف)
+        - `cobalt`      (آبی کوبالت مدرن)
+        - `turquoise`   (فیروزه بین‌النهرین)
+        - `karbala`     (عقیق و کاهگلی)
+        - `euphrates`   (نیلی فرات)
+        - `graphite`    (نوشت‌افزار گرافیت)
+     3. Persian Typography (`data-font`):
+        - `vazirmatn`   (وزیرمتن)
+        - `ibm-plex`    (آی‌بی‌ام پلکس)
+        - `naskh`       (نسخ کتابی + امیری)
+        - `readex`      (ریدکس هندسی)
+        - `lalezar`     (تیتر لاله‌زار + متن وزیر)
    ========================================================================== */
 
+/* ==========================================================================
+   BASE STRUCTURAL & TYPOGRAPHY TOKENS
+   ========================================================================== */
+:root {
+  --r-sm: 6px;
+  --r: 10px;
+  --r-lg: 14px;
+  --bw: 1px;
+
+  --dur-fast: 140ms;
+  --dur: 180ms;
+  --dur-slow: 220ms;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+  --sidebar-width: 248px;
+  --header-height: 52px;
+
+  --font-body: "Vazirmatn", system-ui, -apple-system, sans-serif;
+  --font-display: "Vazirmatn", system-ui, -apple-system, sans-serif;
+  --body-line-height: 1.65;
+
+  font-family: var(--font-body);
+}
+
+/* ==========================================================================
+   LAYER 1: COLOR PALETTES (6 Calibrated Light + Dark Systems, WCAG AA+)
+   ========================================================================== */
+
+/* --- Palette 1: زمرد و طلای نجف (`najaf`, Default) --- */
 :root,
-:root[data-theme="najaf"] {
+:root[data-palette="najaf"] {
   color-scheme: light;
 
-  /* 60% Canvas & 30% Structural Surfaces */
   --bg-canvas: #f6f4ef;
   --bg-subtle: #efece4;
   --bg-surface: #ffffff;
   --bg-elevated: #ffffff;
   --bg-field: #ffffff;
 
-  /* Legacy-compatible semantic aliases (seamlessly styles all 92 tools) */
   --paper: var(--bg-canvas);
   --paper-2: var(--bg-subtle);
   --surface: var(--bg-surface);
   --surface-2: #eae5db;
   --field: var(--bg-field);
 
-  /* 3-Tier Ink Hierarchy (WCAG AA+) */
   --ink: #1c1b18;
   --ink-rgb: 28 27 24;
   --ink-2: #4e4a42;
@@ -37,7 +74,6 @@
   --ink-4: #9a9488;
   --on-cat: #1c1b18;
 
-  /* 1px Hairline Borders */
   --line-soft: rgba(28, 27, 24, 0.08);
   --line-mid: rgba(28, 27, 24, 0.14);
   --edge: #e3ded4;
@@ -46,7 +82,6 @@
   --active: rgba(20, 92, 78, 0.10);
   --shadow-color: rgba(28, 27, 24, 0.08);
 
-  /* 10% Accent Budget */
   --accent: #145c4e;
   --accent-hover: #0f4a3f;
   --accent-fg: #ffffff;
@@ -58,7 +93,6 @@
   --focus: #145c4e;
   --focus-soft: rgba(20, 92, 78, 0.22);
 
-  /* Showcase Surface (Privacy Banner & Atlas Map — Harmonized Editorial Slate-Teal) */
   --showcase-bg: #15312b;
   --showcase-surface: #1c3f38;
   --showcase-ink: #f4f2ec;
@@ -67,7 +101,6 @@
   --showcase-accent: #d9a94e;
   --showcase-river: #54c6b0;
 
-  /* Semantic Status Colors (Always paired with Persian text labels) */
   --success: #157347;
   --warning: #9a5b00;
   --danger: #c62828;
@@ -77,7 +110,6 @@
   --danger-soft: rgba(198, 40, 40, 0.10);
   --info-soft: rgba(29, 95, 167, 0.10);
 
-  /* Harmonized Muted Utility Tokens (Retires the 12-pastel crayon rainbow) */
   --gold: #a67518;
   --gold-bright: #c5912c;
   --gold-deep: #855c10;
@@ -99,34 +131,14 @@
   --rose: #efe0e4;
   --cat: var(--accent-soft);
 
-  /* Geometry & Subtle Elevation */
-  --r-sm: 6px;
-  --r: 10px;
-  --r-lg: 14px;
-  --bw: 1px;
-
   --sh-sm: 0 1px 2px rgba(28, 27, 24, 0.04);
   --sh: 0 1px 3px rgba(28, 27, 24, 0.05), 0 4px 12px rgba(28, 27, 24, 0.03);
   --sh-lg: 0 4px 16px rgba(28, 27, 24, 0.08);
   --sh-xl: 0 12px 32px rgba(28, 27, 24, 0.12);
-
-  /* Restraint Motion Tokens */
-  --dur-fast: 140ms;
-  --dur: 180ms;
-  --dur-slow: 220ms;
-  --ease: cubic-bezier(0.22, 1, 0.36, 1);
-
-  --sidebar-width: 248px;
-  --header-height: 52px;
-
-  font-family: "Vazirmatn", system-ui, -apple-system, sans-serif;
 }
 
-/* --------------------------------------------------------------------------
-   Theme A Dark — دفتر آرام نجف (شب زغالی گرم)
-   -------------------------------------------------------------------------- */
 :root.dark,
-:root[data-theme="najaf"].dark {
+:root[data-palette="najaf"].dark {
   color-scheme: dark;
 
   --bg-canvas: #121514;
@@ -209,14 +221,12 @@
   --sh-xl: 0 16px 40px rgba(0, 0, 0, 0.48);
 }
 
-/* ==========================================================================
-   Theme B Light — میز کار هوشمند عراقیار (Precision Civic-Fintech)
-   ========================================================================== */
-:root[data-theme="fintech"] {
+/* --- Palette 2: آبی کوبالت مدرن (`cobalt`) --- */
+:root[data-palette="cobalt"] {
   color-scheme: light;
 
-  --bg-canvas: #f8fafc;
-  --bg-subtle: #f1f5f9;
+  --bg-canvas: #f3f5f8;
+  --bg-subtle: #e9eef4;
   --bg-surface: #ffffff;
   --bg-elevated: #ffffff;
   --bg-field: #ffffff;
@@ -224,48 +234,48 @@
   --paper: var(--bg-canvas);
   --paper-2: var(--bg-subtle);
   --surface: var(--bg-surface);
-  --surface-2: #e8eef5;
+  --surface-2: #e2e8f0;
   --field: var(--bg-field);
 
-  --ink: #0f172a;
-  --ink-rgb: 15 23 42;
-  --ink-2: #475569;
-  --ink-3: #64748b;
-  --ink-4: #94a3b8;
-  --on-cat: #0f172a;
+  --ink: #0b1220;
+  --ink-rgb: 11 18 32;
+  --ink-2: #3b4a62;
+  --ink-3: #5d6e87;
+  --ink-4: #8d9cb2;
+  --on-cat: #0b1220;
 
-  --line-soft: rgba(15, 23, 42, 0.07);
-  --line-mid: rgba(15, 23, 42, 0.13);
-  --edge: #e2e8f0;
-  --edge-strong: #cbd5e1;
-  --hover: rgba(15, 23, 42, 0.04);
-  --active: rgba(15, 76, 129, 0.09);
-  --shadow-color: rgba(15, 23, 42, 0.07);
+  --line-soft: rgba(11, 18, 32, 0.08);
+  --line-mid: rgba(11, 18, 32, 0.16);
+  --edge: #cbd5e1;
+  --edge-strong: #94a3b8;
+  --hover: rgba(29, 78, 216, 0.05);
+  --active: rgba(29, 78, 216, 0.10);
+  --shadow-color: rgba(11, 18, 32, 0.06);
 
-  --accent: #0f4c81;
-  --accent-hover: #0b3a63;
+  --accent: #1d4ed8;
+  --accent-hover: #1e40af;
   --accent-fg: #ffffff;
-  --accent-soft: rgba(15, 76, 129, 0.08);
-  --accent-secondary: #0e7c66;
-  --accent-secondary-hover: #0a6351;
+  --accent-soft: rgba(29, 78, 216, 0.09);
+  --accent-secondary: #047857;
+  --accent-secondary-hover: #065f46;
   --accent-secondary-fg: #ffffff;
-  --accent-secondary-soft: rgba(14, 124, 102, 0.10);
-  --focus: #0f4c81;
-  --focus-soft: rgba(15, 76, 129, 0.22);
+  --accent-secondary-soft: rgba(4, 120, 87, 0.10);
+  --focus: #1d4ed8;
+  --focus-soft: rgba(29, 78, 216, 0.22);
 
-  --showcase-bg: #0f2136;
-  --showcase-surface: #152d49;
+  --showcase-bg: #0c1424;
+  --showcase-surface: #131e36;
   --showcase-ink: #f8fafc;
-  --showcase-ink-muted: #b8cae0;
-  --showcase-border: rgba(248, 250, 252, 0.15);
+  --showcase-ink-muted: #b0c2db;
+  --showcase-border: rgba(148, 163, 184, 0.24);
   --showcase-accent: #38bdf8;
   --showcase-river: #34d399;
 
-  --gold: #0e7c66;
-  --gold-bright: #14997e;
-  --gold-deep: #095e4d;
-  --turq: #0f4c81;
-  --turq-bright: #3888cc;
+  --gold: #047857;
+  --gold-bright: #059669;
+  --gold-deep: #065f46;
+  --turq: #1d4ed8;
+  --turq-bright: #3b82f6;
 
   --blue: #dbeafe;
   --coral: #fee2e2;
@@ -280,73 +290,66 @@
   --tan: #f1f5f9;
   --rose: #ffe4e6;
 
-  --r-sm: 5px;
-  --r: 8px;
-  --r-lg: 12px;
-
-  --sh-sm: 0 1px 2px rgba(15, 23, 42, 0.04);
-  --sh: 0 1px 3px rgba(15, 23, 42, 0.06), 0 2px 8px rgba(15, 23, 42, 0.03);
-  --sh-lg: 0 4px 14px rgba(15, 23, 42, 0.08);
-  --sh-xl: 0 12px 28px rgba(15, 23, 42, 0.12);
+  --sh-sm: 0 1px 2px rgba(11, 18, 32, 0.05);
+  --sh: 0 2px 8px rgba(11, 18, 32, 0.07);
+  --sh-lg: 0 6px 18px rgba(11, 18, 32, 0.10);
+  --sh-xl: 0 12px 28px rgba(11, 18, 32, 0.14);
 }
 
-/* --------------------------------------------------------------------------
-   Theme B Dark — میز کار هوشمند عراقیار (سرمه‌ای تیره شفاف)
-   -------------------------------------------------------------------------- */
-:root[data-theme="fintech"].dark {
+:root[data-palette="cobalt"].dark {
   color-scheme: dark;
 
-  --bg-canvas: #0b111a;
-  --bg-subtle: #0f1724;
-  --bg-surface: #111927;
-  --bg-elevated: #172235;
-  --bg-field: #0d1420;
+  --bg-canvas: #090d16;
+  --bg-subtle: #0e1524;
+  --bg-surface: #111a2c;
+  --bg-elevated: #17233a;
+  --bg-field: #0c1220;
 
   --paper: var(--bg-canvas);
   --paper-2: var(--bg-subtle);
   --surface: var(--bg-surface);
-  --surface-2: #1a263a;
+  --surface-2: #19263e;
   --field: var(--bg-field);
 
   --ink: #f1f5f9;
   --ink-rgb: 241 245 249;
   --ink-2: #a8b7cc;
-  --ink-3: #7c8ea8;
-  --ink-4: #566780;
+  --ink-3: #7f92ad;
+  --ink-4: #576882;
   --on-cat: #f1f5f9;
 
   --line-soft: rgba(241, 245, 249, 0.08);
-  --line-mid: rgba(241, 245, 249, 0.14);
-  --edge: #233044;
-  --edge-strong: #344766;
-  --hover: rgba(241, 245, 249, 0.05);
-  --active: rgba(90, 169, 255, 0.14);
-  --shadow-color: rgba(0, 0, 0, 0.45);
+  --line-mid: rgba(241, 245, 249, 0.16);
+  --edge: #24334b;
+  --edge-strong: #395075;
+  --hover: rgba(56, 189, 248, 0.07);
+  --active: rgba(56, 189, 248, 0.14);
+  --shadow-color: rgba(0, 0, 0, 0.50);
 
-  --accent: #5aa9ff;
-  --accent-hover: #78b9ff;
-  --accent-fg: #071221;
-  --accent-soft: rgba(90, 169, 255, 0.13);
-  --accent-secondary: #2dd4a8;
-  --accent-secondary-hover: #4be0b8;
+  --accent: #38bdf8;
+  --accent-hover: #60cdff;
+  --accent-fg: #051120;
+  --accent-soft: rgba(56, 189, 248, 0.13);
+  --accent-secondary: #34d399;
+  --accent-secondary-hover: #52e2ad;
   --accent-secondary-fg: #051c16;
-  --accent-secondary-soft: rgba(45, 212, 168, 0.14);
-  --focus: #5aa9ff;
-  --focus-soft: rgba(90, 169, 255, 0.28);
+  --accent-secondary-soft: rgba(52, 211, 153, 0.14);
+  --focus: #38bdf8;
+  --focus-soft: rgba(56, 189, 248, 0.28);
 
-  --showcase-bg: #111c2e;
-  --showcase-surface: #182740;
+  --showcase-bg: #0d1628;
+  --showcase-surface: #14213a;
   --showcase-ink: #f1f5f9;
   --showcase-ink-muted: #9fb3cc;
-  --showcase-border: rgba(241, 245, 249, 0.14);
-  --showcase-accent: #5aa9ff;
-  --showcase-river: #2dd4a8;
+  --showcase-border: rgba(56, 189, 248, 0.22);
+  --showcase-accent: #38bdf8;
+  --showcase-river: #34d399;
 
-  --gold: #2dd4a8;
-  --gold-bright: #5ce6c0;
-  --gold-deep: #1fa884;
-  --turq: #5aa9ff;
-  --turq-bright: #8ac2ff;
+  --gold: #34d399;
+  --gold-bright: #5ce6b5;
+  --gold-deep: #1fa87b;
+  --turq: #38bdf8;
+  --turq-bright: #7dd3fc;
 
   --blue: #1a2d47;
   --coral: #382127;
@@ -361,69 +364,67 @@
   --tan: #1e2838;
   --rose: #382028;
 
-  --sh-sm: 0 1px 2px rgba(0, 0, 0, 0.28);
-  --sh: 0 2px 8px rgba(0, 0, 0, 0.34);
-  --sh-lg: 0 8px 24px rgba(0, 0, 0, 0.42);
-  --sh-xl: 0 16px 40px rgba(0, 0, 0, 0.54);
+  --sh-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --sh: 0 2px 10px rgba(0, 0, 0, 0.42);
+  --sh-lg: 0 8px 22px rgba(0, 0, 0, 0.46);
+  --sh-xl: 0 14px 36px rgba(0, 0, 0, 0.56);
 }
 
-/* ==========================================================================
-   Theme C Light — آرشیو زنده بین‌النهرین (Modern Architectural Heritage)
-   ========================================================================== */
-:root[data-theme="mesopotamia"] {
+/* --- Palette 3: فیروزه بین‌النهرین (`turquoise`) --- */
+:root[data-palette="turquoise"] {
   color-scheme: light;
 
-  --bg-canvas: #f5f3ee;
-  --bg-subtle: #ece8df;
-  --bg-surface: #fdfcfa;
+  --bg-canvas: #f7f4ed;
+  --bg-subtle: #eee9de;
+  --bg-surface: #fffdf9;
   --bg-elevated: #ffffff;
   --bg-field: #ffffff;
 
   --paper: var(--bg-canvas);
   --paper-2: var(--bg-subtle);
   --surface: var(--bg-surface);
-  --surface-2: #e6e1d6;
+  --surface-2: #e7e1d4;
   --field: var(--bg-field);
 
-  --ink: #171c1b;
-  --ink-rgb: 23 28 27;
-  --ink-2: #464e4b;
-  --ink-3: #66706c;
-  --ink-4: #909995;
-  --on-cat: #171c1b;
+  --ink: #151e1d;
+  --ink-rgb: 21 30 29;
+  --ink-2: #44504d;
+  --ink-3: #63716d;
+  --ink-4: #8d9a96;
+  --on-cat: #151e1d;
 
-  --line-soft: rgba(23, 28, 27, 0.08);
-  --line-mid: rgba(23, 28, 27, 0.15);
-  --edge: #ddd8ce;
-  --edge-strong: #beb6a8;
-  --hover: rgba(15, 82, 87, 0.05);
-  --active: rgba(15, 82, 87, 0.11);
-  --shadow-color: rgba(23, 28, 27, 0.08);
+  --line-soft: rgba(11, 83, 81, 0.08);
+  --line-mid: rgba(11, 83, 81, 0.16);
+  --edge: #e2dcd0;
+  --edge-strong: #c7beae;
+  --hover: rgba(11, 83, 81, 0.055);
+  --active: rgba(11, 83, 81, 0.12);
+  --shadow-color: rgba(11, 83, 81, 0.10);
 
-  --accent: #0f5257;
-  --accent-hover: #0a3f43;
+  --accent: #0b5351;
+  --accent-hover: #08403e;
   --accent-fg: #ffffff;
-  --accent-soft: rgba(15, 82, 87, 0.09);
-  --accent-secondary: #9c6b2f;
-  --accent-secondary-hover: #805623;
+  --accent-soft: rgba(11, 83, 81, 0.09);
+  --accent-secondary: #a67228;
+  --accent-secondary-hover: #8a5c1d;
   --accent-secondary-fg: #ffffff;
-  --accent-secondary-soft: rgba(156, 107, 47, 0.12);
-  --focus: #0f5257;
-  --focus-soft: rgba(15, 82, 87, 0.24);
+  --accent-secondary-soft: rgba(166, 114, 40, 0.13);
+  --focus: #0b5351;
+  --focus-soft: rgba(11, 83, 81, 0.24);
 
-  --showcase-bg: #102a2c;
-  --showcase-surface: #173a3d;
-  --showcase-ink: #f5f3ee;
-  --showcase-ink-muted: #bfd2cf;
-  --showcase-border: rgba(217, 180, 106, 0.24);
-  --showcase-accent: #d9b46a;
-  --showcase-river: #4ecdc4;
+  --showcase-bg: #0f2c2d;
+  --showcase-surface: #163d3f;
+  --showcase-ink: #f7f4ed;
+  --showcase-ink-muted: #c2d6d3;
+  --showcase-border: rgba(228, 189, 111, 0.28);
+  --showcase-accent: #e4bd6f;
+  --showcase-river: #4fd6c4;
 
-  --gold: #9c6b2f;
-  --gold-bright: #b8823e;
-  --gold-deep: #7a5220;
-  --turq: #0f5257;
-  --turq-bright: #3ec9b4;
+  --gold: #a67228;
+  --gold-bright: #c28836;
+  --gold-deep: #82561b;
+  --turq: #0b5351;
+  --turq-bright: #41d3bd;
 
   --blue: #dce7e9;
   --coral: #eedfd9;
@@ -438,20 +439,13 @@
   --tan: #eae2d5;
   --rose: #eee0e2;
 
-  --r-sm: 4px;
-  --r: 8px;
-  --r-lg: 12px;
-
-  --sh-sm: 0 1px 2px rgba(23, 28, 27, 0.04);
-  --sh: 0 1px 3px rgba(23, 28, 27, 0.05), 0 4px 12px rgba(23, 28, 27, 0.03);
-  --sh-lg: 0 6px 18px rgba(23, 28, 27, 0.08);
-  --sh-xl: 0 14px 34px rgba(23, 28, 27, 0.13);
+  --sh-sm: 0 2px 8px rgba(11, 83, 81, 0.05);
+  --sh: 0 6px 22px rgba(11, 83, 81, 0.07), 0 1px 3px rgba(21, 30, 29, 0.04);
+  --sh-lg: 0 12px 32px rgba(11, 83, 81, 0.10);
+  --sh-xl: 0 20px 48px rgba(11, 83, 81, 0.16);
 }
 
-/* --------------------------------------------------------------------------
-   Theme C Dark — آرشیو زنده بین‌النهرین (شب زمردی عمیق)
-   -------------------------------------------------------------------------- */
-:root[data-theme="mesopotamia"].dark {
+:root[data-palette="turquoise"].dark {
   color-scheme: dark;
 
   --bg-canvas: #0b1312;
@@ -525,6 +519,514 @@
   --sh-xl: 0 18px 42px rgba(0, 0, 0, 0.56);
 }
 
+/* --- Palette 4: عقیق و کاهگلی (`karbala`) --- */
+:root[data-palette="karbala"] {
+  color-scheme: light;
+
+  --bg-canvas: #f8f4f1;
+  --bg-subtle: #efe8e2;
+  --bg-surface: #ffffff;
+  --bg-elevated: #ffffff;
+  --bg-field: #ffffff;
+
+  --paper: var(--bg-canvas);
+  --paper-2: var(--bg-subtle);
+  --surface: var(--bg-surface);
+  --surface-2: #e9dfd7;
+  --field: var(--bg-field);
+
+  --ink: #221819;
+  --ink-rgb: 34 24 25;
+  --ink-2: #544345;
+  --ink-3: #756264;
+  --ink-4: #a08e90;
+  --on-cat: #221819;
+
+  --line-soft: rgba(34, 24, 25, 0.08);
+  --line-mid: rgba(34, 24, 25, 0.14);
+  --edge: #e5d8d3;
+  --edge-strong: #ccb8b1;
+  --hover: rgba(139, 38, 53, 0.05);
+  --active: rgba(139, 38, 53, 0.11);
+  --shadow-color: rgba(34, 24, 25, 0.08);
+
+  --accent: #8b2635;
+  --accent-hover: #701d29;
+  --accent-fg: #ffffff;
+  --accent-soft: rgba(139, 38, 53, 0.09);
+  --accent-secondary: #b07228;
+  --accent-secondary-hover: #915c1d;
+  --accent-secondary-fg: #ffffff;
+  --accent-secondary-soft: rgba(176, 114, 40, 0.12);
+  --focus: #8b2635;
+  --focus-soft: rgba(139, 38, 53, 0.22);
+
+  --showcase-bg: #2a1418;
+  --showcase-surface: #3a1c22;
+  --showcase-ink: #faf5f3;
+  --showcase-ink-muted: #d8c0c4;
+  --showcase-border: rgba(235, 190, 125, 0.24);
+  --showcase-accent: #e5ae62;
+  --showcase-river: #e87584;
+
+  --gold: #b07228;
+  --gold-bright: #ca8a3c;
+  --gold-deep: #89561a;
+  --turq: #8b2635;
+  --turq-bright: #c44c5e;
+
+  --blue: #e4e4ef;
+  --coral: #f3dfdc;
+  --acid: #e6eadc;
+  --yellow: #f4e8d3;
+  --lavender: #ebe1ec;
+  --pink: #f3dfe6;
+  --mint: #e1ebe6;
+  --orange: #f4e3d4;
+  --cyan: #e1eaec;
+  --magenta: #efe0eb;
+  --tan: #eee4d9;
+  --rose: #f4dfe3;
+
+  --sh-sm: 0 1px 2px rgba(34, 24, 25, 0.05);
+  --sh: 0 2px 10px rgba(34, 24, 25, 0.06);
+  --sh-lg: 0 6px 20px rgba(34, 24, 25, 0.09);
+  --sh-xl: 0 14px 36px rgba(34, 24, 25, 0.14);
+}
+
+:root[data-palette="karbala"].dark {
+  color-scheme: dark;
+
+  --bg-canvas: #161112;
+  --bg-subtle: #1c1517;
+  --bg-surface: #21191b;
+  --bg-elevated: #2a2023;
+  --bg-field: #191314;
+
+  --paper: var(--bg-canvas);
+  --paper-2: var(--bg-subtle);
+  --surface: var(--bg-surface);
+  --surface-2: #2d2225;
+  --field: var(--bg-field);
+
+  --ink: #f5eeef;
+  --ink-rgb: 245 238 239;
+  --ink-2: #c5b4b7;
+  --ink-3: #968387;
+  --ink-4: #6d5c60;
+  --on-cat: #f5eeef;
+
+  --line-soft: rgba(245, 238, 239, 0.08);
+  --line-mid: rgba(245, 238, 239, 0.15);
+  --edge: #382a2e;
+  --edge-strong: #513c42;
+  --hover: rgba(232, 117, 132, 0.08);
+  --active: rgba(232, 117, 132, 0.16);
+  --shadow-color: rgba(0, 0, 0, 0.48);
+
+  --accent: #e87584;
+  --accent-hover: #f28e9b;
+  --accent-fg: #1d090c;
+  --accent-soft: rgba(232, 117, 132, 0.14);
+  --accent-secondary: #e5ae62;
+  --accent-secondary-hover: #f0c07d;
+  --accent-secondary-fg: #1b1206;
+  --accent-secondary-soft: rgba(229, 174, 98, 0.15);
+  --focus: #e87584;
+  --focus-soft: rgba(232, 117, 132, 0.28);
+
+  --showcase-bg: #231418;
+  --showcase-surface: #2f1b20;
+  --showcase-ink: #f5eeef;
+  --showcase-ink-muted: #c8b2b6;
+  --showcase-border: rgba(229, 174, 98, 0.22);
+  --showcase-accent: #e5ae62;
+  --showcase-river: #e87584;
+
+  --gold: #e5ae62;
+  --gold-bright: #f2c784;
+  --gold-deep: #b8843c;
+  --turq: #e87584;
+  --turq-bright: #f59da9;
+
+  --blue: #262538;
+  --coral: #3d2226;
+  --acid: #2a3123;
+  --yellow: #3b2e1e;
+  --lavender: #312538;
+  --pink: #3d222e;
+  --mint: #21322c;
+  --orange: #3d2b1f;
+  --cyan: #213136;
+  --magenta: #372336;
+  --tan: #362c24;
+  --rose: #3f222a;
+
+  --sh-sm: 0 1px 2px rgba(0, 0, 0, 0.30);
+  --sh: 0 2px 10px rgba(0, 0, 0, 0.36);
+  --sh-lg: 0 10px 26px rgba(0, 0, 0, 0.44);
+  --sh-xl: 0 18px 42px rgba(0, 0, 0, 0.56);
+}
+
+/* --- Palette 5: نیلی فرات (`euphrates`) --- */
+:root[data-palette="euphrates"] {
+  color-scheme: light;
+
+  --bg-canvas: #f3f4f8;
+  --bg-subtle: #e9ecf4;
+  --bg-surface: #ffffff;
+  --bg-elevated: #ffffff;
+  --bg-field: #ffffff;
+
+  --paper: var(--bg-canvas);
+  --paper-2: var(--bg-subtle);
+  --surface: var(--bg-surface);
+  --surface-2: #e1e5f0;
+  --field: var(--bg-field);
+
+  --ink: #121629;
+  --ink-rgb: 18 22 41;
+  --ink-2: #414866;
+  --ink-3: #646c8c;
+  --ink-4: #9097b5;
+  --on-cat: #121629;
+
+  --line-soft: rgba(18, 22, 41, 0.08);
+  --line-mid: rgba(18, 22, 41, 0.15);
+  --edge: #d6dae8;
+  --edge-strong: #b4bcd4;
+  --hover: rgba(55, 48, 163, 0.05);
+  --active: rgba(55, 48, 163, 0.11);
+  --shadow-color: rgba(18, 22, 41, 0.07);
+
+  --accent: #3730a3;
+  --accent-hover: #2e288c;
+  --accent-fg: #ffffff;
+  --accent-soft: rgba(55, 48, 163, 0.09);
+  --accent-secondary: #0d9488;
+  --accent-secondary-hover: #0f766e;
+  --accent-secondary-fg: #ffffff;
+  --accent-secondary-soft: rgba(13, 148, 136, 0.11);
+  --focus: #3730a3;
+  --focus-soft: rgba(55, 48, 163, 0.22);
+
+  --showcase-bg: #151738;
+  --showcase-surface: #1e214d;
+  --showcase-ink: #f5f6fc;
+  --showcase-ink-muted: #bec3e2;
+  --showcase-border: rgba(129, 140, 248, 0.26);
+  --showcase-accent: #818cf8;
+  --showcase-river: #2dd4bf;
+
+  --gold: #0d9488;
+  --gold-bright: #14b8a6;
+  --gold-deep: #0f766e;
+  --turq: #3730a3;
+  --turq-bright: #6366f1;
+
+  --blue: #e0e7ff;
+  --coral: #fee2e2;
+  --acid: #dcfce7;
+  --yellow: #fef3c7;
+  --lavender: #e8e5ff;
+  --pink: #fce7f3;
+  --mint: #ccfbf1;
+  --orange: #ffedd5;
+  --cyan: #cffafe;
+  --magenta: #f3e8ff;
+  --tan: #eceff7;
+  --rose: #ffe4e6;
+
+  --sh-sm: 0 1px 2px rgba(18, 22, 41, 0.05);
+  --sh: 0 2px 10px rgba(18, 22, 41, 0.06);
+  --sh-lg: 0 6px 20px rgba(18, 22, 41, 0.09);
+  --sh-xl: 0 14px 36px rgba(18, 22, 41, 0.14);
+}
+
+:root[data-palette="euphrates"].dark {
+  color-scheme: dark;
+
+  --bg-canvas: #0d101b;
+  --bg-subtle: #121626;
+  --bg-surface: #161b2e;
+  --bg-elevated: #1d243d;
+  --bg-field: #101422;
+
+  --paper: var(--bg-canvas);
+  --paper-2: var(--bg-subtle);
+  --surface: var(--bg-surface);
+  --surface-2: #212945;
+  --field: var(--bg-field);
+
+  --ink: #eef0fa;
+  --ink-rgb: 238 240 250;
+  --ink-2: #b1b7d4;
+  --ink-3: #838bad;
+  --ink-4: #5b6384;
+  --on-cat: #eef0fa;
+
+  --line-soft: rgba(238, 240, 250, 0.08);
+  --line-mid: rgba(238, 240, 250, 0.15);
+  --edge: #28304d;
+  --edge-strong: #3e4a73;
+  --hover: rgba(129, 140, 248, 0.08);
+  --active: rgba(129, 140, 248, 0.16);
+  --shadow-color: rgba(0, 0, 0, 0.50);
+
+  --accent: #818cf8;
+  --accent-hover: #9ba4fb;
+  --accent-fg: #0b0d20;
+  --accent-soft: rgba(129, 140, 248, 0.15);
+  --accent-secondary: #2dd4bf;
+  --accent-secondary-hover: #5eead4;
+  --accent-secondary-fg: #041d1b;
+  --accent-secondary-soft: rgba(45, 212, 191, 0.14);
+  --focus: #818cf8;
+  --focus-soft: rgba(129, 140, 248, 0.28);
+
+  --showcase-bg: #131730;
+  --showcase-surface: #1b2142;
+  --showcase-ink: #eef0fa;
+  --showcase-ink-muted: #aeb5d6;
+  --showcase-border: rgba(129, 140, 248, 0.24);
+  --showcase-accent: #818cf8;
+  --showcase-river: #2dd4bf;
+
+  --gold: #2dd4bf;
+  --gold-bright: #5eead4;
+  --gold-deep: #14b8a6;
+  --turq: #818cf8;
+  --turq-bright: #a5b4fc;
+
+  --blue: #1e2747;
+  --coral: #38212b;
+  --acid: #1b312d;
+  --yellow: #332c1f;
+  --lavender: #27254a;
+  --pink: #362038;
+  --mint: #163332;
+  --orange: #38291e;
+  --cyan: #16313d;
+  --magenta: #2f2142;
+  --tan: #22263b;
+  --rose: #38202c;
+
+  --sh-sm: 0 1px 2px rgba(0, 0, 0, 0.34);
+  --sh: 0 2px 10px rgba(0, 0, 0, 0.42);
+  --sh-lg: 0 10px 26px rgba(0, 0, 0, 0.48);
+  --sh-xl: 0 18px 42px rgba(0, 0, 0, 0.58);
+}
+
+/* --- Palette 6: نوشت‌افزار گرافیت (`graphite`) --- */
+:root[data-palette="graphite"] {
+  color-scheme: light;
+
+  --bg-canvas: #f7f7f6;
+  --bg-subtle: #eeeeec;
+  --bg-surface: #ffffff;
+  --bg-elevated: #ffffff;
+  --bg-field: #ffffff;
+
+  --paper: var(--bg-canvas);
+  --paper-2: var(--bg-subtle);
+  --surface: var(--bg-surface);
+  --surface-2: #e6e6e3;
+  --field: var(--bg-field);
+
+  --ink: #161817;
+  --ink-rgb: 22 24 23;
+  --ink-2: #464a48;
+  --ink-3: #686d6a;
+  --ink-4: #959a97;
+  --on-cat: #161817;
+
+  --line-soft: rgba(22, 24, 23, 0.08);
+  --line-mid: rgba(22, 24, 23, 0.16);
+  --edge: #dcdcd8;
+  --edge-strong: #bdbdb7;
+  --hover: rgba(22, 24, 23, 0.045);
+  --active: rgba(31, 36, 33, 0.10);
+  --shadow-color: rgba(22, 24, 23, 0.07);
+
+  --accent: #1f2421;
+  --accent-hover: #0e110f;
+  --accent-fg: #ffffff;
+  --accent-soft: rgba(31, 36, 33, 0.08);
+  --accent-secondary: #7c6a4e;
+  --accent-secondary-hover: #63543d;
+  --accent-secondary-fg: #ffffff;
+  --accent-secondary-soft: rgba(124, 106, 78, 0.12);
+  --focus: #1f2421;
+  --focus-soft: rgba(31, 36, 33, 0.20);
+
+  --showcase-bg: #181a19;
+  --showcase-surface: #232624;
+  --showcase-ink: #f5f5f4;
+  --showcase-ink-muted: #c2c5c3;
+  --showcase-border: rgba(245, 245, 244, 0.16);
+  --showcase-accent: #c8b08a;
+  --showcase-river: #94a3b8;
+
+  --gold: #7c6a4e;
+  --gold-bright: #9a8565;
+  --gold-deep: #5c4e38;
+  --turq: #1f2421;
+  --turq-bright: #4b5563;
+
+  --blue: #e5e7eb;
+  --coral: #ece6e4;
+  --acid: #e6eae5;
+  --yellow: #efece3;
+  --lavender: #e8e7ec;
+  --pink: #ede6e8;
+  --mint: #e4ebe8;
+  --orange: #efe9e3;
+  --cyan: #e5eaec;
+  --magenta: #eae6ec;
+  --tan: #eae7e1;
+  --rose: #ede6e7;
+
+  --sh-sm: 0 1px 2px rgba(22, 24, 23, 0.04);
+  --sh: 0 2px 8px rgba(22, 24, 23, 0.06);
+  --sh-lg: 0 6px 18px rgba(22, 24, 23, 0.09);
+  --sh-xl: 0 14px 34px rgba(22, 24, 23, 0.13);
+}
+
+:root[data-palette="graphite"].dark {
+  color-scheme: dark;
+
+  --bg-canvas: #111214;
+  --bg-subtle: #17191c;
+  --bg-surface: #1b1e22;
+  --bg-elevated: #23272c;
+  --bg-field: #141619;
+
+  --paper: var(--bg-canvas);
+  --paper-2: var(--bg-subtle);
+  --surface: var(--bg-surface);
+  --surface-2: #262a30;
+  --field: var(--bg-field);
+
+  --ink: #f2f4f7;
+  --ink-rgb: 242 244 247;
+  --ink-2: #b8bec7;
+  --ink-3: #89909b;
+  --ink-4: #606670;
+  --on-cat: #f2f4f7;
+
+  --line-soft: rgba(242, 244, 247, 0.08);
+  --line-mid: rgba(242, 244, 247, 0.15);
+  --edge: #2d3138;
+  --edge-strong: #434954;
+  --hover: rgba(242, 244, 247, 0.06);
+  --active: rgba(226, 232, 240, 0.13);
+  --shadow-color: rgba(0, 0, 0, 0.50);
+
+  --accent: #e2e8f0;
+  --accent-hover: #ffffff;
+  --accent-fg: #0f1214;
+  --accent-soft: rgba(226, 232, 240, 0.12);
+  --accent-secondary: #c8b08a;
+  --accent-secondary-hover: #dac4a0;
+  --accent-secondary-fg: #18130b;
+  --accent-secondary-soft: rgba(200, 176, 138, 0.15);
+  --focus: #e2e8f0;
+  --focus-soft: rgba(226, 232, 240, 0.24);
+
+  --showcase-bg: #17191d;
+  --showcase-surface: #202329;
+  --showcase-ink: #f2f4f7;
+  --showcase-ink-muted: #b0b7c2;
+  --showcase-border: rgba(226, 232, 240, 0.16);
+  --showcase-accent: #c8b08a;
+  --showcase-river: #94a3b8;
+
+  --gold: #c8b08a;
+  --gold-bright: #dec9a4;
+  --gold-deep: #9c8662;
+  --turq: #e2e8f0;
+  --turq-bright: #ffffff;
+
+  --blue: #232730;
+  --coral: #302626;
+  --acid: #252c26;
+  --yellow: #2f2b22;
+  --lavender: #292730;
+  --pink: #30252a;
+  --mint: #212c2a;
+  --orange: #302922;
+  --cyan: #212b2f;
+  --magenta: #2d2530;
+  --tan: #2d2a25;
+  --rose: #302528;
+
+  --sh-sm: 0 1px 2px rgba(0, 0, 0, 0.34);
+  --sh: 0 2px 10px rgba(0, 0, 0, 0.40);
+  --sh-lg: 0 10px 26px rgba(0, 0, 0, 0.46);
+  --sh-xl: 0 18px 42px rgba(0, 0, 0, 0.56);
+}
+
+/* ==========================================================================
+   LAYER 2: PERSIAN TYPOGRAPHY SYSTEMS (`data-font`)
+   ========================================================================== */
+:root[data-font="vazirmatn"] {
+  --font-body: "Vazirmatn", system-ui, -apple-system, sans-serif;
+  --font-display: "Vazirmatn", system-ui, -apple-system, sans-serif;
+  --body-line-height: 1.65;
+}
+
+:root[data-font="ibm-plex"] {
+  --font-body: "IBM Plex Sans Arabic", "Vazirmatn", system-ui, -apple-system, sans-serif;
+  --font-display: "IBM Plex Sans Arabic", "Vazirmatn", system-ui, -apple-system, sans-serif;
+  --body-line-height: 1.65;
+}
+
+:root[data-font="naskh"] {
+  --font-body: "Noto Naskh Arabic", "Vazirmatn", Georgia, serif;
+  --font-display: "Amiri", "Noto Naskh Arabic", Georgia, serif;
+  --body-line-height: 1.78;
+}
+
+:root[data-font="readex"] {
+  --font-body: "Readex Pro", "Vazirmatn", system-ui, -apple-system, sans-serif;
+  --font-display: "Readex Pro", "Vazirmatn", system-ui, -apple-system, sans-serif;
+  --body-line-height: 1.66;
+}
+
+:root[data-font="lalezar"] {
+  --font-body: "Vazirmatn", system-ui, -apple-system, sans-serif;
+  --font-display: "Lalezar", "Vazirmatn", system-ui, sans-serif;
+  --body-line-height: 1.65;
+}
+
+/* ==========================================================================
+   LAYER 3: LAYOUT ARCHITECTURE GEOMETRY (`data-layout` — Pure Structure Only)
+   ========================================================================== */
+:root[data-layout="najaf"] {
+  --r-sm: 6px;
+  --r: 10px;
+  --r-lg: 14px;
+  --dur-fast: 140ms;
+  --dur: 180ms;
+}
+
+:root[data-layout="fintech"] {
+  --r-sm: 2px;
+  --r: 4px;
+  --r-lg: 6px;
+  --sh-sm: none;
+  --dur-fast: 90ms;
+  --dur: 120ms;
+}
+
+:root[data-layout="mesopotamia"] {
+  --r-sm: 12px;
+  --r: 16px;
+  --r-lg: 24px;
+  --dur-fast: 150ms;
+  --dur: 200ms;
+}
+
 /* Mobile Compact Header Height (keeps sticky chrome <= 15% of viewport) */
 @media (max-width: 767px) {
   :root {
@@ -532,7 +1034,7 @@
   }
 }
 
-/* Subtle Harmonized Category Bindings (never loud neon boxes) */
+/* Subtle Harmonized Category Bindings */
 :root,
 [data-cat] {
   --cat: var(--accent-soft);
@@ -548,20 +1050,40 @@
     scroll-behavior: smooth;
     background-color: var(--paper);
     color: var(--ink);
+    font-family: var(--font-body);
   }
 
   body {
-    font-family: "Vazirmatn", system-ui, -apple-system, sans-serif;
+    font-family: var(--font-body);
     font-feature-settings: "tnum" 1;
-    line-height: 1.65;
+    line-height: var(--body-line-height);
     background-color: var(--paper);
     color: var(--ink);
+  }
+
+  h1,
+  h2 {
+    font-family: var(--font-display);
   }
 
   :focus-visible {
     outline: 2px solid var(--focus);
     outline-offset: 2px;
   }
+}
+
+.jk-brand-wordmark,
+.jk-hero-accent {
+  font-family: var(--font-display);
+}
+
+/* Lalezar is a single-weight display face — avoid synthetic bold distortion */
+[data-font="lalezar"] h1,
+[data-font="lalezar"] h2,
+[data-font="lalezar"] .jk-brand-wordmark,
+[data-font="lalezar"] .jk-hero-accent {
+  font-weight: 400;
+  letter-spacing: 0.01em;
 }
 
 /* ==========================================================================
@@ -591,7 +1113,6 @@
   position: relative;
 }
 
-/* Calm 1px Hairline Divider (replaces animated rainbow gradient line) */
 .jk-rule-expand {
   height: 1px;
   width: 100%;
@@ -665,7 +1186,6 @@
   cursor: not-allowed;
 }
 
-/* Primary Action Button (10% Accent Budget) */
 .jk-btn-primary {
   background: var(--accent);
   border-color: var(--accent);
@@ -679,7 +1199,6 @@
   color: var(--accent-fg);
 }
 
-/* Secondary Accent CTA (Matte Bronze / Amber / Emerald — Zero Shimmer) */
 .jk-btn-gold {
   background: var(--accent-secondary);
   border-color: var(--accent-secondary);
@@ -774,12 +1293,10 @@
   outline: none;
 }
 
-/* Subtle Surface Header Band (retires diagonal stripe clutter) */
 .jk-stripes {
   background-color: var(--paper-2);
 }
 
-/* Editorial Highlight Accent (calm underline/tint, no tilted sticker) */
 .jk-mark {
   display: inline;
   color: var(--accent);
@@ -788,9 +1305,82 @@
   padding: 0 0.24em;
 }
 
-[data-theme="mesopotamia"] .jk-hero-accent {
-  font-family: "Amiri", "Vazirmatn", serif;
-  font-weight: 700;
+/* ==========================================================================
+   STRUCTURAL LAYOUT ARCHITECTURAL OVERRIDES (Independent of Color & Font!)
+   ========================================================================== */
+
+/* --- Layout B (`fintech`): Linear / Bloomberg Sharp Architectural Mechanics --- */
+[data-layout="fintech"] .jk-card,
+[data-layout="fintech"] .jk-card-pearl {
+  box-shadow: none;
+  border-color: var(--edge);
+}
+
+[data-layout="fintech"] .jk-btn {
+  min-height: 36px;
+  padding: 0 12px;
+  font-size: 12.5px;
+  letter-spacing: -0.01em;
+  box-shadow: none;
+}
+
+[data-layout="fintech"] .jk-btn-primary {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18);
+}
+
+[data-layout="fintech"] .jk-btn:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+[data-layout="fintech"] .jk-press:hover:not(:disabled) {
+  transform: none;
+  border-color: var(--accent);
+  box-shadow: inset 0 2px 0 var(--accent);
+}
+
+[data-layout="fintech"] .jk-chip {
+  min-height: 32px;
+  padding: 2px 10px;
+  font-size: 12px;
+}
+
+[data-layout="fintech"] .iy-icon-badge {
+  border-radius: 2px;
+  background: var(--paper-2);
+}
+
+/* --- Layout C (`mesopotamia`): Tactile Pill Gallery Studio --- */
+[data-layout="mesopotamia"] .jk-card,
+[data-layout="mesopotamia"] .jk-card-pearl {
+  box-shadow: var(--sh);
+  border-color: var(--edge);
+}
+
+[data-layout="mesopotamia"] .jk-press:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: var(--sh-lg);
+  border-color: color-mix(in srgb, var(--accent) 42%, var(--edge));
+}
+
+[data-layout="mesopotamia"] .jk-btn {
+  border-radius: 9999px;
+  min-height: 42px;
+  padding: 0 20px;
+  box-shadow: var(--sh-sm);
+}
+
+[data-layout="mesopotamia"] .jk-btn-primary {
+  box-shadow: 0 6px 18px color-mix(in srgb, var(--accent) 28%, transparent);
+}
+
+[data-layout="mesopotamia"] .jk-chip {
+  border-radius: 9999px;
+  padding: 5px 15px;
+}
+
+[data-layout="mesopotamia"] .iy-icon-badge {
+  border-radius: 9999px;
+  background: color-mix(in srgb, var(--accent) 8%, var(--paper-2));
 }
 
 /* Subtle Keyboard Shortcut Key */
@@ -811,7 +1401,7 @@
   line-height: 1;
 }
 
-/* Monochrome Icon Container (replaces colorful crayon boxes) */
+/* Monochrome Icon Container */
 .iy-icon-badge {
   display: flex;
   align-items: center;
@@ -877,7 +1467,6 @@
   animation: jk-fade-in var(--dur) var(--ease) both;
 }
 
-/* Static calm river styling (no distracting infinite dash/spin loops) */
 .river-flow {
   stroke-dasharray: none;
 }

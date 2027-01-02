@@ -228,6 +228,16 @@ export function resolveRouteMeta(route: string): {
       icon: MessageSquarePlus,
     };
   }
+  if (route === '#/vault') {
+    return {
+      isHome: false,
+      title: 'گاوصندوق رمزنگاری‌شده مدارک',
+      categoryTitle: 'حفظ حریم خصوصی محلی (AES-256)',
+      categoryId: 'all',
+      catKey: 'cyan',
+      icon: ShieldCheck,
+    };
+  }
 
   const matchedItem = ACTIVE_ITEMS.find((i) => i.route === route);
   if (matchedItem) {

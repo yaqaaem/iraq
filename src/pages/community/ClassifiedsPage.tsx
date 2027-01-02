@@ -12,9 +12,14 @@ import {
   where,
   type Timestamp,
 } from 'firebase/firestore';
-import { CheckCircle2, Copy, Loader2, Megaphone, Search, Trash2 } from 'lucide-react';
+import { CheckCircle2, Loader2, Megaphone, Search, Trash2 } from 'lucide-react';
 import { CommunityAuthBanner } from '../../components/CommunityAuthBanner';
 import { PageHeader } from '../../components/PageHeader';
+import {
+  PostExpiryBadge,
+  ProtectedContact,
+  ReportPostButton,
+} from '../../components/CommunityPostSafeguards';
 import { useToast } from '../../components/Toast';
 import { useAuth } from '../../contexts/AuthContext';
 import { CITIES } from '../../data/catalog';
@@ -366,6 +371,7 @@ export const ClassifiedsPage: React.FC<ClassifiedsPageProps> = ({
                           بسته‌شده
                         </span>
                       )}
+                      <PostExpiryBadge createdAt={ad.createdAt} staleAfterDays={21} />
                     </div>
                     <h3 className="text-sm font-black text-[var(--ink)]">{ad.title}</h3>
                   </div>
@@ -380,23 +386,13 @@ export const ClassifiedsPage: React.FC<ClassifiedsPageProps> = ({
                 </div>
 
                 <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[var(--line-soft)]">
-                  <button
-                    type="button"
-                    onClick={async () => {
-                      try {
-                        await navigator.clipboard.writeText(ad.contact);
-                        showToast('راه ارتباطی کپی شد');
-                      } catch {
-                        showToast(ad.contact);
-                      }
-                    }}
-                    className="jk-btn !min-h-[34px] !px-3 !text-xs"
-                  >
-                    <Copy className="w-3.5 h-3.5" />
-                    <span dir="ltr">{ad.contact}</span>
-                  </button>
+                  <ProtectedContact contact={ad.contact} />
 
-                  {isMine && (
+                  <div className="flex items-center gap-1.5">
+                    {!isMine && (
+                      <ReportPostButton board="classifieds" postId={ad.id} postTitle={ad.title} />
+                    )}
+                    {isMine && (
                     <div className="flex items-center gap-1.5">
                       {ad.status === 'open' && (
                         <button
@@ -417,6 +413,7 @@ export const ClassifiedsPage: React.FC<ClassifiedsPageProps> = ({
                       </button>
                     </div>
                   )}
+                  </div>
                 </div>
               </article>
             );

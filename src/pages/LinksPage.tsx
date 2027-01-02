@@ -153,7 +153,15 @@ export const LinksPage: React.FC<LinksPageProps> = ({
                     className="min-h-[44px] px-4 rounded-xl bg-[var(--ink)] text-[var(--paper)] border border-[var(--ink)] shadow-[var(--sh-sm)] jk-press text-xs font-semibold inline-flex items-center gap-2"
                   >
                     <ShieldCheck className="w-4 h-4" />
-                    <span className="ltr-inline">{new URL(link.sourceUrl).hostname}</span>
+                    <span className="ltr-inline">
+                      {(() => {
+                        const parsed = new URL(link.sourceUrl);
+                        if (parsed.hostname === 't.me' || parsed.hostname === 'telegram.me') {
+                          return `${parsed.hostname}${parsed.pathname.replace(/\/$/, '')}`;
+                        }
+                        return parsed.hostname;
+                      })()}
+                    </span>
                     <ExternalLink className="w-3.5 h-3.5" />
                   </a>
                 ) : (

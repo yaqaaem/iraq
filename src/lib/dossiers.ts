@@ -41,6 +41,8 @@ export interface Wave1SourcesFile {
   primaryPortals: Wave1SourcePortal[];
 }
 
+import { getOfflineCachedText, putOfflineCachedText } from './offlinePack';
+
 let cachedIndex: DossierIndexFile | null = null;
 let cachedSources: Wave1SourcesFile | null = null;
 const markdownCache = new Map<string, string>();
@@ -56,27 +58,46 @@ export function cleanDossierSummary(raw: string): string {
     .trim();
 }
 
+function normalizeDossierIndex(json: DossierIndexFile): DossierIndexFile {
+  return {
+    ...json,
+    units: json.units.map((u) => ({
+      ...u,
+      summary: cleanDossierSummary(u.summary || ''),
+    })),
+  };
+}
+
 export async function loadDossiersIndex(bustCache = false): Promise<DossierIndexFile | null> {
   if (!bustCache && cachedIndex) return cachedIndex;
   try {
     const suffix = bustCache ? `?t=${Date.now()}` : '';
     const res = await fetch(`./data/dossiers-index.json${suffix}`, { cache: 'no-cache' });
-    if (!res.ok) return cachedIndex;
-    const json = (await res.json()) as DossierIndexFile;
-    if (json && Array.isArray(json.units)) {
-      cachedIndex = {
-        ...json,
-        units: json.units.map((u) => ({
-          ...u,
-          summary: cleanDossierSummary(u.summary || ''),
-        })),
-      };
-      return cachedIndex;
+    if (res.ok) {
+      const rawText = await res.text();
+      const json = JSON.parse(rawText) as DossierIndexFile;
+      if (json && Array.isArray(json.units)) {
+        cachedIndex = normalizeDossierIndex(json);
+        void putOfflineCachedText('data/dossiers-index.json', rawText);
+        return cachedIndex;
+      }
     }
-    return cachedIndex;
   } catch {
-    return cachedIndex;
+    // Offline fallback below
   }
+  const offlineRaw = await getOfflineCachedText('data/dossiers-index.json');
+  if (offlineRaw) {
+    try {
+      const json = JSON.parse(offlineRaw) as DossierIndexFile;
+      if (json && Array.isArray(json.units)) {
+        cachedIndex = normalizeDossierIndex(json);
+        return cachedIndex;
+      }
+    } catch {
+      // ignore corrupted offline cache
+    }
+  }
+  return cachedIndex;
 }
 
 export async function loadWave1Sources(bustCache = false): Promise<Wave1SourcesFile | null> {
@@ -108,13 +129,21 @@ export async function loadDossierMarkdown(
   try {
     const suffix = bustCache ? `?t=${Date.now()}` : '';
     const res = await fetch(`./${cleanPath}${suffix}`, { cache: 'no-cache' });
-    if (!res.ok) return null;
-    const text = await res.text();
-    markdownCache.set(cleanPath, text);
-    return text;
+    if (res.ok) {
+      const text = await res.text();
+      markdownCache.set(cleanPath, text);
+      void putOfflineCachedText(cleanPath, text);
+      return text;
+    }
   } catch {
-    return null;
+    // Offline fallback below
   }
+  const offlineText = await getOfflineCachedText(cleanPath);
+  if (offlineText) {
+    markdownCache.set(cleanPath, offlineText);
+    return offlineText;
+  }
+  return null;
 }
 
 export function getDossiersForRoute(

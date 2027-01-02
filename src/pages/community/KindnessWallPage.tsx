@@ -12,9 +12,14 @@ import {
   where,
   type Timestamp,
 } from 'firebase/firestore';
-import { CheckCircle2, Copy, Gift, Heart, Loader2, Trash2 } from 'lucide-react';
+import { CheckCircle2, Gift, Heart, Loader2, Trash2 } from 'lucide-react';
 import { CommunityAuthBanner } from '../../components/CommunityAuthBanner';
 import { PageHeader } from '../../components/PageHeader';
+import {
+  PostExpiryBadge,
+  ProtectedContact,
+  ReportPostButton,
+} from '../../components/CommunityPostSafeguards';
 import { useToast } from '../../components/Toast';
 import { useAuth } from '../../contexts/AuthContext';
 import { CITIES } from '../../data/catalog';
@@ -370,6 +375,7 @@ export const KindnessWallPage: React.FC<KindnessWallPageProps> = ({
                           تحویل / رفع نیاز شد
                         </span>
                       )}
+                      <PostExpiryBadge createdAt={item.createdAt} staleAfterDays={21} />
                     </div>
                     <h3 className="text-sm font-black text-[var(--ink)]">{item.title}</h3>
                   </div>
@@ -380,23 +386,13 @@ export const KindnessWallPage: React.FC<KindnessWallPageProps> = ({
                 <div className="text-[11px] font-bold text-[var(--ink-3)]">ثبت‌کننده: {item.authorName}</div>
 
                 <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[var(--line-soft)]">
-                  <button
-                    type="button"
-                    onClick={async () => {
-                      try {
-                        await navigator.clipboard.writeText(item.contact);
-                        showToast('راه ارتباطی کپی شد');
-                      } catch {
-                        showToast(item.contact);
-                      }
-                    }}
-                    className="jk-btn !min-h-[34px] !px-3 !text-xs"
-                  >
-                    <Copy className="w-3.5 h-3.5" />
-                    <span dir="ltr">{item.contact}</span>
-                  </button>
+                  <ProtectedContact contact={item.contact} />
 
-                  {isMine && (
+                  <div className="flex items-center gap-1.5">
+                    {!isMine && (
+                      <ReportPostButton board="kindnessWall" postId={item.id} postTitle={item.title} />
+                    )}
+                    {isMine && (
                     <div className="flex items-center gap-1.5">
                       {item.status === 'open' && (
                         <button
@@ -417,6 +413,7 @@ export const KindnessWallPage: React.FC<KindnessWallPageProps> = ({
                       </button>
                     </div>
                   )}
+                  </div>
                 </div>
               </article>
             );

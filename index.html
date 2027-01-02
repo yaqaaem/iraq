@@ -12,15 +12,20 @@
       name="keywords"
       content="عراقیار, عراقيار, عراق یار, عراق يار, عراق‌یار, IraqYar, EraqYar, همه چیز برای زندگی در عراق, همه چيز براي زندگي در عراق, ابزار ایرانیان عراق, نرخ دینار عراق, رجیستری گوشی مسافری, طلاب نجف"
     />
+    <link rel="canonical" href="https://emam.my/" />
+    <link rel="alternate" type="application/rss+xml" title="عراقیار — آخرین پرونده‌ها و راهنماها" href="/rss.xml" />
     <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://emam.my/" />
     <meta property="og:locale" content="fa_IR" />
     <meta property="og:site_name" content="عراقیار" />
+    <meta property="og:image" content="https://emam.my/pwa-512x512.png" />
     <meta property="og:title" content="عراقیار — همه چیز برای زندگی در عراق" />
     <meta
       property="og:description"
       content="عراقیار (عراقيار / IraqYar) — همه چیز برای زندگی در عراق: ارز، رجیستری گوشی، تقویم دوکشوری ایران و عراق، اوقات شرعی، اطلاعیه‌های حوزه نجف، مسیر خانواده تازه‌وارد و ابزار آفلاین PDF."
     />
     <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://emam.my/pwa-512x512.png" />
     <meta name="twitter:title" content="عراقیار — همه چیز برای زندگی در عراق" />
     <meta
       name="twitter:description"
@@ -38,15 +43,28 @@
         try {
           var raw = localStorage.getItem('emam_my_state_v1');
           var parsed = raw ? JSON.parse(raw) : null;
-          var vt = parsed && (parsed.visualTheme === 'fintech' || parsed.visualTheme === 'mesopotamia' || parsed.visualTheme === 'najaf')
-            ? parsed.visualTheme
-            : 'najaf';
+          var layouts = { najaf: 1, fintech: 1, mesopotamia: 1 };
+          var palettes = { najaf: 1, cobalt: 1, turquoise: 1, karbala: 1, euphrates: 1, graphite: 1 };
+          var fonts = { vazirmatn: 1, 'ibm-plex': 1, naskh: 1, readex: 1, lalezar: 1 };
+          var fallbackPalette = { najaf: 'najaf', fintech: 'cobalt', mesopotamia: 'turquoise' };
+          var fallbackFont = { najaf: 'vazirmatn', fintech: 'ibm-plex', mesopotamia: 'naskh' };
+          var layout = parsed && layouts[parsed.visualTheme] ? parsed.visualTheme : 'najaf';
+          var palette = parsed && palettes[parsed.colorPalette] ? parsed.colorPalette : fallbackPalette[layout];
+          var font = parsed && fonts[parsed.fontFamily] ? parsed.fontFamily : fallbackFont[layout];
           var mode = parsed && parsed.theme === 'dark' ? 'dark' : 'light';
-          document.documentElement.setAttribute('data-theme', vt);
-          document.documentElement.setAttribute('data-mode', mode);
-          if (mode === 'dark') document.documentElement.classList.add('dark');
+          var root = document.documentElement;
+          root.setAttribute('data-theme', layout);
+          root.setAttribute('data-layout', layout);
+          root.setAttribute('data-palette', palette);
+          root.setAttribute('data-font', font);
+          root.setAttribute('data-mode', mode);
+          if (mode === 'dark') root.classList.add('dark');
         } catch (e) {
-          document.documentElement.setAttribute('data-theme', 'najaf');
+          var r = document.documentElement;
+          r.setAttribute('data-theme', 'najaf');
+          r.setAttribute('data-layout', 'najaf');
+          r.setAttribute('data-palette', 'najaf');
+          r.setAttribute('data-font', 'vazirmatn');
         }
       })();
     </script>

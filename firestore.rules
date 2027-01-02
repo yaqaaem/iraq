@@ -184,10 +184,29 @@ service cloud.firestore {
         isNonEmptyStr(data.city, 2, 60) &&
         isNonEmptyStr(data.title, 4, 160) &&
         isNonEmptyStr(data.body, 10, 1500) &&
-        isOptionalStr(data.sourceUrl, 300) &&
+        data.sourceUrl is string &&
+        data.sourceUrl.size() <= 300 &&
+        (data.sourceUrl == '' || data.sourceUrl.matches('^https://.+')) &&
         data.status in ['active', 'archived'] &&
         data.createdAt is timestamp &&
         data.updatedAt is timestamp;
+    }
+
+    function isValidCommunityReport(data) {
+      return data.keys().hasAll([
+          'board', 'postId', 'postTitle', 'reason', 'details', 'reporterUid', 'status', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'board', 'postId', 'postTitle', 'reason', 'details', 'reporterUid', 'status', 'createdAt'
+        ]) &&
+        data.board in ['classifieds', 'ziyaratCarpools', 'translators', 'kindnessWall', 'talabehPosts'] &&
+        isNonEmptyStr(data.postId, 1, 120) &&
+        isNonEmptyStr(data.postTitle, 1, 140) &&
+        data.reason in ['expired', 'spam', 'misleading', 'inappropriate'] &&
+        isOptionalStr(data.details, 400) &&
+        isValidId(data.reporterUid) &&
+        data.status in ['open', 'resolved', 'dismissed'] &&
+        data.createdAt is timestamp;
     }
 
     function isValidToolStat(data, toolId) {
@@ -414,6 +433,26 @@ service cloud.firestore {
           )
         );
       allow delete: if isValidId(toolId) && isAdmin();
+    }
+
+    // 9. Community Moderation Reports (Verified users create; Admins review/resolve)
+    match /communityReports/{reportId} {
+      allow get, list: if isValidId(reportId) && isAdmin();
+      allow create: if isVerifiedUser() &&
+        isValidId(reportId) &&
+        isValidCommunityReport(incoming()) &&
+        incoming().reporterUid == request.auth.uid &&
+        incoming().status == 'open' &&
+        incoming().createdAt == request.time;
+      allow update: if isAdmin() &&
+        isValidId(reportId) &&
+        isValidCommunityReport(incoming()) &&
+        incoming().board == existing().board &&
+        incoming().postId == existing().postId &&
+        incoming().reporterUid == existing().reporterUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status']);
+      allow delete: if isValidId(reportId) && isAdmin();
     }
   }
 }

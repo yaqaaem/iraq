@@ -23,13 +23,21 @@ export interface FlightDealItem {
   airlineOrProvider: string;
   dateHint: string;
   aiNoteFa: string;
+  priceType?: string;
   bookingUrl?: string;
+  quotedProvidersFa?: string[];
+  providerQuotes?: Array<{ provider: string; priceToman: number; url: string }>;
   alternativeLinks?: Array<{ label: string; url: string }>;
 }
 
 export interface FlightDealsResponse {
   ok: boolean;
   deals?: FlightDealItem[];
+  pricedRoutesCount?: number;
+  liveRoutesCount?: number;
+  totalRoutesCount?: number;
+  activeProviders?: string[];
+  checkedProvidersCount?: number;
   summaryFa?: string;
   fetchedAt?: string;
   servedAt?: string;
@@ -278,37 +286,64 @@ export const FlightDealsStrip: React.FC<FlightDealsStripProps> = ({
                       )}
                     </div>
 
-                    <div className="text-[11px] text-[var(--ink-2)] leading-relaxed border-t border-[var(--line-soft)] pt-2">
+                    <div className="text-[11px] text-[var(--ink-2)] leading-relaxed border-t border-[var(--line-soft)] pt-2 space-y-1">
                       <div>
                         <strong>منبع:</strong> {deal.airlineOrProvider}
                       </div>
                       <div>
                         <strong>وضعیت:</strong> {deal.dateHint}
                       </div>
-                      {!compact && <p className="mt-1">{deal.aiNoteFa}</p>}
+                      {!compact && deal.providerQuotes && deal.providerQuotes.length > 1 && (
+                        <div className="pt-1 space-y-1">
+                          <div className="text-[10.5px] font-bold text-[var(--ink-3)]">
+                            مقایسه منابع فعال این مسیر:
+                          </div>
+                          <div className="space-y-1">
+                            {deal.providerQuotes.slice(0, 4).map((q) => (
+                              <a
+                                key={`${deal.id}-${q.provider}`}
+                                href={q.url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="flex items-center justify-between gap-2 rounded bg-[var(--paper-2)] px-2 py-1 text-[10.5px] hover:bg-[var(--surface-2)]"
+                              >
+                                <span className="font-semibold text-[var(--ink)]">{q.provider}</span>
+                                <span className="tabular-nums font-bold text-[var(--ink-2)]">
+                                  {formatFaNumber(Math.round(q.priceToman), 0)} ت
+                                </span>
+                              </a>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                      {!compact && <p className="pt-0.5">{deal.aiNoteFa}</p>}
                     </div>
                   </div>
 
                   {links.length > 0 && (
                     <div className="space-y-1.5">
                       <a
-                        href={links[0].url}
+                        href={deal.bookingUrl || links[0].url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="jk-btn !min-h-[34px] !text-xs w-full justify-center"
+                        className="jk-btn jk-btn-primary !min-h-[34px] !text-xs w-full justify-center"
                       >
                         <ExternalLink className="w-3.5 h-3.5" />
-                        <span>بررسی در {links[0].label}</span>
+                        <span>
+                          {deal.providerQuotes && deal.providerQuotes.length > 0
+                            ? `بررسی ارزان‌ترین در ${deal.providerQuotes[0].provider}`
+                            : `بررسی در ${links[0].label}`}
+                        </span>
                       </a>
                       {!compact && links.length > 1 && (
-                        <div className="flex flex-wrap gap-1.5">
-                          {links.slice(1).map((alt) => (
+                        <div className="grid grid-cols-3 gap-1.5">
+                          {links.slice(0, 6).map((alt) => (
                             <a
                               key={alt.url}
                               href={alt.url}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="flex-1 min-w-[78px] text-center rounded border border-[var(--edge)] bg-[var(--paper-2)] px-2 py-1 text-[11px] font-bold text-[var(--ink-2)] hover:text-[var(--ink)] hover:border-[var(--ink)]"
+                              className="text-center rounded border border-[var(--edge)] bg-[var(--paper-2)] px-1.5 py-1 text-[10.5px] font-bold text-[var(--ink-2)] hover:text-[var(--ink)] hover:border-[var(--ink)] truncate"
                             >
                               {alt.label}
                             </a>

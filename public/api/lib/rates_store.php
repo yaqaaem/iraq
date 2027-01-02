@@ -172,6 +172,9 @@ function iraqyar_normalize_digits(string $text): string
  */
 function iraqyar_http_get_raw(string $url, array $headers = [], int $timeout = 14, int $maxBytes = 1572864): array
 {
+    if (function_exists('iraqyar_is_allowed_upstream_url') && !iraqyar_is_allowed_upstream_url($url)) {
+        return ['ok' => false, 'body' => '', 'httpCode' => 0, 'error' => 'نشانی منبع خارجی در فهرست مجاز نیست.'];
+    }
     if (!function_exists('curl_init')) {
         return ['ok' => false, 'body' => '', 'httpCode' => 0, 'error' => 'افزونه cURL فعال نیست.'];
     }
@@ -184,7 +187,7 @@ function iraqyar_http_get_raw(string $url, array $headers = [], int $timeout = 1
     $tooLarge = false;
     $openBasedir = trim((string) ini_get('open_basedir'));
     $defaultHeaders = [
-        'User-Agent: Mozilla/5.0 (compatible; IraqYar/5.0.1; +https://emam.my)',
+        'User-Agent: Mozilla/5.0 (compatible; IraqYar/7.0.0; +https://emam.my)',
     ];
     $allHeaders = array_merge($defaultHeaders, $headers);
 
@@ -1051,7 +1054,7 @@ function iraqyar_refresh_rates_live(bool $bypassCooldown = false): array
             ];
         }
 
-        // Jump protection against existing non-seed live file (> 30% rejected)
+        // Anomaly Quarantine Guard against existing non-seed live file (> 15% single-step jump rejected)
         if (is_array($existing) && empty($existing['isSeedFallback'])) {
             $checks = [
                 [$existing['tomanPerDinar'] ?? null, $iqd],
@@ -1061,13 +1064,13 @@ function iraqyar_refresh_rates_live(bool $bypassCooldown = false): array
             foreach ($checks as [$oldV, $newV]) {
                 if (is_numeric($oldV) && (float) $oldV > 0) {
                     $jumpPct = abs($newV - (float) $oldV) / (float) $oldV * 100.0;
-                    if ($jumpPct > 30.0) {
+                    if ($jumpPct > 15.0) {
                         iraqyar_release_refresh_lock($lock);
                         return [
                             'ok' => false,
                             'refreshed' => false,
                             'cooldownRemainingSec' => 0,
-                            'error' => 'تغییر غیرعادی در نرخ دریافتی شناسایی شد؛ نرخ معتبر قبلی حفظ شد.',
+                            'error' => 'جهش غیرعادی بیش از ۱۵٪ در نرخ دریافتی شناسایی و قرنطینه شد؛ نرخ معتبر قبلی حفظ شد.',
                             'rates' => $existing,
                         ];
                     }
@@ -1374,6 +1377,8 @@ function iraqyar_refresh_rates_live(bool $bypassCooldown = false): array
             @chmod($tmp, 0644);
             if (!@rename($tmp, $paths['livePath'])) {
                 @unlink($tmp);
+            } else {
+                iraqyar_record_rate_history($payload);
             }
         }
 
@@ -1394,4 +1399,209 @@ function iraqyar_refresh_rates_live(bool $bypassCooldown = false): array
             'rates' => iraqyar_read_unified_rates(),
         ];
     }
+}
+
+/**
+ * Records one daily FX & Gold snapshot in private SQLite (with JSON ring-buffer fallback).
+ *
+ * @param array<string, mixed> $payload
+ */
+function iraqyar_record_rate_history(array $payload): void
+{
+    $iqd = isset($payload['tomanPerDinar']) && is_numeric($payload['tomanPerDinar']) ? (float) $payload['tomanPerDinar'] : null;
+    $usd = isset($payload['tomanPerDollar']) && is_numeric($payload['tomanPerDollar']) ? (int) round((float) $payload['tomanPerDollar']) : null;
+    if ($iqd === null || $iqd <= 0 || $usd === null || $usd <= 0) {
+        return;
+    }
+
+    $pairs = is_array($payload['pairs'] ?? null) ? $payload['pairs'] : [];
+    $parallelPer100 = isset($pairs['usd_iqd_parallel']['per100']) && is_numeric($pairs['usd_iqd_parallel']['per100'])
+        ? (int) round((float) $pairs['usd_iqd_parallel']['per100'])
+        : null;
+    $cbiPerUsd = isset($pairs['usd_iqd_official']['rate']) && is_numeric($pairs['usd_iqd_official']['rate'])
+        ? round((float) $pairs['usd_iqd_official']['rate'], 2)
+        : null;
+    $divPct = isset($payload['divergence']['deltaPct']) && is_numeric($payload['divergence']['deltaPct'])
+        ? round((float) $payload['divergence']['deltaPct'], 2)
+        : null;
+    $gold18 = isset($payload['tehranGold18kToman']) && is_numeric($payload['tehranGold18kToman'])
+        ? (int) round((float) $payload['tehranGold18kToman'])
+        : null;
+
+    $dateUtc = gmdate('Y-m-d');
+    $jalaliDate = is_string($payload['updatedAt'] ?? null) ? trim($payload['updatedAt']) : '';
+    $iqd1000Toman = (int) round($iqd * 1000.0);
+    $recordedAtUtc = gmdate('c');
+
+    $cfg = iraqyar_config();
+    $storageDir = rtrim((string) $cfg['storage_dir'], '/\\');
+    if ($storageDir === '' || !@is_dir($storageDir) || !@is_writable($storageDir)) {
+        return;
+    }
+
+    $hasSqlite = class_exists('PDO') && in_array('sqlite', PDO::getAvailableDrivers(), true);
+    if ($hasSqlite) {
+        try {
+            $dbPath = $storageDir . '/rates_history.sqlite';
+            $pdo = new PDO('sqlite:' . $dbPath, null, null, [
+                PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+                PDO::ATTR_TIMEOUT => 5,
+            ]);
+            $pdo->exec('CREATE TABLE IF NOT EXISTS daily_rates (
+                date_utc TEXT PRIMARY KEY,
+                jalali_date TEXT NOT NULL,
+                iqd_1000_toman INTEGER NOT NULL,
+                usd_toman INTEGER NOT NULL,
+                iraq_parallel_100 INTEGER,
+                cbi_official_usd REAL,
+                divergence_pct REAL,
+                gold_18k_toman INTEGER,
+                recorded_at_utc TEXT NOT NULL
+            )');
+            $stmt = $pdo->prepare('INSERT INTO daily_rates (
+                date_utc, jalali_date, iqd_1000_toman, usd_toman, iraq_parallel_100, cbi_official_usd, divergence_pct, gold_18k_toman, recorded_at_utc
+            ) VALUES (
+                :date_utc, :jalali_date, :iqd_1000_toman, :usd_toman, :iraq_parallel_100, :cbi_official_usd, :divergence_pct, :gold_18k_toman, :recorded_at_utc
+            ) ON CONFLICT(date_utc) DO UPDATE SET
+                jalali_date = excluded.jalali_date,
+                iqd_1000_toman = excluded.iqd_1000_toman,
+                usd_toman = excluded.usd_toman,
+                iraq_parallel_100 = COALESCE(excluded.iraq_parallel_100, daily_rates.iraq_parallel_100),
+                cbi_official_usd = COALESCE(excluded.cbi_official_usd, daily_rates.cbi_official_usd),
+                divergence_pct = COALESCE(excluded.divergence_pct, daily_rates.divergence_pct),
+                gold_18k_toman = COALESCE(excluded.gold_18k_toman, daily_rates.gold_18k_toman),
+                recorded_at_utc = excluded.recorded_at_utc');
+            $stmt->execute([
+                ':date_utc' => $dateUtc,
+                ':jalali_date' => $jalaliDate,
+                ':iqd_1000_toman' => $iqd1000Toman,
+                ':usd_toman' => $usd,
+                ':iraq_parallel_100' => $parallelPer100,
+                ':cbi_official_usd' => $cbiPerUsd,
+                ':divergence_pct' => $divPct,
+                ':gold_18k_toman' => $gold18,
+                ':recorded_at_utc' => $recordedAtUtc,
+            ]);
+            // Keep at most 180 days of history
+            $pdo->exec("DELETE FROM daily_rates WHERE date_utc < date('now', '-180 days')");
+            return;
+        } catch (Throwable) {
+            // Fall through to JSON ring buffer
+        }
+    }
+
+    $jsonPath = $storageDir . '/rates_history.json';
+    $list = [];
+    if (@is_file($jsonPath) && @is_readable($jsonPath)) {
+        $raw = @file_get_contents($jsonPath);
+        $decoded = is_string($raw) ? json_decode($raw, true) : null;
+        if (is_array($decoded)) {
+            $list = $decoded;
+        }
+    }
+    $entry = [
+        'date' => $dateUtc,
+        'jalaliDate' => $jalaliDate,
+        'iqd1000Toman' => $iqd1000Toman,
+        'usdToman' => $usd,
+        'iraqParallelPer100Usd' => $parallelPer100,
+        'cbiOfficialPerUsd' => $cbiPerUsd,
+        'divergencePct' => $divPct,
+        'gold18kToman' => $gold18,
+    ];
+    $replaced = false;
+    foreach ($list as $idx => $row) {
+        if (is_array($row) && ($row['date'] ?? '') === $dateUtc) {
+            $list[$idx] = $entry;
+            $replaced = true;
+            break;
+        }
+    }
+    if (!$replaced) {
+        $list[] = $entry;
+    }
+    usort($list, static fn ($a, $b): int => strcmp((string) ($a['date'] ?? ''), (string) ($b['date'] ?? '')));
+    if (count($list) > 180) {
+        $list = array_slice($list, -180);
+    }
+    @file_put_contents($jsonPath, (string) json_encode($list, JSON_UNESCAPED_UNICODE), LOCK_EX);
+}
+
+/**
+ * Reads up to $days daily rate history points from SQLite (or JSON fallback).
+ *
+ * @return array<int, array<string, mixed>>
+ */
+function iraqyar_read_rate_history(int $days = 30): array
+{
+    $limit = max(1, min(180, $days));
+    $cfg = iraqyar_config();
+    $storageDir = rtrim((string) $cfg['storage_dir'], '/\\');
+    $points = [];
+
+    $dbPath = $storageDir . '/rates_history.sqlite';
+    $hasSqlite = class_exists('PDO') && in_array('sqlite', PDO::getAvailableDrivers(), true);
+    if ($hasSqlite && @is_file($dbPath) && @is_readable($dbPath)) {
+        try {
+            $pdo = new PDO('sqlite:' . $dbPath, null, null, [
+                PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+                PDO::ATTR_TIMEOUT => 5,
+            ]);
+            $stmt = $pdo->prepare('SELECT date_utc, jalali_date, iqd_1000_toman, usd_toman, iraq_parallel_100, cbi_official_usd, divergence_pct, gold_18k_toman
+                FROM daily_rates
+                ORDER BY date_utc DESC
+                LIMIT :lim');
+            $stmt->bindValue(':lim', $limit, PDO::PARAM_INT);
+            $stmt->execute();
+            $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+            if (is_array($rows)) {
+                $rows = array_reverse($rows);
+                foreach ($rows as $r) {
+                    $points[] = [
+                        'date' => (string) ($r['date_utc'] ?? ''),
+                        'jalaliDate' => (string) ($r['jalali_date'] ?? ''),
+                        'iqd1000Toman' => (int) ($r['iqd_1000_toman'] ?? 0),
+                        'usdToman' => (int) ($r['usd_toman'] ?? 0),
+                        'iraqParallelPer100Usd' => $r['iraq_parallel_100'] !== null ? (int) $r['iraq_parallel_100'] : null,
+                        'cbiOfficialPerUsd' => $r['cbi_official_usd'] !== null ? (float) $r['cbi_official_usd'] : null,
+                        'divergencePct' => $r['divergence_pct'] !== null ? (float) $r['divergence_pct'] : null,
+                        'gold18kToman' => $r['gold_18k_toman'] !== null ? (int) $r['gold_18k_toman'] : null,
+                    ];
+                }
+            }
+        } catch (Throwable) {
+            // Fall back to JSON
+        }
+    }
+
+    if ($points === []) {
+        $jsonPath = $storageDir . '/rates_history.json';
+        if (@is_file($jsonPath) && @is_readable($jsonPath)) {
+            $raw = @file_get_contents($jsonPath);
+            $decoded = is_string($raw) ? json_decode($raw, true) : null;
+            if (is_array($decoded)) {
+                $points = array_slice($decoded, -$limit);
+            }
+        }
+    }
+
+    // Ensure at least today's snapshot is present when live rates.json exists
+    if ($points === []) {
+        $live = iraqyar_read_unified_rates();
+        if (is_array($live) && isset($live['tomanPerDinar'], $live['tomanPerDollar'])) {
+            $pairs = is_array($live['pairs'] ?? null) ? $live['pairs'] : [];
+            $points[] = [
+                'date' => gmdate('Y-m-d'),
+                'jalaliDate' => (string) ($live['updatedAt'] ?? ''),
+                'iqd1000Toman' => (int) round((float) $live['tomanPerDinar'] * 1000.0),
+                'usdToman' => (int) round((float) $live['tomanPerDollar']),
+                'iraqParallelPer100Usd' => isset($pairs['usd_iqd_parallel']['per100']) ? (int) $pairs['usd_iqd_parallel']['per100'] : null,
+                'cbiOfficialPerUsd' => isset($pairs['usd_iqd_official']['rate']) ? (float) $pairs['usd_iqd_official']['rate'] : null,
+                'divergencePct' => isset($live['divergence']['deltaPct']) ? (float) $live['divergence']['deltaPct'] : null,
+                'gold18kToman' => isset($live['tehranGold18kToman']) ? (int) $live['tehranGold18kToman'] : null,
+            ];
+        }
+    }
+
+    return $points;
 }

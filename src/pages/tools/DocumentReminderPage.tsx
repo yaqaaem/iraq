@@ -4,6 +4,7 @@ import { PageHeader } from '../../components/PageHeader';
 import { useToast } from '../../components/Toast';
 import { daysBetweenIso, getZonedParts } from '../../lib/calendar';
 import { buildReminderIcs } from '../../lib/iraqExtras';
+import { buildDocumentReminderEvents, downloadIcsFile, generateIcsCalendar } from '../../lib/icsExport';
 import { formatFaNumber } from '../../lib/text';
 import type { DocumentReminder } from '../../types/data';
 
@@ -94,6 +95,23 @@ export const DocumentReminderPage: React.FC<DocumentReminderPageProps> = ({
         isBookmarked={isBookmarked}
         onToggleBookmark={onToggleBookmark}
         onBack={onBack}
+        actions={
+          reminders.length > 0 ? (
+            <button
+              type="button"
+              onClick={() => {
+                const events = buildDocumentReminderEvents(reminders);
+                const ics = generateIcsCalendar(events, 'یادآور مدارک عراقیار');
+                downloadIcsFile('iraqyar-all-documents.ics', ics);
+                showToast(`همه ${formatFaNumber(events.length)} یادآور در یک فایل تقویم (.ics) ذخیره شدند`);
+              }}
+              className="jk-btn jk-btn-primary !min-h-[40px] !text-xs"
+            >
+              <CalendarPlus className="w-4 h-4" />
+              <span>خروجی یکجای تقویم (.ics)</span>
+            </button>
+          ) : undefined
+        }
       />
 
       <form

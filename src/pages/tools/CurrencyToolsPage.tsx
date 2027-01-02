@@ -1,7 +1,9 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { AlertTriangle, ArrowLeft, Copy, ExternalLink, Loader2, Plane, Printer, RefreshCw, RotateCcw } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, Copy, ExternalLink, Loader2, Plane, Printer, RefreshCw, RotateCcw, Share2 } from 'lucide-react';
 import { PageHeader } from '../../components/PageHeader';
+import { RateHistoryChart } from '../../components/RateHistoryChart';
 import { RecordMetaLine } from '../../components/RecordMetaLine';
+import { ShareCardModal } from '../../components/ShareCardModal';
 import { useToast } from '../../components/Toast';
 import {
   calculateCustomsFromRule,
@@ -22,12 +24,14 @@ import {
   parseLocalizedNumber,
   parsePositiveRate,
 } from '../../lib/text';
-import type { LoadedDataset, ManualRates } from '../../types/data';
+import type { LoadedDataset, ManualRates, RateAlertRule } from '../../types/data';
 
 interface CurrencyToolsPageProps {
   toolId: 1 | 2 | 3 | 6;
   dataset: LoadedDataset;
   manualRates: ManualRates;
+  rateAlerts?: RateAlertRule[];
+  onUpdateRateAlerts?: (next: RateAlertRule[]) => void;
   ratesFeedUrl: string;
   onUpdateRatesFeedUrl: (url: string) => void;
   onUpdateManualRates: (next: ManualRates) => void;
@@ -42,6 +46,8 @@ export const CurrencyToolsPage: React.FC<CurrencyToolsPageProps> = ({
   toolId,
   dataset,
   manualRates,
+  rateAlerts = [],
+  onUpdateRateAlerts,
   ratesFeedUrl,
   onUpdateRatesFeedUrl,
   onUpdateManualRates,
@@ -53,6 +59,7 @@ export const CurrencyToolsPage: React.FC<CurrencyToolsPageProps> = ({
 }) => {
   const { showToast } = useToast();
   const [refreshingRates, setRefreshingRates] = useState(false);
+  const [shareCardOpen, setShareCardOpen] = useState(false);
 
   const iraqMode: IraqMarketMode = manualRates.iraqMarketMode ?? 'parallel';
   const resolvedFx = useMemo(
@@ -814,7 +821,15 @@ export const CurrencyToolsPage: React.FC<CurrencyToolsPageProps> = ({
                   </div>
                 )}
 
-                <div className="flex justify-end">
+                <div className="flex flex-wrap justify-end gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setShareCardOpen(true)}
+                    className="jk-btn !min-h-[36px] !px-3 !text-xs"
+                  >
+                    <Share2 className="size-3.5" />
+                    <span>کارت اشتراک‌گذاری (PNG)</span>
+                  </button>
                   <button
                     type="button"
                     onClick={async () => {
@@ -1086,6 +1101,40 @@ export const CurrencyToolsPage: React.FC<CurrencyToolsPageProps> = ({
               </div>
             </details>
           </div>
+
+          {/* v7.0: 30-Day Rate Trend Chart + Personal Price Alerts */}
+          <div className="lg:col-span-12">
+            <RateHistoryChart
+              rates={dataset.rates}
+              alerts={rateAlerts}
+              onChangeAlerts={onUpdateRateAlerts}
+            />
+          </div>
+
+          <ShareCardModal
+            open={shareCardOpen}
+            onClose={() => setShareCardOpen(false)}
+            filenamePrefix="iraqyar-fx-rates"
+            spec={{
+              title: 'تابلوی نرخ ارز ایران و عراق — عراقیار',
+              subtitle: ratesUpdatedLabel || 'نرخ مرجع بازار آزاد',
+              badge: iraqMode === 'official' ? 'نرخ رسمی CBI' : 'بازار آزاد عراق',
+              rows: [
+                ...(effectiveIqdToman
+                  ? [{ label: 'هر ۱٬۰۰۰ دینار عراق', value: `${formatFaNumber(effectiveIqdToman * 1000, 0)} تومان`, highlight: true }]
+                  : []),
+                ...(effectiveUsdToIqd
+                  ? [{ label: 'هر ۱۰۰ دلار (بازار عراق)', value: `${formatFaNumber(effectiveUsdToIqd * 100, 0)} دینار`, highlight: true }]
+                  : []),
+                ...(effectiveUsdToman
+                  ? [{ label: 'هر ۱ دلار آمریکا (ایران)', value: `${formatFaNumber(effectiveUsdToman, 0)} تومان` }]
+                  : []),
+                ...(effectiveEurToman
+                  ? [{ label: 'هر ۱ یورو (ایران)', value: `${formatFaNumber(effectiveEurToman, 0)} تومان` }]
+                  : []),
+              ],
+            }}
+          />
         </div>
       )}
 

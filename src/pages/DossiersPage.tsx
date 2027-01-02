@@ -2,11 +2,15 @@ import React, { useEffect, useMemo, useState } from 'react';
 import {
   ArrowRight,
   BookOpenCheck,
+  Check,
   ExternalLink,
   FileCheck2,
   FileText,
   Globe,
+  Link2,
+  Printer,
   Search,
+  Type,
 } from 'lucide-react';
 import { MarkdownRenderer, parseMarkdownToBlocks } from '../components/MarkdownRenderer';
 import { ACTIVE_ITEMS } from '../data/catalog';
@@ -40,6 +44,9 @@ export const DossiersPage: React.FC<DossiersPageProps> = ({
   const [activeTab, setActiveTab] = useState<ArchiveTab>('dossiers');
   const [waveFilter, setWaveFilter] = useState<number>(0);
   const [query, setQuery] = useState('');
+  const [readerFont, setReaderFont] = useState<'sm' | 'md' | 'lg'>('md');
+  const [readProgress, setReadProgress] = useState(0);
+  const [copiedLink, setCopiedLink] = useState(false);
 
   // Active markdown state (for single dossier OR checklist/roadmap tabs)
   const [markdownRaw, setMarkdownRaw] = useState<string | null>(null);
@@ -58,6 +65,28 @@ export const DossiersPage: React.FC<DossiersPageProps> = ({
       active = false;
     };
   }, []);
+
+  // Track reading progress when viewing a single dossier
+  useEffect(() => {
+    if (!dossierId) {
+      setReadProgress(0);
+      return;
+    }
+    const scrollHost = document.getElementById('main-content')?.parentElement;
+    const handleScroll = () => {
+      const target = scrollHost && scrollHost.scrollHeight > scrollHost.clientHeight + 40 ? scrollHost : document.documentElement;
+      const maxScroll = Math.max(1, target.scrollHeight - target.clientHeight);
+      const pct = Math.min(100, Math.max(0, Math.round((target.scrollTop / maxScroll) * 100)));
+      setReadProgress(pct);
+    };
+    scrollHost?.addEventListener('scroll', handleScroll, { passive: true });
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    handleScroll();
+    return () => {
+      scrollHost?.removeEventListener('scroll', handleScroll);
+      window.removeEventListener('scroll', handleScroll);
+    };
+  }, [dossierId, markdownRaw]);
 
   const selectedUnit: DossierUnit | null = useMemo(() => {
     if (!dossierId || !index) return null;
@@ -119,29 +148,93 @@ export const DossiersPage: React.FC<DossiersPageProps> = ({
           .filter((i): i is NonNullable<typeof i> => Boolean(i))
       : [];
 
+    const handleCopyDossierLink = () => {
+      const shareUrl = `${window.location.origin}${window.location.pathname}#/dossier/${dossierId}`;
+      void navigator.clipboard?.writeText(shareUrl).then(() => {
+        setCopiedLink(true);
+        setTimeout(() => setCopiedLink(false), 1800);
+      });
+    };
+
     return (
       <div className="space-y-5">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <button
-            type="button"
-            onClick={() => onNavigate('#/dossiers')}
-            className="jk-btn !min-h-[38px] !px-3 !text-xs"
-          >
-            <ArrowRight className="size-3.5" />
-            <span>بازگشت به کتابخانه عراقیار</span>
-          </button>
+        {/* Sticky Reading Progress & Reader Controls Toolbar */}
+        <div className="no-print sticky top-0 z-20 -mx-1 px-1 pt-0.5 pb-2 bg-[var(--paper)]/95 backdrop-blur-sm space-y-2">
+          <div className="h-1 w-full rounded-full bg-[var(--edge)] overflow-hidden" aria-hidden="true">
+            <div
+              className="h-full bg-[var(--accent)] transition-[width] duration-150"
+              style={{ width: `${readProgress}%` }}
+            />
+          </div>
 
-          {selectedUnit && (
-            <div className="flex flex-wrap items-center gap-1.5 text-xs font-extrabold">
-              <span className="rounded-md border border-[var(--edge)] bg-[var(--surface)] px-2.5 py-0.5 text-[var(--ink-2)]">
-                {selectedUnit.category}
-              </span>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <button
+              type="button"
+              onClick={() => onNavigate('#/dossiers')}
+              className="jk-btn !min-h-[36px] !px-3 !text-xs"
+            >
+              <ArrowRight className="size-3.5" />
+              <span>بازگشت به کتابخانه عراقیار</span>
+            </button>
+
+            <div className="flex flex-wrap items-center gap-1.5">
+              {/* Font size switcher */}
+              <div
+                className="inline-flex items-center rounded-[var(--r-sm)] border border-[var(--edge)] bg-[var(--surface)] p-0.5"
+                role="group"
+                aria-label="تنظیم اندازه قلم مطالعه"
+              >
+                <span className="px-1.5 text-[var(--ink-3)]" aria-hidden="true">
+                  <Type className="size-3.5" />
+                </span>
+                {(
+                  [
+                    { id: 'sm', label: 'کوچک' },
+                    { id: 'md', label: 'متوسط' },
+                    { id: 'lg', label: 'درشت' },
+                  ] as const
+                ).map((sz) => (
+                  <button
+                    key={sz.id}
+                    type="button"
+                    onClick={() => setReaderFont(sz.id)}
+                    aria-pressed={readerFont === sz.id}
+                    className={`rounded px-2 py-1 text-[11px] font-bold cursor-pointer transition-colors ${
+                      readerFont === sz.id
+                        ? 'bg-[var(--accent)] text-[var(--accent-fg)]'
+                        : 'text-[var(--ink-2)] hover:text-[var(--ink)]'
+                    }`}
+                  >
+                    {sz.label}
+                  </button>
+                ))}
+              </div>
+
+              <button
+                type="button"
+                onClick={handleCopyDossierLink}
+                className="jk-btn !min-h-[34px] !px-2.5 !text-xs"
+                title="کپی پیوند مستقیم پرونده"
+              >
+                {copiedLink ? <Check className="size-3.5 text-emerald-600" /> : <Link2 className="size-3.5" />}
+                <span className="hidden sm:inline">{copiedLink ? 'کپی شد' : 'کپی لینک'}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => window.print()}
+                className="jk-btn !min-h-[34px] !px-2.5 !text-xs"
+                title="چاپ یا ذخیره PDF تمیز"
+              >
+                <Printer className="size-3.5" />
+                <span className="hidden sm:inline">چاپ / PDF</span>
+              </button>
             </div>
-          )}
+          </div>
         </div>
 
         {relatedTools.length > 0 && (
-          <div className="jk-card p-3.5 flex flex-wrap items-center gap-2">
+          <div className="no-print jk-card p-3.5 flex flex-wrap items-center gap-2">
             <span className="text-xs font-black text-[var(--ink)]">ابزارهای مرتبط در سایت:</span>
             {relatedTools.map((tool) => (
               <button
@@ -176,10 +269,21 @@ export const DossiersPage: React.FC<DossiersPageProps> = ({
         ) : (
           <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_250px] items-start">
             <article className="jk-card p-5 sm:p-7 min-w-0">
-              <MarkdownRenderer markdown={parsedSingle.body} />
+              <div className="mb-4 pb-3 border-b border-[var(--line-soft)] flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--ink-3)]">
+                <span className="rounded bg-[var(--accent-soft)] px-2 py-0.5 font-bold text-[var(--accent)]">
+                  {selectedUnit.category}
+                </span>
+                <div className="flex flex-wrap items-center gap-3 tabular-nums">
+                  {selectedUnit.checkedAt && (
+                    <span>آخرین بررسی مستند: <strong className="text-[var(--ink-2)]">{selectedUnit.checkedAt}</strong></span>
+                  )}
+                  <span>پیشرفت مطالعه: <strong className="text-[var(--ink)]">{readProgress}٪</strong></span>
+                </div>
+              </div>
+              <MarkdownRenderer markdown={parsedSingle.body} fontSize={readerFont} />
             </article>
 
-            <aside className="space-y-4 lg:sticky lg:top-20">
+            <aside className="no-print space-y-4 lg:sticky lg:top-20">
               {parsedSingle.headings.length > 0 && (
                 <div className="jk-card p-4 space-y-2">
                   <div className="text-xs font-black text-[var(--ink)]">سرفصل‌های پرونده</div>
@@ -207,6 +311,12 @@ export const DossiersPage: React.FC<DossiersPageProps> = ({
                   <span>دسته‌بندی:</span>
                   <span className="font-bold text-[var(--ink)]">{selectedUnit.category}</span>
                 </div>
+                {selectedUnit.checkedAt && (
+                  <div className="flex justify-between gap-2 text-[var(--ink-2)]">
+                    <span>تاریخ بررسی:</span>
+                    <span className="font-mono font-bold text-[var(--ink)]">{selectedUnit.checkedAt}</span>
+                  </div>
+                )}
                 <div className="flex justify-between gap-2 text-[var(--ink-2)]">
                   <span>حجم مطالعه:</span>
                   <span className="font-mono font-bold tabular-nums">

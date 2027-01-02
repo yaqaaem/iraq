@@ -1,10 +1,31 @@
-import React, { useState } from 'react';
-import { Check, Database, Download, Moon, Palette, RefreshCw, Sun, Trash2, Upload, XCircle } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { Check, Database, Download, HardDriveDownload, LayoutGrid, Moon, Palette, RefreshCw, Sun, Trash2, Type, Upload, WifiOff, XCircle } from 'lucide-react';
 import { PageHeader } from '../components/PageHeader';
+import { MiniLayoutThumb } from '../components/ThemeSwitcherMenu';
 import { CITIES } from '../data/catalog';
+import {
+  downloadDevExportBundle,
+  fetchDevExportStatus,
+  type DevExportBundle,
+  type DevExportStatus,
+} from '../lib/devExport';
+import {
+  clearOfflinePack,
+  downloadFullOfflinePack,
+  getOfflinePackStatus,
+  type OfflinePackStatus,
+} from '../lib/offlinePack';
 import { validateBackupPayload, type BackupValidationResult } from '../lib/storage';
 import { formatFaNumber } from '../lib/text';
-import { VISUAL_THEMES, normalizeVisualTheme } from '../lib/themeManager';
+import {
+  COLOR_PALETTES,
+  FONT_FAMILIES,
+  VISUAL_THEMES,
+  getColorPaletteDefinition,
+  normalizeColorPalette,
+  normalizeFontFamily,
+  normalizeVisualTheme,
+} from '../lib/themeManager';
 import type { AppUserState, CityId, LoadedDataset } from '../types/data';
 
 interface SettingsPageProps {
@@ -31,6 +52,61 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
   const [importPreview, setImportPreview] = useState<BackupValidationResult | null>(null);
   const [statusMessage, setStatusMessage] = useState<string>('');
   const [confirmClear, setConfirmClear] = useState(false);
+  const [offlineStatus, setOfflineStatus] = useState<OfflinePackStatus | null>(null);
+  const [downloadingPack, setDownloadingPack] = useState(false);
+  const [packProgress, setPackProgress] = useState<{ done: number; total: number }>({ done: 0, total: 0 });
+  const [devExportStatus, setDevExportStatus] = useState<DevExportStatus | null>(null);
+  const [downloadingBundleKey, setDownloadingBundleKey] = useState<string | null>(null);
+
+  useEffect(() => {
+    void getOfflinePackStatus().then((st) => setOfflineStatus(st));
+    let active = true;
+    void fetchDevExportStatus().then((data) => {
+      if (active && data) {
+        setDevExportStatus(data);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const handleDownloadDevBundle = async (bundle: DevExportBundle) => {
+    setDownloadingBundleKey(bundle.key);
+    setStatusMessage('');
+    try {
+      const ok = await downloadDevExportBundle(bundle);
+      if (ok) {
+        setStatusMessage(`بسته «${bundle.downloadName}» با موفقیت دانلود شد.`);
+      } else {
+        setStatusMessage(`دانلود «${bundle.downloadName}» با خطا مواجه شد؛ لطفاً دوباره تلاش کنید.`);
+      }
+    } finally {
+      setDownloadingBundleKey(null);
+    }
+  };
+
+  const handleDownloadOfflinePack = async () => {
+    setDownloadingPack(true);
+    setStatusMessage('');
+    try {
+      const st = await downloadFullOfflinePack((done, total) => {
+        setPackProgress({ done, total });
+      });
+      setOfflineStatus(st);
+      setStatusMessage(
+        `بسته آفلاین مرزی با موفقیت ذخیره شد (${formatFaNumber(st.dossierCount)} پرونده + ${formatFaNumber(st.dataFileCount)} فایل داده).`
+      );
+    } finally {
+      setDownloadingPack(false);
+    }
+  };
+
+  const handleClearOfflinePack = async () => {
+    await clearOfflinePack();
+    setOfflineStatus(null);
+    setStatusMessage('حافظه بسته آفلاین مرزی پاک‌سازی شد.');
+  };
 
   const handleExportBackup = () => {
     const json = JSON.stringify(state, null, 2);
@@ -87,64 +163,242 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
         </div>
       )}
 
-      {/* General preferences + 3-Theme Studio */}
-      <section className="jk-card p-5 space-y-5">
-        <div className="flex items-center justify-between gap-2">
-          <h3 className="text-[16px] font-bold text-[var(--ink)] flex items-center gap-2">
-            <Palette className="size-4 text-[var(--accent)]" strokeWidth={1.75} aria-hidden="true" />
-            <span>ظاهر، انتخاب تم و شهر پیش‌فرض</span>
-          </h3>
-        </div>
+      {devExportStatus && (
+        <section
+          className="jk-card p-5 space-y-3 border-[var(--accent)]/40 bg-[var(--accent-soft)]/30"
+          aria-label="دانلود مستقیم بسته‌های انتشار"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 className="text-[15px] font-bold text-[var(--ink)] flex items-center gap-2">
+                <Download className="size-4 text-[var(--accent)]" strokeWidth={1.85} aria-hidden="true" />
+                <span>دانلود مستقیم بسته‌های انتشار روی هاست</span>
+              </h3>
+              <p className="text-[11.5px] text-[var(--ink-2)] mt-0.5">
+                فقط در محیط پیش‌نمایش نمایش داده می‌شود (در سایت اصلی emam.my دیده نمی‌شود) — دریافت مستقیم آخرین بیلد ساخته‌شده بدون کش فایل‌منیجر.
+              </p>
+            </div>
+            <span className="text-[11px] font-bold text-[var(--accent)] ltr-inline tabular-nums">
+              v{devExportStatus.version} · build #{devExportStatus.buildNumber}
+            </span>
+          </div>
 
-        {/* 3 Visual Themes Picker */}
-        <div className="space-y-2">
-          <span className="block jk-label">انتخاب یکی از ۳ تم طراحی‌شده عراقیار</span>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3" role="radiogroup" aria-label="انتخاب تم ظاهری عراقیار">
-            {VISUAL_THEMES.map((item) => {
-              const activeVisual = normalizeVisualTheme(state.visualTheme);
-              const selected = activeVisual === item.id;
-              const swatches = state.theme === 'dark' ? item.swatchesDark : item.swatchesLight;
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            {devExportStatus.bundles.map((bundle) => {
+              const sizeLabel =
+                bundle.sizeBytes >= 1024 * 1024
+                  ? `${(bundle.sizeBytes / 1024 / 1024).toFixed(2)} MB`
+                  : `${Math.max(1, Math.round(bundle.sizeBytes / 1024))} KB`;
+              const busy = downloadingBundleKey === bundle.key;
               return (
                 <button
-                  key={item.id}
+                  key={bundle.key}
                   type="button"
-                  role="radio"
-                  aria-checked={selected}
-                  onClick={() => onUpdateState((prev) => ({ ...prev, visualTheme: item.id }))}
-                  className={`rounded-[var(--r)] border p-3.5 text-right transition-colors cursor-pointer flex flex-col justify-between gap-3 ${
-                    selected
-                      ? 'border-[var(--accent)] bg-[var(--accent-soft)]'
-                      : 'border-[var(--edge)] bg-[var(--surface)] hover:border-[var(--edge-strong)] hover:bg-[var(--paper-2)]'
-                  }`}
+                  disabled={busy}
+                  onClick={() => void handleDownloadDevBundle(bundle)}
+                  className="flex flex-col justify-between gap-2 rounded-[var(--r)] border border-[var(--edge)] bg-[var(--surface)] p-3 text-right hover:border-[var(--accent)] transition-colors cursor-pointer disabled:opacity-60"
                 >
-                  <div className="space-y-1">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-[13.5px] font-bold text-[var(--ink)]">{item.nameFa}</span>
-                      {selected && (
-                        <Check className="size-4 text-[var(--accent)] shrink-0" strokeWidth={2.2} aria-hidden="true" />
-                      )}
-                    </div>
-                    <p className="text-[11.5px] text-[var(--ink-2)] leading-relaxed">
-                      {item.descriptionFa}
-                    </p>
+                  <div className="space-y-0.5">
+                    <div className="text-[12.5px] font-bold text-[var(--ink)]">{bundle.labelFa}</div>
+                    <div className="text-[11px] text-[var(--ink-3)]">{bundle.targetPathFa}</div>
                   </div>
-                  <div className="flex items-center justify-between pt-2 border-t border-[var(--line-soft)]">
-                    <span className="text-[11px] font-semibold text-[var(--ink-3)]">پالت فعال</span>
-                    <span className="inline-flex items-center gap-1" aria-hidden="true">
-                      {swatches.map((hex, i) => (
-                        <span
-                          key={i}
-                          className="size-4 rounded-full border border-black/15"
-                          style={{ backgroundColor: hex }}
-                        />
-                      ))}
+                  <div className="flex items-center justify-between gap-2 pt-2 border-t border-[var(--line-soft)] text-[11px] font-bold text-[var(--accent)] w-full">
+                    <span className="inline-flex items-center gap-1">
+                      <Download className="size-3.5" aria-hidden="true" />
+                      <span>{busy ? 'در حال دریافت...' : 'دانلود مستقیم'}</span>
                     </span>
+                    <span className="ltr-inline tabular-nums text-[var(--ink-3)]">{sizeLabel}</span>
                   </div>
                 </button>
               );
             })}
           </div>
+        </section>
+      )}
+
+      {/* General preferences + 2-Part Theme Studio (Layout × Colors & Fonts) */}
+      <section className="jk-card p-5 space-y-6">
+        <div className="flex items-center justify-between gap-2">
+          <h3 className="text-[16px] font-bold text-[var(--ink)] flex items-center gap-2">
+            <Palette className="size-4 text-[var(--accent)]" strokeWidth={1.75} aria-hidden="true" />
+            <span>ظاهر سایت: لایوت، رنگ‌ها، فونت و شهر پیش‌فرض</span>
+          </h3>
         </div>
+
+        {(() => {
+          const activeLayout = normalizeVisualTheme(state.visualTheme);
+          const activePaletteId = normalizeColorPalette(state.colorPalette, activeLayout);
+          const activeFontId = normalizeFontFamily(state.fontFamily, activeLayout);
+          const activePaletteDef = getColorPaletteDefinition(activePaletteId);
+          const activeSwatches = state.theme === 'dark' ? activePaletteDef.swatchesDark : activePaletteDef.swatchesLight;
+
+          return (
+            <>
+              {/* Part 1: Layout & Arrangement */}
+              <div className="space-y-2.5">
+                <div className="flex items-center gap-1.5 text-[12.5px] font-bold text-[var(--ink)]">
+                  <LayoutGrid className="size-3.5 text-[var(--accent)]" strokeWidth={1.85} aria-hidden="true" />
+                  <span>۱. لایوت و چینش صفحه</span>
+                  <span className="text-[11px] font-normal text-[var(--ink-3)]">
+                    (مستقل از رنگ و فونت)
+                  </span>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3" role="radiogroup" aria-label="انتخاب لایوت و چینش صفحه">
+                  {VISUAL_THEMES.map((item) => {
+                    const selected = activeLayout === item.id;
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        role="radio"
+                        aria-checked={selected}
+                        onClick={() =>
+                          onUpdateState((prev) => ({
+                            ...prev,
+                            visualTheme: item.id,
+                            colorPalette: activePaletteId,
+                            fontFamily: activeFontId,
+                          }))
+                        }
+                        className={`rounded-[var(--r)] border p-3.5 text-right transition-colors cursor-pointer flex flex-col justify-between gap-3 ${
+                          selected
+                            ? 'border-[var(--accent)] bg-[var(--accent-soft)]'
+                            : 'border-[var(--edge)] bg-[var(--surface)] hover:border-[var(--edge-strong)] hover:bg-[var(--paper-2)]'
+                        }`}
+                      >
+                        <div className="flex items-start gap-3">
+                          <MiniLayoutThumb mode={item.layoutMode} swatches={activeSwatches} />
+                          <div className="min-w-0 flex-1 space-y-1">
+                            <div className="flex items-center justify-between gap-1.5">
+                              <span className="text-[13.5px] font-bold text-[var(--ink)]">{item.nameFa}</span>
+                              {selected && (
+                                <Check className="size-4 text-[var(--accent)] shrink-0" strokeWidth={2.2} aria-hidden="true" />
+                              )}
+                            </div>
+                            <p className="text-[11.5px] text-[var(--ink-2)] leading-relaxed">
+                              {item.taglineFa}
+                            </p>
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-1.5 pt-2 border-t border-[var(--line-soft)] text-[11px] font-semibold text-[var(--ink-3)]">
+                          <span>{item.navStyleFa}</span>
+                          <span aria-hidden="true">·</span>
+                          <span>{item.shapeStyleFa}</span>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Part 2: Colors & Fonts */}
+              <div className="space-y-4 pt-4 border-t border-[var(--line-soft)]">
+                <div className="flex items-center gap-1.5 text-[12.5px] font-bold text-[var(--ink)]">
+                  <Palette className="size-3.5 text-[var(--accent)]" strokeWidth={1.85} aria-hidden="true" />
+                  <span>۲. رنگ‌ها و فونت‌های فارسی</span>
+                  <span className="text-[11px] font-normal text-[var(--ink-3)]">
+                    (قابل ترکیب با هر ۳ لایوت)
+                  </span>
+                </div>
+
+                {/* Color Palettes Grid */}
+                <div className="space-y-2">
+                  <span className="block jk-label">انتخاب پالت رنگی (۶ رنگ)</span>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5" role="radiogroup" aria-label="انتخاب پالت رنگی">
+                    {COLOR_PALETTES.map((palette) => {
+                      const selected = activePaletteId === palette.id;
+                      const swatches = state.theme === 'dark' ? palette.swatchesDark : palette.swatchesLight;
+                      return (
+                        <button
+                          key={palette.id}
+                          type="button"
+                          role="radio"
+                          aria-checked={selected}
+                          onClick={() => onUpdateState((prev) => ({ ...prev, colorPalette: palette.id }))}
+                          className={`rounded-[var(--r)] border p-3 text-right transition-colors cursor-pointer flex items-center justify-between gap-2.5 ${
+                            selected
+                              ? 'border-[var(--accent)] bg-[var(--accent-soft)]'
+                              : 'border-[var(--edge)] bg-[var(--surface)] hover:border-[var(--edge-strong)] hover:bg-[var(--paper-2)]'
+                          }`}
+                        >
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-1.5">
+                              <span className="text-[12.5px] font-bold text-[var(--ink)] truncate">
+                                {palette.nameFa}
+                              </span>
+                              {selected && (
+                                <Check className="size-3.5 text-[var(--accent)] shrink-0" strokeWidth={2.2} aria-hidden="true" />
+                              )}
+                            </div>
+                            <p className="mt-0.5 text-[11px] text-[var(--ink-3)] truncate">{palette.taglineFa}</p>
+                          </div>
+                          <span className="inline-flex items-center gap-1 shrink-0" aria-hidden="true">
+                            {swatches.map((hex, i) => (
+                              <span
+                                key={i}
+                                className="size-4 rounded-full border border-black/15"
+                                style={{ backgroundColor: hex }}
+                              />
+                            ))}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Font Families Grid */}
+                <div className="space-y-2">
+                  <span className="jk-label flex items-center gap-1.5">
+                    <Type className="size-3.5 text-[var(--accent)]" strokeWidth={1.85} aria-hidden="true" />
+                    <span>انتخاب فونت فارسی (۵ فونت)</span>
+                  </span>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5" role="radiogroup" aria-label="انتخاب فونت فارسی">
+                    {FONT_FAMILIES.map((font) => {
+                      const selected = activeFontId === font.id;
+                      return (
+                        <button
+                          key={font.id}
+                          type="button"
+                          role="radio"
+                          aria-checked={selected}
+                          onClick={() => onUpdateState((prev) => ({ ...prev, fontFamily: font.id }))}
+                          className={`rounded-[var(--r)] border p-3 text-right transition-colors cursor-pointer space-y-1.5 ${
+                            selected
+                              ? 'border-[var(--accent)] bg-[var(--accent-soft)]'
+                              : 'border-[var(--edge)] bg-[var(--surface)] hover:border-[var(--edge-strong)] hover:bg-[var(--paper-2)]'
+                          }`}
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <span
+                              className="text-[13.5px] font-bold text-[var(--ink)]"
+                              style={{
+                                fontFamily: font.displayFontCss,
+                                fontWeight: font.id === 'lalezar' ? 400 : 700,
+                              }}
+                            >
+                              {font.nameFa}
+                            </span>
+                            {selected && (
+                              <Check className="size-3.5 text-[var(--accent)] shrink-0" strokeWidth={2.2} aria-hidden="true" />
+                            )}
+                          </div>
+                          <div className="text-[11px] text-[var(--ink-3)]">{font.taglineFa}</div>
+                          <div
+                            className="pt-1.5 border-t border-[var(--line-soft)] text-[11.5px] text-[var(--ink-2)] truncate"
+                            style={{ fontFamily: font.bodyFontCss }}
+                          >
+                            {font.sampleFa}
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+            </>
+          );
+        })()}
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-[var(--line-soft)]">
           <div>
@@ -277,6 +531,64 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                   </span>
                 </div>
               ))}
+          </div>
+        )}
+      </section>
+
+      {/* Zero-Signal Offline Pilgrim / Border Pack (v7.0) */}
+      <section className="jk-card p-5 space-y-4">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="space-y-1">
+            <h3 className="text-[16px] font-black text-[var(--ink)] flex items-center gap-2">
+              <WifiOff className="size-4 text-[var(--accent)]" aria-hidden="true" />
+              <span>بسته آفلاین مرزی و زائر (بدون نیاز به اینترنت)</span>
+            </h3>
+            <p className="text-[12.5px] text-[var(--ink-2)] leading-relaxed">
+              با یک کلیک، تمام ۷۳ پرونده مستند، واژه‌نامه و جملات عراقی، کدهای USSD اپراتورها، شماره‌های اضطراری و اوقات شرعی را برای استفاده در مرزها و مسیر بدون آنتن در حافظه مرورگر ذخیره کنید.
+            </p>
+          </div>
+          <button
+            type="button"
+            disabled={downloadingPack}
+            onClick={handleDownloadOfflinePack}
+            className="jk-btn jk-btn-primary !min-h-[40px] !text-xs shrink-0"
+          >
+            <HardDriveDownload className="size-4" aria-hidden="true" />
+            <span>
+              {downloadingPack
+                ? `در حال ذخیره (${formatFaNumber(packProgress.done)}/${formatFaNumber(packProgress.total)})`
+                : offlineStatus
+                ? 'به‌روزرسانی بسته آفلاین'
+                : 'دانلود بسته کامل آفلاین'}
+            </span>
+          </button>
+        </div>
+
+        {downloadingPack && packProgress.total > 0 && (
+          <div className="h-2 w-full rounded-full bg-[var(--paper-2)] overflow-hidden border border-[var(--edge)]">
+            <div
+              className="h-full bg-[var(--accent)] transition-[width] duration-150"
+              style={{ width: `${Math.round((packProgress.done / packProgress.total) * 100)}%` }}
+            />
+          </div>
+        )}
+
+        {offlineStatus && (
+          <div className="pt-2 border-t border-[var(--line-soft)] flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--ink-2)]">
+            <span>
+              ذخیره‌شده روی دستگاه:{' '}
+              <strong className="text-[var(--ink)] tabular-nums">
+                {formatFaNumber(offlineStatus.dossierCount)} پرونده + {formatFaNumber(offlineStatus.dataFileCount)} بسته داده
+              </strong>{' '}
+              ({(offlineStatus.totalBytes / 1024).toFixed(0)} KB)
+            </span>
+            <button
+              type="button"
+              onClick={handleClearOfflinePack}
+              className="font-bold text-[var(--danger)] hover:underline cursor-pointer"
+            >
+              پاک کردن حافظه آفلاین
+            </button>
           </div>
         )}
       </section>

@@ -15,6 +15,10 @@ import {
 import { CheckCircle2, ExternalLink, Loader2, ScrollText, Trash2 } from 'lucide-react';
 import { CommunityAuthBanner } from '../../components/CommunityAuthBanner';
 import { PageHeader } from '../../components/PageHeader';
+import {
+  PostExpiryBadge,
+  ReportPostButton,
+} from '../../components/CommunityPostSafeguards';
 import { useToast } from '../../components/Toast';
 import { useAuth } from '../../contexts/AuthContext';
 import { CITIES } from '../../data/catalog';
@@ -318,6 +322,7 @@ export const TalabehBoardPage: React.FC<TalabehBoardPageProps> = ({
                           بایگانی‌شده
                         </span>
                       )}
+                      <PostExpiryBadge createdAt={post.createdAt} staleAfterDays={30} />
                     </div>
                     <h3 className="text-base font-black text-[var(--ink)]">{post.title}</h3>
                   </div>
@@ -344,27 +349,32 @@ export const TalabehBoardPage: React.FC<TalabehBoardPageProps> = ({
                     )}
                   </div>
 
-                  {isMine && (
-                    <div className="flex items-center gap-1.5">
-                      {post.status === 'active' && (
+                  <div className="flex items-center gap-1.5">
+                    {!isMine && (
+                      <ReportPostButton board="talabehPosts" postId={post.id} postTitle={post.title} />
+                    )}
+                    {isMine && (
+                      <div className="flex items-center gap-1.5">
+                        {post.status === 'active' && (
+                          <button
+                            type="button"
+                            onClick={() => void archivePost(post.id)}
+                            className="jk-btn !min-h-[32px] !px-2 !text-[11px]"
+                          >
+                            بایگانی
+                          </button>
+                        )}
                         <button
                           type="button"
-                          onClick={() => void archivePost(post.id)}
-                          className="jk-btn !min-h-[32px] !px-2 !text-[11px]"
+                          onClick={() => void deletePost(post.id)}
+                          aria-label="حذف"
+                          className="jk-btn !min-h-[32px] !px-2 text-rose-700 dark:text-rose-400"
                         >
-                          بایگانی
+                          <Trash2 className="w-3.5 h-3.5" />
                         </button>
-                      )}
-                      <button
-                        type="button"
-                        onClick={() => void deletePost(post.id)}
-                        aria-label="حذف"
-                        className="jk-btn !min-h-[32px] !px-2 text-rose-700 dark:text-rose-400"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-                  )}
+                      </div>
+                    )}
+                  </div>
                 </div>
               </article>
             );

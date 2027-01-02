@@ -3,12 +3,12 @@ declare(strict_types=1);
 
 /**
  * GET /api/flight-deals (and CLI Cron entry point)
- * Zero-AI Direct Flight Fare Lookup (Tehran<->Najaf & Mashhad<->Najaf) — v5.0.1
+ * Resilient Multi-Source Flight Fare Lookup (Tehran<->Najaf & Mashhad<->Najaf) — v7.1.0
  *
- * - Primary source: Charter724 live charter board HTML (zero Gemini, zero API key).
- * - Secondary fallback: lightweight direct Charter724 route pages when homepage omits return legs.
- * - Never fabricates prices: if a route has no listed numeric price, returns honest null
- *   with direct booking/comparison links.
+ * - Queries 6 independent Iranian flight providers concurrently (Pateh, Respina24, Charter724,
+ *   KishZoom, MrBilit API, Safarmarket Meta-Search API + Pateh Live Bridge API fallback).
+ * - Zero AI quota, zero Composer dependencies, full DirectAdmin PHP 8.0–8.4 compatibility.
+ * - Never fabricates prices and never overwrites previously priced routes with empty results.
  * - Strictly separates fetchedAt, storedAt, servedAt, ageMinutes, and freshness.
  * - Uses canonical cache key 'flight_deals_direct' (100% consistent with /api/health).
  */
@@ -16,6 +16,7 @@ declare(strict_types=1);
 define('IRAQYAR_APP', true);
 require_once __DIR__ . '/lib/bootstrap.php';
 require_once __DIR__ . '/lib/cache.php';
+require_once __DIR__ . '/lib/flight_engine.php';
 
 if (PHP_SAPI !== 'cli') {
     $method = strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? 'GET'));
@@ -47,133 +48,6 @@ function iraqyar_classify_flight_tier(?float $foundPrice, ?float $normalPrice): 
         return ['discountPercent' => $pct, 'tier' => 'yellow'];
     }
     return ['discountPercent' => $pct, 'tier' => 'normal'];
-}
-
-/**
- * Convert Persian/Arabic digits to ASCII digits and parse one-way flight price in Toman.
- */
-function iraqyar_parse_price_thousands(string $raw): ?int
-{
-    $map = [
-        '۰' => '0', '۱' => '1', '۲' => '2', '۳' => '3', '۴' => '4',
-        '۵' => '5', '۶' => '6', '۷' => '7', '۸' => '8', '۹' => '9',
-        '٠' => '0', '١' => '1', '٢' => '2', '٣' => '3', '٤' => '4',
-        '٥' => '5', '٦' => '6', '٧' => '7', '٨' => '8', '٩' => '9',
-    ];
-    $ascii = strtr($raw, $map);
-    $digits = preg_replace('/[^\d]/', '', $ascii);
-    if (!is_string($digits) || $digits === '') {
-        return null;
-    }
-    $val = (int) $digits;
-    if ($val <= 0) {
-        return null;
-    }
-    // Charter724 homepage displays prices in thousands of Toman (e.g. 7,395 => 7,395,000 Toman).
-    // Sanity bounds: 1,000,000 to 60,000,000 Toman for a one-way Iran<->Najaf flight.
-    if ($val >= 1000 && $val <= 60000) {
-        return $val * 1000;
-    }
-    if ($val >= 1000000 && $val <= 60000000) {
-        return $val;
-    }
-    if ($val > 60000000 && $val <= 600000000) {
-        return (int) round($val / 10);
-    }
-    return null;
-}
-
-/**
- * Fetch HTML directly via cURL (respecting open_basedir on shared DirectAdmin hosts).
- *
- * @return array{ok: bool, html: string, error: string}
- */
-function iraqyar_fetch_url_html(string $url, int $timeout = 14): array
-{
-    if (!function_exists('curl_init')) {
-        return ['ok' => false, 'html' => '', 'error' => 'curl_unavailable'];
-    }
-    $ch = curl_init($url);
-    if ($ch === false) {
-        return ['ok' => false, 'html' => '', 'error' => 'curl_init_failed'];
-    }
-    $openBasedir = trim((string) ini_get('open_basedir'));
-    $opts = [
-        CURLOPT_RETURNTRANSFER => true,
-        CURLOPT_CONNECTTIMEOUT => min(8, $timeout),
-        CURLOPT_TIMEOUT => $timeout,
-        CURLOPT_ENCODING => '',
-        CURLOPT_SSL_VERIFYPEER => true,
-        CURLOPT_SSL_VERIFYHOST => 2,
-        CURLOPT_USERAGENT => 'Mozilla/5.0 (compatible; IraqYar/5.0.1; +https://emam.my)',
-        CURLOPT_HTTPHEADER => [
-            'Accept: text/html,application/xhtml+xml;q=0.9,*/*;q=0.8',
-            'Accept-Language: fa-IR,fa;q=0.9,en;q=0.8',
-        ],
-    ];
-    if ($openBasedir === '') {
-        $opts[CURLOPT_FOLLOWLOCATION] = true;
-        $opts[CURLOPT_MAXREDIRS] = 3;
-    }
-    curl_setopt_array($ch, $opts);
-    $body = curl_exec($ch);
-    $status = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
-    $err = curl_error($ch);
-    curl_close($ch);
-
-    if (!is_string($body) || $body === '' || $status < 200 || $status >= 400) {
-        return ['ok' => false, 'html' => '', 'error' => $err !== '' ? $err : ('http_' . $status)];
-    }
-    return ['ok' => true, 'html' => $body, 'error' => ''];
-}
-
-/**
- * Extract minimum listed price in Toman for a specific route slug from Charter724 homepage HTML.
- */
-function iraqyar_extract_charter724_route_price(string $html, string $slug): ?int
-{
-    $quotedSlug = preg_quote($slug, '/');
-    $pattern = '/<a[^>]+href=["\'][^"\']*' . $quotedSlug . '["\'][^>]*>([\s\S]{0,700}?)<\/a>/i';
-    if (!preg_match_all($pattern, $html, $matches)) {
-        return null;
-    }
-    $prices = [];
-    foreach ($matches[1] as $inner) {
-        if (preg_match('/<span[^>]*class=["\'][^"\']*price[^"\']*["\'][^>]*>([\s\S]*?)<\/span>/i', $inner, $pm)) {
-            $parsed = iraqyar_parse_price_thousands(strip_tags($pm[1]));
-            if ($parsed !== null) {
-                $prices[] = $parsed;
-            }
-        }
-    }
-    return empty($prices) ? null : min($prices);
-}
-
-/**
- * Extract minimum listed price in Toman from an individual Charter724 route page.
- */
-function iraqyar_extract_charter724_detail_price(string $html): ?int
-{
-    $prices = [];
-    // Pattern 1: explicit price spans inside flight cards/rows
-    if (preg_match_all('/<span[^>]*class=["\'][^"\']*(?:price|cost|amount)[^"\']*["\'][^>]*>([\s\S]{1,80}?)<\/span>/i', $html, $m1)) {
-        foreach ($m1[1] as $cell) {
-            $parsed = iraqyar_parse_price_thousands(strip_tags($cell));
-            if ($parsed !== null && $parsed >= 1500000 && $parsed <= 50000000) {
-                $prices[] = $parsed;
-            }
-        }
-    }
-    // Pattern 2: explicit "تومان" numeric labels (e.g. "7,450,000 تومان" or "۷,۴۵۰ هزار تومان")
-    if (empty($prices) && preg_match_all('/([0-9۰-۹,،]{4,14})\s*(?:هزار\s*)?تومان/u', $html, $m2)) {
-        foreach ($m2[1] as $num) {
-            $parsed = iraqyar_parse_price_thousands($num);
-            if ($parsed !== null && $parsed >= 1500000 && $parsed <= 50000000) {
-                $prices[] = $parsed;
-            }
-        }
-    }
-    return empty($prices) ? null : min($prices);
 }
 
 /**
@@ -219,9 +93,12 @@ function iraqyar_decorate_flight_payload(
     $payload['stale'] = $stale || ($staleReasonFa !== null);
     if ($staleReasonFa !== null) {
         $payload['staleReasonFa'] = $staleReasonFa;
+        $payload['staleNoticeFa'] = $staleReasonFa;
     } elseif ($stale && empty($payload['staleReasonFa'])) {
         $hoursOld = $ageMinutes !== null ? (int) floor($ageMinutes / 60) : 0;
-        $payload['staleReasonFa'] = 'آخرین استعلام پرواز بیش از ' . max(12, $hoursOld) . ' ساعت قبل انجام شده است؛ برای نرخ لحظه‌ای دکمه «استعلام مجدد» را بزنید.';
+        $msg = 'آخرین استعلام پرواز بیش از ' . max(12, $hoursOld) . ' ساعت قبل انجام شده است؛ برای نرخ لحظه‌ای دکمه «به‌روزرسانی نرخ» را بزنید.';
+        $payload['staleReasonFa'] = $msg;
+        $payload['staleNoticeFa'] = $msg;
     }
 
     return $payload;
@@ -271,79 +148,42 @@ if (!$isCron) {
 $now = time();
 $ttl = max(300, min(43200, (int) ($cfg['flight_cache_ttl'] ?? 14400)));
 $staleAfterSec = max(3600, (int) ($cfg['flight_stale_after_sec'] ?? IRAQYAR_FLIGHT_STALE_SEC));
+$maxStaleTtl = max(43200, (int) ($cfg['max_stale_ttl'] ?? 259200));
 $cooldown = max(15, min(300, (int) ($cfg['force_refresh_cooldown'] ?? 120)));
 
 $cachedEnv = iraqyar_cache_read(IRAQYAR_FLIGHT_CACHE_KEY);
 if (is_array($cachedEnv) && !$isCli) {
     $expiresAt = (int) ($cachedEnv['expiresAt'] ?? 0);
     $lastForceAt = (int) ($cachedEnv['lastForceAt'] ?? 0);
+    $cachedPriced = (int) ($cachedEnv['payload']['pricedRoutesCount'] ?? 0);
 
-    if (!$force && $now < $expiresAt) {
+    // If cached snapshot has valid priced routes and is still within TTL, serve immediately
+    if (!$force && $now < $expiresAt && $cachedPriced > 0) {
         $out = iraqyar_decorate_flight_payload($cachedEnv['payload'], true, false, 0, $staleAfterSec);
         iraqyar_json_response(200, $out);
     }
-    if ($force && !$isCron && ($now - $lastForceAt) < $cooldown) {
+    if ($force && !$isCron && $cachedPriced > 0 && ($now - $lastForceAt) < $cooldown) {
         $rem = max(1, $cooldown - ($now - $lastForceAt));
         $out = iraqyar_decorate_flight_payload($cachedEnv['payload'], true, false, $rem, $staleAfterSec);
         iraqyar_json_response(200, $out);
     }
 }
 
-$routeMeta = [
-    'THR-NJF' => [
-        'routeTitleFa' => 'تهران ← نجف',
-        'originFa' => 'تهران',
-        'destinationFa' => 'نجف',
-        'charterSlug' => 'Ticket-Tehran-Najaf.html',
-        'charterUrl' => 'https://www.charter724.com/Ticket-Tehran-Najaf.html',
-        'alibabaUrl' => 'https://www.alibaba.ir/international/THR-NJF',
-        'mrbilitUrl' => 'https://mrbilit.com/flights/THR-NJF',
-        'sepehrUrl' => 'https://sepehr360.ir/fa/flight/THR-NJF',
-    ],
-    'NJF-THR' => [
-        'routeTitleFa' => 'نجف ← تهران',
-        'originFa' => 'نجف',
-        'destinationFa' => 'تهران',
-        'charterSlug' => 'Ticket-Najaf-Tehran.html',
-        'charterUrl' => 'https://www.charter724.com/Ticket-Najaf-Tehran.html',
-        'alibabaUrl' => 'https://www.alibaba.ir/international/NJF-THR',
-        'mrbilitUrl' => 'https://mrbilit.com/flights/NJF-THR',
-        'sepehrUrl' => 'https://sepehr360.ir/fa/flight/NJF-THR',
-    ],
-    'MHD-NJF' => [
-        'routeTitleFa' => 'مشهد ← نجف',
-        'originFa' => 'مشهد',
-        'destinationFa' => 'نجف',
-        'charterSlug' => 'Ticket-Mashhad-Najaf.html',
-        'charterUrl' => 'https://www.charter724.com/Ticket-Mashhad-Najaf.html',
-        'alibabaUrl' => 'https://www.alibaba.ir/international/MHD-NJF',
-        'mrbilitUrl' => 'https://mrbilit.com/flights/MHD-NJF',
-        'sepehrUrl' => 'https://sepehr360.ir/fa/flight/MHD-NJF',
-    ],
-    'NJF-MHD' => [
-        'routeTitleFa' => 'نجف ← مشهد',
-        'originFa' => 'نجف',
-        'destinationFa' => 'مشهد',
-        'charterSlug' => 'Ticket-Najaf-Mashhad.html',
-        'charterUrl' => 'https://www.charter724.com/Ticket-Najaf-Mashhad.html',
-        'alibabaUrl' => 'https://www.alibaba.ir/international/NJF-MHD',
-        'mrbilitUrl' => 'https://mrbilit.com/flights/NJF-MHD',
-        'sepehrUrl' => 'https://sepehr360.ir/fa/flight/NJF-MHD',
-    ],
-];
-
+$routeMeta = iraqyar_flight_routes_meta();
 $lock = iraqyar_acquire_refresh_lock(IRAQYAR_FLIGHT_CACHE_KEY);
+
 try {
     // Re-check cache after lock in case a concurrent visitor just populated it
     if (!$isCli) {
         $cachedEnv = iraqyar_cache_read(IRAQYAR_FLIGHT_CACHE_KEY);
         if (is_array($cachedEnv)) {
             $nowAfter = time();
-            if (!$force && $nowAfter < (int) ($cachedEnv['expiresAt'] ?? 0)) {
+            $cachedPriced = (int) ($cachedEnv['payload']['pricedRoutesCount'] ?? 0);
+            if (!$force && $cachedPriced > 0 && $nowAfter < (int) ($cachedEnv['expiresAt'] ?? 0)) {
                 iraqyar_release_refresh_lock($lock);
                 iraqyar_json_response(200, iraqyar_decorate_flight_payload($cachedEnv['payload'], true, false, 0, $staleAfterSec));
             }
-            if ($force && !$isCron && ($nowAfter - (int) ($cachedEnv['lastForceAt'] ?? 0)) < $cooldown) {
+            if ($force && !$isCron && $cachedPriced > 0 && ($nowAfter - (int) ($cachedEnv['lastForceAt'] ?? 0)) < $cooldown) {
                 $rem = max(1, $cooldown - ($nowAfter - (int) ($cachedEnv['lastForceAt'] ?? 0)));
                 iraqyar_release_refresh_lock($lock);
                 iraqyar_json_response(200, iraqyar_decorate_flight_payload($cachedEnv['payload'], true, false, $rem, $staleAfterSec));
@@ -351,49 +191,108 @@ try {
         }
     }
 
-    // Load historical price baselines from previous cache if available
+    // Load historical price baselines AND last-known-good per-route quotes (within max_stale_ttl)
     $prevBaselines = [];
-    if (is_array($cachedEnv) && is_array($cachedEnv['payload']['deals'] ?? null)) {
-        foreach ($cachedEnv['payload']['deals'] as $prevDeal) {
-            if (is_array($prevDeal) && is_string($prevDeal['routeCode'] ?? null)) {
-                $prevNorm = iraqyar_to_positive_number($prevDeal['normalDailyPriceToman'] ?? null);
-                $prevFound = iraqyar_to_positive_number($prevDeal['foundPriceToman'] ?? null);
-                if ($prevNorm !== null) {
-                    $prevBaselines[$prevDeal['routeCode']] = $prevNorm;
-                } elseif ($prevFound !== null) {
-                    $prevBaselines[$prevDeal['routeCode']] = $prevFound;
+    $prevDealsByCode = [];
+    $prevPayloadAgeSec = null;
+    if (is_array($cachedEnv) && is_array($cachedEnv['payload'] ?? null)) {
+        $prevFetchedTs = is_string($cachedEnv['payload']['fetchedAt'] ?? null)
+            ? strtotime($cachedEnv['payload']['fetchedAt'])
+            : false;
+        if ($prevFetchedTs !== false && $prevFetchedTs > 0) {
+            $prevPayloadAgeSec = max(0, time() - $prevFetchedTs);
+        }
+        if (is_array($cachedEnv['payload']['deals'] ?? null)) {
+            foreach ($cachedEnv['payload']['deals'] as $prevDeal) {
+                if (is_array($prevDeal) && is_string($prevDeal['routeCode'] ?? null)) {
+                    $rc = $prevDeal['routeCode'];
+                    $prevNorm = iraqyar_to_positive_number($prevDeal['normalDailyPriceToman'] ?? null);
+                    $prevFound = iraqyar_to_positive_number($prevDeal['foundPriceToman'] ?? null);
+                    if ($prevNorm !== null) {
+                        $prevBaselines[$rc] = $prevNorm;
+                    } elseif ($prevFound !== null) {
+                        $prevBaselines[$rc] = $prevFound;
+                    }
+                    if ($prevFound !== null && ($prevPayloadAgeSec === null || $prevPayloadAgeSec <= $maxStaleTtl)) {
+                        $prevDealsByCode[$rc] = $prevDeal;
+                    }
                 }
             }
         }
     }
 
-    $fetched = iraqyar_fetch_url_html('https://www.charter724.com/', 14);
+    // Execute resilient 6-source concurrent flight fetch
+    $multi = iraqyar_fetch_multisource_flights($isCli);
+    $quotesByRoute = $multi['quotesByRoute'];
+    $activeProviders = $multi['activeProviders'];
+    $checkedProvidersCount = $multi['checkedProvidersCount'];
+
     $normalizedDeals = [];
-    $foundCount = 0;
-    $detailLookups = 0;
-    $maxDetailLookups = $isCli ? 4 : 2;
+    $liveFoundCount = 0;
+    $totalPricedCount = 0;
 
     foreach ($routeMeta as $code => $meta) {
-        $foundPrice = $fetched['ok']
-            ? iraqyar_extract_charter724_route_price($fetched['html'], $meta['charterSlug'])
-            : null;
+        $selection = iraqyar_select_best_flight_quote($quotesByRoute[$code] ?? []);
+        $best = $selection['best'];
+        $validQuotes = $selection['validQuotes'];
 
-        // Secondary route-page lookup when homepage omits a leg (e.g. return leg NJF->THR / NJF->MHD)
-        if ($foundPrice === null && $fetched['ok'] && $detailLookups < $maxDetailLookups) {
-            $detailLookups++;
-            $detailResp = iraqyar_fetch_url_html($meta['charterUrl'], 6);
-            if ($detailResp['ok']) {
-                $foundPrice = iraqyar_extract_charter724_detail_price($detailResp['html']);
+        $foundPrice = null;
+        $priceType = 'unavailable';
+        $providerNameFa = 'جست‌وجوی مستقیم در سامانه‌های فروش';
+        $dateHintFa = 'درج‌نشده در تابلو — بررسی تاریخ دلخواه';
+        $noteFa = 'قیمت عددی این مسیر در این نوبت از منابع فعال دریافت نشد؛ از پیوندهای مستقیم زیر نرخ روز را بررسی کنید.';
+        $bookingUrl = $meta['patehUrl'];
+        $quotedProvidersFa = [];
+        $providerQuotesSummary = [];
+
+        if (is_array($best)) {
+            $foundPrice = (int) $best['priceToman'];
+            $liveFoundCount++;
+            $totalPricedCount++;
+            $priceType = count($validQuotes) >= 2 ? 'multisource_verified' : 'observed_board';
+            $bookingUrl = (string) ($best['bookingUrl'] ?? $meta['patehUrl']);
+
+            $seenProv = [];
+            foreach ($validQuotes as $q) {
+                $lbl = (string) ($q['providerLabelFa'] ?? '');
+                if ($lbl !== '' && !isset($seenProv[$lbl])) {
+                    $seenProv[$lbl] = true;
+                    $quotedProvidersFa[] = $lbl;
+                    $providerQuotesSummary[] = [
+                        'provider' => $lbl,
+                        'priceToman' => (int) $q['priceToman'],
+                        'url' => (string) ($q['bookingUrl'] ?? $bookingUrl),
+                    ];
+                }
             }
-        }
 
-        if ($foundPrice !== null) {
-            $foundCount++;
+            $airlineText = trim((string) ($best['airlineFa'] ?? ''));
+            $bestProv = (string) ($best['providerLabelFa'] ?? 'سامانه پرواز');
+            $providerNameFa = $airlineText !== ''
+                ? ($bestProv . ' (' . $airlineText . ')')
+                : $bestProv;
+            if (count($quotedProvidersFa) > 1) {
+                $providerNameFa .= ' • کفِ ' . iraqyar_to_persian_digits(count($quotedProvidersFa)) . ' منبع';
+            }
+            $dateHintFa = (string) ($best['dateHintFa'] ?? 'کمترین نرخ ثبت‌شده روزهای نزدیک');
+            $noteFa = count($quotedProvidersFa) > 1
+                ? 'کمترین نرخ مقایسه شده میان ' . implode('، ', $quotedProvidersFa) . ' است؛ پیش از خرید، ظرفیت لحظه‌ای و بار مجاز را بررسی کنید.'
+                : 'کف نرخ دریافت‌شده از ' . $bestProv . ' است؛ پیش از خرید، ظرفیت لحظه‌ای و بار مجاز را در صفحه فروشنده بررسی کنید.';
+        } elseif (isset($prevDealsByCode[$code])) {
+            // Preserve last-known-good price for this route instead of wiping it to null
+            $prev = $prevDealsByCode[$code];
+            $foundPrice = (int) round((float) $prev['foundPriceToman']);
+            $totalPricedCount++;
+            $priceType = 'cached_fallback';
+            $providerNameFa = (string) ($prev['airlineOrProvider'] ?? 'آخرین نرخ معتبر ذخیره‌شده');
+            $dateHintFa = 'آخرین نرخ معتبر ذخیره‌شده (در انتظار پاسخ تازه)';
+            $noteFa = 'در این نوبت نرخ تازه برای این مسیر دریافت نشد؛ آخرین نرخ معتبر ذخیره‌شده نمایش داده شده است.';
+            $bookingUrl = (string) ($prev['bookingUrl'] ?? $meta['patehUrl']);
         }
 
         // Update exponential moving baseline only from real observed prices (never fabricated)
         $baseline = $prevBaselines[$code] ?? null;
-        if ($foundPrice !== null && $baseline !== null) {
+        if ($foundPrice !== null && $baseline !== null && $priceType !== 'cached_fallback') {
             $normalPrice = (int) round(($baseline * 0.7) + ($foundPrice * 0.3));
         } else {
             $normalPrice = null;
@@ -414,36 +313,39 @@ try {
             'normalDailyPriceToman' => $normalPrice,
             'discountPercent' => $tierInfo['discountPercent'],
             'tier' => $tierInfo['tier'],
-            'priceType' => $foundPrice !== null ? 'observed_board' : 'unavailable',
-            'airlineOrProvider' => $foundPrice !== null ? 'تابلوی لحظه‌ای چارتر۷۲۴' : 'جست‌وجوی مستقیم در سامانه‌های فروش',
-            'dateHint' => $foundPrice !== null ? 'کمترین نرخ ثبت‌شده روزهای نزدیک' : 'درج‌نشده در تابلو — بررسی تاریخ دلخواه',
-            'aiNoteFa' => $foundPrice !== null
-                ? 'کف نرخ ثبت‌شده در تابلوی چارتر۷۲۴ است؛ پیش از خرید، ظرفیت لحظه‌ای و بار مجاز را بررسی کنید.'
-                : 'قیمت عددی این مسیر در این نوبت در تابلو درج نشده است؛ از لینک‌های مستقیم زیر نرخ روز را بررسی کنید.',
-            'bookingUrl' => $meta['charterUrl'],
+            'priceType' => $priceType,
+            'airlineOrProvider' => $providerNameFa,
+            'dateHint' => $dateHintFa,
+            'aiNoteFa' => $noteFa,
+            'bookingUrl' => $bookingUrl,
+            'quotedProvidersFa' => $quotedProvidersFa,
+            'providerQuotes' => $providerQuotesSummary,
             'alternativeLinks' => [
-                ['label' => 'چارتر۷۲۴', 'url' => $meta['charterUrl']],
-                ['label' => 'سپهر۳۶۰', 'url' => $meta['sepehrUrl']],
-                ['label' => 'علی‌بابا', 'url' => $meta['alibabaUrl']],
+                ['label' => 'پته', 'url' => $meta['patehUrl']],
                 ['label' => 'مستربلیط', 'url' => $meta['mrbilitUrl']],
+                ['label' => 'چارتر۷۲۴', 'url' => $meta['charterUrl']],
+                ['label' => 'رسپینا۲۴', 'url' => $meta['respinaUrl']],
+                ['label' => 'علی‌بابا', 'url' => $meta['alibabaUrl']],
+                ['label' => 'سپهر۳۶۰', 'url' => $meta['sepehrUrl']],
             ],
         ];
     }
 
-    // If live fetch failed completely and we have a cached snapshot, return stale snapshot transparently
-    if (!$fetched['ok'] && is_array($cachedEnv)) {
+    // If live multi-source fetch yielded 0 live prices and we have a previously priced cached snapshot, keep it transparently
+    $cachedPricedCount = is_array($cachedEnv) ? (int) ($cachedEnv['payload']['pricedRoutesCount'] ?? 0) : 0;
+    if ($liveFoundCount === 0 && is_array($cachedEnv) && $cachedPricedCount > 0) {
         $staleOut = iraqyar_decorate_flight_payload(
             $cachedEnv['payload'],
             true,
             false,
             0,
             $staleAfterSec,
-            'اتصال لحظه‌ای به تابلوی پروازها برقرار نشد؛ آخرین نرخ‌های ذخیره‌شده نمایش داده می‌شود.'
+            'اتصال لحظه‌ای به سامانه‌های پرواز در این نوبت کامل نشد؛ آخرین نرخ‌های معتبر ذخیره‌شده نمایش داده می‌شود.'
         );
         iraqyar_release_refresh_lock($lock);
         if ($isCli) {
-            iraqyar_write_flight_cli_log((string) $cfg['storage_dir'], 'WARN: Charter724 unreachable (' . $fetched['error'] . '); kept cached snapshot.');
-            echo "WARN: Charter724 unreachable (" . $fetched['error'] . "); kept cached snapshot.\n";
+            iraqyar_write_flight_cli_log((string) $cfg['storage_dir'], 'WARN: 0 live quotes from all providers; kept previous priced snapshot (' . $cachedPricedCount . '/4).');
+            echo "WARN: 0 live quotes from all providers; kept previous priced snapshot ({$cachedPricedCount}/4).\n";
             exit(0);
         }
         iraqyar_json_response(200, $staleOut);
@@ -465,31 +367,38 @@ try {
         return $b['discountPercent'] <=> $a['discountPercent'];
     });
 
-    $summaryFa = $foundCount > 0
-        ? 'کمترین نرخ ثبت‌شده در تابلوی مستقیم چارتر برای ' . $foundCount . ' از ' . count($routeMeta) . ' مسیر دریافت شد. برای مسیرهای بدون قیمت یا تاریخ مشخص از پیوندهای جست‌وجوی مستقیم استفاده کنید.'
-        : 'تابلوی لحظه‌ای در این لحظه قیمت عددی نمایش نداد؛ از پیوندهای مستقیم چارتر۷۲۴، سپهر۳۶۰، علی‌بابا و مستربلیط نرخ روز را بررسی کنید.';
+    $activeProvidersListFa = $activeProviders !== [] ? implode('، ', $activeProviders) : 'سامانه‌های مستقیم فروش';
+    $summaryFa = $liveFoundCount > 0
+        ? 'کمترین نرخ معتبر برای ' . iraqyar_to_persian_digits($totalPricedCount) . ' از ' . iraqyar_to_persian_digits(count($routeMeta)) . ' مسیر از پایش هم‌زمان ' . iraqyar_to_persian_digits(count($activeProviders)) . ' منبع فعال (' . $activeProvidersListFa . ') دریافت شد.'
+        : 'در این لحظه نرخ عددی از منابع برخط دریافت نشد؛ از پیوندهای مستقیم پته، مستربلیط، چارتر۷۲۴، رسپینا۲۴، علی‌بابا و سپهر۳۶۰ نرخ روز را بررسی کنید.';
 
     $fetchedUtc = gmdate('c');
     $basePayload = [
         'ok' => true,
         'deals' => $normalizedDeals,
-        'pricedRoutesCount' => $foundCount,
+        'pricedRoutesCount' => $totalPricedCount,
+        'liveRoutesCount' => $liveFoundCount,
         'totalRoutesCount' => count($routeMeta),
+        'activeProviders' => $activeProviders,
+        'checkedProvidersCount' => $checkedProvidersCount,
         'summaryFa' => $summaryFa,
         'fetchedAt' => $fetchedUtc,
         'storedAt' => $fetchedUtc,
         'sources' => [
-            ['url' => 'https://www.charter724.com/', 'title' => 'چارتر۷۲۴ (تابلوی نرخ لحظه‌ای)'],
-            ['url' => 'https://sepehr360.ir/', 'title' => 'سپهر۳۶۰ (مقایسه پروازها)'],
-            ['url' => 'https://www.alibaba.ir/', 'title' => 'علی‌بابا (پروازهای خارجی)'],
+            ['url' => 'https://www.pateh.com/', 'title' => 'پته (تقویم و نرخ لحظه‌ای)'],
             ['url' => 'https://mrbilit.com/', 'title' => 'مستربلیط (پرواز نجف)'],
+            ['url' => 'https://www.charter724.com/', 'title' => 'چارتر۷۲۴ (تابلوی چارتر)'],
+            ['url' => 'https://respina24.ir/', 'title' => 'رسپینا۲۴ (تقویم پروازی)'],
+            ['url' => 'https://safarmarket.com/', 'title' => 'سفرمارکت (مقایسه آژانس‌ها)'],
+            ['url' => 'https://www.alibaba.ir/', 'title' => 'علی‌بابا (پروازهای خارجی)'],
+            ['url' => 'https://sepehr360.ir/', 'title' => 'سپهر۳۶۰ (مقایسه پروازها)'],
         ],
-        'confidence' => $foundCount > 0 ? 'direct_board_parsed' : 'direct_links_only',
+        'confidence' => $liveFoundCount > 0 ? 'multisource_live_parsed' : 'direct_links_only',
     ];
 
-    // Save cache whenever fetch succeeded (even if 0 prices listed, store short 20m TTL so health reflects fresh check)
-    if ($fetched['ok']) {
-        $storeTtl = $foundCount > 0 ? $ttl : 1200;
+    // Only write to long-TTL cache when we have live priced routes; otherwise short 5-minute TTL so next visit retries quickly
+    if ($multi['anyNetworkSuccess'] || $totalPricedCount > 0) {
+        $storeTtl = $liveFoundCount > 0 ? $ttl : 300;
         iraqyar_cache_write(IRAQYAR_FLIGHT_CACHE_KEY, $basePayload, $storeTtl);
     }
 
@@ -497,7 +406,9 @@ try {
     iraqyar_release_refresh_lock($lock);
 
     if ($isCli) {
-        $msg = 'OK: Updated flight cache (priced=' . $foundCount . '/' . count($routeMeta) . ', fetchOk=' . ($fetched['ok'] ? 'yes' : 'no') . ')';
+        $msg = 'OK: Updated multi-source flight cache (live=' . $liveFoundCount . '/' . count($routeMeta)
+            . ', totalPriced=' . $totalPricedCount . '/' . count($routeMeta)
+            . ', providers=' . implode(',', $activeProviders) . ')';
         iraqyar_write_flight_cli_log((string) $cfg['storage_dir'], $msg);
         echo $msg . "\n";
         exit(0);

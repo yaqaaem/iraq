@@ -434,6 +434,56 @@ function iraqyar_is_safe_public_url(mixed $url): bool
 }
 
 /**
+ * Enforces an explicit HTTPS allowlist for server-side outbound data fetches.
+ */
+function iraqyar_is_allowed_upstream_url(string $url): bool
+{
+    if (!iraqyar_is_safe_public_url($url)) {
+        return false;
+    }
+    $parts = parse_url($url);
+    if (!is_array($parts)) {
+        return false;
+    }
+    $scheme = strtolower((string) ($parts['scheme'] ?? ''));
+    $host = strtolower((string) ($parts['host'] ?? ''));
+    if ($scheme !== 'https' || $host === '') {
+        return false;
+    }
+    $allowedHosts = [
+        'call.tgju.org',
+        'call1.tgju.org',
+        'www.tgju.org',
+        'tgju.org',
+        'shafaq.com',
+        'www.shafaq.com',
+        'cbi.iq',
+        'www.cbi.iq',
+        'open.er-api.com',
+        'api.open-meteo.com',
+        'air-quality-api.open-meteo.com',
+        'www.charter724.com',
+        'charter724.com',
+        'kish4.ir',
+        'www.kish4.ir',
+        'kishzoom.com',
+        'www.kishzoom.com',
+        'kishzoom.net',
+        'www.kishzoom.net',
+        'www.pateh.com',
+        'pateh.com',
+        'api.pateh.com',
+        'respina24.ir',
+        'www.respina24.ir',
+        'flight.atighgasht.com',
+        'safarmarket.com',
+        'www.safarmarket.com',
+        'generativelanguage.googleapis.com',
+    ];
+    return in_array($host, $allowedHosts, true);
+}
+
+/**
  * Converts a string/number into a positive float or null.
  */
 function iraqyar_to_positive_number(mixed $val): ?float

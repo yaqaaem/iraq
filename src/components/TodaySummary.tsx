@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { ArrowLeft, Calendar, Clock, Coins, Compass, Moon, ScrollText } from 'lucide-react';
+import { ArrowLeft, Calendar, Clock, Coins, Compass, Moon, ScrollText, Share2 } from 'lucide-react';
+import { ShareCardModal } from './ShareCardModal';
 import {
   calculatePrayerTimes,
   formatHijriDateFa,
@@ -34,6 +35,7 @@ export const TodaySummary: React.FC<TodaySummaryProps> = ({
 }) => {
   const [activeDetail, setActiveDetail] = useState<string>('rate');
   const [now, setNow] = useState(() => new Date());
+  const [shareOpen, setShareOpen] = useState(false);
 
   useEffect(() => {
     const timer = window.setInterval(() => setNow(new Date()), 15000);
@@ -166,9 +168,21 @@ export const TodaySummary: React.FC<TodaySummaryProps> = ({
             {baghdad.weekdayFa} · {toPersianDigits(formatJalaaliDateFa(jalaaliToday))}
           </div>
         </div>
-        <span className="shrink-0 text-[14px] font-bold text-[var(--accent)] tabular-nums ltr-inline">
-          {toPersianDigits(baghdad.timeText.slice(0, 5))}
-        </span>
+        <div className="flex items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={() => setShareOpen(true)}
+            title="دریافت کارت تصویری نرخ و اوقات امروز (PNG)"
+            aria-label="ساخت کارت تصویری امروز"
+            className="inline-flex items-center gap-1 rounded-[var(--r-sm)] border border-[var(--edge)] bg-[var(--surface)] px-2 py-1 text-[11px] font-bold text-[var(--ink-2)] hover:text-[var(--accent)] hover:border-[var(--accent)] cursor-pointer transition-colors"
+          >
+            <Share2 className="size-3.5" aria-hidden="true" />
+            <span className="hidden sm:inline">کارت نرخ</span>
+          </button>
+          <span className="text-[14px] font-bold text-[var(--accent)] tabular-nums ltr-inline">
+            {toPersianDigits(baghdad.timeText.slice(0, 5))}
+          </span>
+        </div>
       </div>
 
       {/* Flat Hairline-Divided Metric Grid (Zero nested boxes) */}
@@ -372,6 +386,35 @@ export const TodaySummary: React.FC<TodaySummaryProps> = ({
           <ArrowLeft className="size-3.5" strokeWidth={1.75} aria-hidden="true" />
         </button>
       </div>
+      <ShareCardModal
+        open={shareOpen}
+        onClose={() => setShareOpen(false)}
+        filenamePrefix={`iraqyar-today-${baghdad.isoDate}`}
+        spec={{
+          title: `خلاصه روزانه ${city} — عراقیار`,
+          subtitle: `${baghdad.weekdayFa} · ${toPersianDigits(formatJalaaliDateFa(jalaaliToday))}`,
+          badge: ratesUpdated || baghdad.isoDate,
+          rows: [
+            {
+              label: 'هر ۱٬۰۰۰ دینار عراق',
+              value: activeIqd ? `${formatFaNumber(activeIqd * 1000, 0)} تومان` : 'تنظیم دستی',
+              highlight: true,
+            },
+            ...(iraqParallelPer100
+              ? [{ label: 'هر ۱۰۰ دلار (بازار آزاد عراق)', value: `${formatFaNumber(iraqParallelPer100, 0)} دینار`, highlight: true }]
+              : []),
+            ...(activeUsd
+              ? [{ label: 'هر ۱ دلار آمریکا (ایران)', value: `${formatFaNumber(activeUsd, 0)} تومان` }]
+              : []),
+            ...(activeEur
+              ? [{ label: 'هر ۱ یورو (ایران)', value: `${formatFaNumber(activeEur, 0)} تومان` }]
+              : []),
+            ...(nextPrayerInfo
+              ? [{ label: `وقت شرعی بعدی ${city}`, value: `${nextPrayerInfo.label} · ${toPersianDigits(nextPrayerInfo.timeText)}` }]
+              : []),
+          ],
+        }}
+      />
     </div>
   );
 };

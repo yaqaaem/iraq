@@ -505,6 +505,10 @@ interface RawNoticesPack {
     verifiedOfficialChannelsOnly?: {
       title: string;
       url: string;
+      topic?: string;
+      desc?: string;
+      city?: string;
+      alsoInHawza?: boolean;
       source?: ContentPackSource;
     }[];
   };
@@ -1269,20 +1273,39 @@ export function adaptLinksPacks(
     });
   });
 
-  // 44: Verified Community Official Channels
+  // 44: Verified Community & Telegram Channels/Groups
   (noticesRaw?.telegramGroupsDirectory?.verifiedOfficialChannelsOnly ?? []).forEach((ch, idx) => {
+    const channelTopic = ch.topic || 'کانال رسمی تأییدشده';
+    const channelDesc = ch.desc || noticesRaw?.telegramGroupsDirectory?.note || '';
+    const channelCity = ch.city || 'سراسری عراق';
+
     links.push({
       id: `comm-ch-${idx + 1}`,
       itemNumber: 44,
       group: 'community',
       title: ch.title,
-      topic: 'کانال رسمی تأییدشده',
-      description: noticesRaw?.telegramGroupsDirectory?.note || '',
-      city: 'سراسری عراق',
+      topic: channelTopic,
+      description: channelDesc,
+      city: channelCity,
       scope: 'جامعه ایرانیان',
       ...sourceFields(ch.source, updatedAt),
       sourceUrl: ch.url,
     });
+
+    if (ch.alsoInHawza) {
+      links.push({
+        id: `hawza-tg-${idx + 1}`,
+        itemNumber: 45,
+        group: 'hawza',
+        title: ch.title,
+        topic: channelTopic,
+        description: channelDesc,
+        city: channelCity,
+        scope: 'حوزه نجف',
+        ...sourceFields(ch.source, updatedAt),
+        sourceUrl: ch.url,
+      });
+    }
   });
 
   // 45: Hawza Links (Maraji Offices + Digital Libraries)
